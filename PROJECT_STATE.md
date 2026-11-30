@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-01 (P5.4 cybersecurity and reliability)_
+_Last updated: 2026-12-01 (P5.5 field validation and release gate)_
 
 ## Objective
 
@@ -33,6 +33,10 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   origins and evidence digests, records chained audit entries, and exposes
   admin-only integrity results. See the [P5.4 report](reports/p5_4-security.md)
   and [findings register](reports/p5_4-findings.md).
+* **P5.5 local release validation complete.** The browser workflow, recorded
+  replay comparison and integrity checks ran on the authorized parking-lot
+  demo. Municipal field accuracy and pilot release remain **BLOCKED**.
+  See the [P5.5 report](reports/p5_5-validation.md).
 
 ## Verified commands
 
@@ -170,6 +174,20 @@ Audit (admin), login.
   runtime avoids the flagged static-file and range code paths. npm audit
   reported zero findings after the Vite update.
 
+## P5.5 release gate
+
+* Edge verified source import, editing, CPU inference, monitoring, event
+  persistence, evidence and operator review before and after restart.
+* Original B4 and the opt-in experimental engine received identical observations
+  from the real recording and labelled diagnostic cases. B4 remains default.
+* The configuration baseline and signed audit checkpoint were exercised on a
+  database with real and synthetic event evidence.
+* The 1,500-frame N100 run measured 17.32 FPS, 78.44% of four logical CPUs,
+  187.6 MiB sampled peak working set and 13.33 ms status API p95.
+  Twenty-five targeted API/security tests and five real-model tests passed.
+* npm reported zero advisories. The Python dependency risk assessment and
+  loopback restriction carry forward from P5.4.
+
 ## Known limitations
 
 1. Loopback is the verified deployment. Remote TLS and MFA are outside verified
@@ -208,9 +226,10 @@ tests/integration/test_api.py
 * P5.2.1 branch: `feat/p5-2-1-context-intelligence` from P5.2 at `1e2d632`
 * P5.3 branch: `feat/p5-3-professional-ui` from P5.2.1 at `5cc899d`
 * P5.4 branch: `feat/p5-4-security-reliability` from P5.3 at `56fd99d`
+* P5.5 branch: `feat/p5-5-field-validation` from P5.4 at `9eed8c9`
 
 ## Recommended next steps
 
-1. Review the P5.4 feature branch and test migration against a deployment copy.
+1. Review the P5.5 diff against P5.4 and preserve the matching deployment backup.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.
