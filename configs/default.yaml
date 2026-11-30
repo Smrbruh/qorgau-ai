@@ -96,6 +96,7 @@ intelligence:
   events_output: null
   evidence_dir: null
   enable_context: true
+  enable_context_intelligence: false
   enable_quality_gates: true
   enable_occlusion_handling: true
   enable_spatial_hysteresis: true

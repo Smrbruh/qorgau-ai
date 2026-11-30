@@ -223,5 +223,111 @@
         ]
       }
     }
+  },
+  "engine_small_workload": {
+    "label": "SYNTHETIC_ENGINE_ONLY",
+    "cpu": "Intel N100",
+    "baseline_commit": "1e2d63251e4c88731a83c9b46d85625e4de0acf6",
+    "candidate_commit": "a03ce6a",
+    "order": [
+      "a1",
+      "b1",
+      "b2",
+      "a2"
+    ],
+    "legend": {
+      "a": "P5.2 hybrid at 16, self-exclusion generator",
+      "b": "P5.2.1 hybrid at 32, in-loop self exclusion"
+    },
+    "trials": {
+      "a1": {
+        "10": {
+          "tracks": 10,
+          "frames": 140,
+          "mean_ms": 7.246,
+          "median_ms": 5.19,
+          "p95_ms": 15.014,
+          "max_ms": 58.855,
+          "events": 0,
+          "candidates_retained": 0
+        },
+        "16": {
+          "tracks": 16,
+          "frames": 140,
+          "mean_ms": 4.615,
+          "median_ms": 4.461,
+          "p95_ms": 5.831,
+          "max_ms": 7.047,
+          "events": 0,
+          "candidates_retained": 0
+        }
+      },
+      "b1": {
+        "10": {
+          "tracks": 10,
+          "frames": 140,
+          "mean_ms": 3.038,
+          "median_ms": 2.851,
+          "p95_ms": 4.406,
+          "max_ms": 10.22,
+          "events": 0,
+          "candidates_retained": 0
+        },
+        "16": {
+          "tracks": 16,
+          "frames": 140,
+          "mean_ms": 4.212,
+          "median_ms": 4.082,
+          "p95_ms": 5.425,
+          "max_ms": 7.073,
+          "events": 0,
+          "candidates_retained": 0
+        }
+      },
+      "b2": {
+        "10": {
+          "tracks": 10,
+          "frames": 140,
+          "mean_ms": 2.818,
+          "median_ms": 2.478,
+          "p95_ms": 4.397,
+          "max_ms": 9.198,
+          "events": 0,
+          "candidates_retained": 0
+        },
+        "16": {
+          "tracks": 16,
+          "frames": 140,
+          "mean_ms": 3.826,
+          "median_ms": 3.575,
+          "p95_ms": 5.07,
+          "max_ms": 10.279,
+          "events": 0,
+          "candidates_retained": 0
+        }
+      },
+      "a2": {
+        "10": {
+          "tracks": 10,
+          "frames": 140,
+          "mean_ms": 2.684,
+          "median_ms": 2.61,
+          "p95_ms": 3.452,
+          "max_ms": 4.336,
+          "events": 0,
+          "candidates_retained": 0
+        },
+        "16": {
+          "tracks": 16,
+          "frames": 140,
+          "mean_ms": 4.584,
+          "median_ms": 4.38,
+          "p95_ms": 5.707,
+          "max_ms": 8.998,
+          "events": 0,
+          "candidates_retained": 0
+        }
+      }
+    }
   }
 }

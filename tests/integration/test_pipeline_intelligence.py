@@ -11,6 +11,7 @@ import numpy as np
 import yaml
 
 from qorgau.contracts import BoundingBox, Detection, FramePacket
+from qorgau.intelligence.context_experiment import ContextIntelligenceEngine
 from qorgau.intelligence.engine import ViolationEngine
 from qorgau.intelligence.policies import load_policy
 from qorgau.intelligence.serialization import replay
@@ -87,6 +88,33 @@ def write_zone_config(path: Path, clip: Path) -> Path:
     }
     path.write_text(yaml.safe_dump(payload), encoding="utf-8")
     return path
+
+
+def test_context_intelligence_opt_in_preserves_pending_review_contract(
+    app_config, synthetic_clip, tmp_path
+):
+    clip = synthetic_clip(frames=210, size=(320, 240), fps=20.0)
+    zones = write_zone_config(tmp_path / "zones.yaml", clip)
+    events = tmp_path / "events.jsonl"
+    config = replace(
+        app_config,
+        intelligence=replace(
+            app_config.intelligence,
+            policy_path=str(POLICY_PATH),
+            enable_context_intelligence=True,
+        ),
+        pipeline=replace(app_config.pipeline, zones_path=str(zones), events_output=str(events)),
+    )
+    pipeline = VisionPipeline(config, FileVideoSource(str(clip), config), StoppingCarDetector())
+    assert isinstance(pipeline._engine, ContextIntelligenceEngine)
+    assert pipeline._engine.context_mode == "collective"
+    try:
+        result = pipeline.run()
+    finally:
+        pipeline.close()
+    assert result.events_emitted == 1
+    for line in events.read_text(encoding="utf-8").splitlines():
+        assert json.loads(line)["event"]["review_status"] == "PENDING_REVIEW"
 
 
 def test_integrated_run_emits_pending_event_and_replay_matches(

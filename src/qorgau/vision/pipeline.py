@@ -45,6 +45,7 @@ from ..contracts import (
     Tracker,
     VideoSource,
 )
+from ..intelligence.context_experiment import ContextIntelligenceEngine
 from ..intelligence.engine import EventUpdate, FrameObservations, ViolationEngine
 from ..intelligence.evidence import EvidenceRecorder
 from ..intelligence.policies import load_policy
@@ -240,7 +241,15 @@ class VisionPipeline:
             for source_id, entry in self._zone_config.sources.items()
             if entry.calibration is not None
         }
-        self._engine = ViolationEngine(
+        engine_type = ViolationEngine
+        experimental_options = {}
+        if config.intelligence.enable_context_intelligence:
+            engine_type = ContextIntelligenceEngine
+            experimental_options = {
+                "context_mode": "collective",
+                "gaps": config.intelligence.enable_occlusion_handling,
+            }
+        self._engine = engine_type(
             list(self._zone_config.all_zones),
             policy,
             calibrations=calibrations,
@@ -249,6 +258,7 @@ class VisionPipeline:
             enable_occlusion_handling=config.intelligence.enable_occlusion_handling,
             enable_spatial_hysteresis=config.intelligence.enable_spatial_hysteresis,
             enable_robust_motion=config.intelligence.enable_robust_motion,
+            **experimental_options,
         )
         events_path = config.pipeline.events_output or config.intelligence.events_output
         if events_path:
