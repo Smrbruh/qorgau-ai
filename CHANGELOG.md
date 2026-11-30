@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Adopted the supplied QORGAU AI shield and banner across the control center,
+  favicons, documentation and release artwork.
+- Rebuilt the offline frontend, recaptured the Edge gallery and refreshed the
+  README layout and workflow GIF.
 - Redesigned the repository overview and documentation index for technical
   reviewers, operators and competition judges.
 - Added the six-view Edge gallery, workflow GIF, brand artwork, architecture

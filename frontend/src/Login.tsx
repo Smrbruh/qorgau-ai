@@ -31,8 +31,8 @@ export function Login({ onSignedIn, language }: {
   return (
     <div className="login-page">
       <header className="login-bar">
-        <div className="brand"><img src="/qorgau.svg" width="32" height="32" alt="" />
-          <strong>QORGAU</strong><span className="brand-sub">{t("app.subtitle")}</span></div>
+        <div className="brand"><img src="/qorgau-logo.webp" width="48" height="48" alt="" />
+          <strong>QORGAU AI</strong><span className="brand-sub">{t("app.subtitle")}</span></div>
         {language}
       </header>
       <main className="login-panel">

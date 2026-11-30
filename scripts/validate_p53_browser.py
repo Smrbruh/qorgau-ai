@@ -37,8 +37,9 @@ def verify_session(page: Page, mode: str, frames: int) -> None:
         page.get_by_role("button", name="Start processing").click()
     assert started.value.ok, started.value.text()
     assert started.value.json()["mode"] == mode
-    expect(page.get_by_role("img", name="Preview")).to_be_visible()
-    page.wait_for_function("document.querySelector('.preview-frame img')?.naturalWidth > 0")
+    preview = page.get_by_role("img", name="Preview")
+    expect(preview).to_be_visible()
+    expect(preview).not_to_have_js_property("naturalWidth", 0)
     expect(page.locator(".video-panel .badge")).to_have_text(
         "Real footage" if mode == "pipeline" else "Synthetic replay"
     )
@@ -90,7 +91,8 @@ def main() -> None:
             expect(page.locator("html")).to_have_attribute("lang", "kk")
             page.get_by_role("button", name="ENG", exact=True).click()
             expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
-            assert page.request.get("/qorgau.svg").ok
+            assert page.request.get("/qorgau-logo.webp").ok
+            assert page.request.get("/favicon-32.png").ok
             capture(page, "login", output)
             page.get_by_label("Username").fill("operator")
             page.get_by_label("Password").fill(password)
@@ -155,7 +157,7 @@ def main() -> None:
                 http_errors,
             )
             browser.close()
-    print("Edge workflows passed at 1920×1080 and 1366×768.")
+    print("Edge workflows passed at 1920x1080 and 1366x768.")
 
 
 if __name__ == "__main__":
