@@ -106,12 +106,9 @@ def assess_frame_quality(
             enhancement_method=enhancement_method,
         )
 
-    gray = _luma(image)
-    # Statistics are computed on a 4x4-decimated view: the illumination flag does
-    # not need every pixel, and full-resolution percentiles cost ~12 ms on the
-    # reference CPU, which would be a pointless 15 % throughput tax.
-    step = max(1, min(gray.shape[0], gray.shape[1]) // 120)
-    pixels = gray[::step, ::step].reshape(-1).astype(np.float32)
+    # Use the original sample grid and convert only those pixels to luma.
+    step = max(1, min(image.shape[:2]) // 120)
+    pixels = _luma(image[::step, ::step]).reshape(-1).astype(np.float32)
     mean = float(pixels.mean())
     median = float(np.median(pixels))
     std = float(pixels.std())

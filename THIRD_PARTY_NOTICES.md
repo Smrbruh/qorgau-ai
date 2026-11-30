@@ -32,7 +32,7 @@ for manual media inspection and is not a runtime dependency.
 
 | Model | Version | License | Provenance |
 | --- | --- | --- | --- |
-| YOLOX-Nano (COCO-80, 416x416, ONNX) | weights tag `0.1.1rc0` | Apache-2.0 | Export of Megvii's YOLOX-Nano checkpoint; ONNX artifact re-hosted at https://huggingface.co/hr16/yolox-onnx. Copyright Megvii Inc. See https://github.com/Megvii-BaseDetection/YOLOX/blob/main/LICENSE |
+| YOLOX-Nano (COCO-80, 416x416, ONNX) | weights tag `0.1.1rc0` | Apache-2.0 | Official Megvii ONNX release at https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0. Copyright Megvii Inc. See https://github.com/Megvii-BaseDetection/YOLOX/blob/e1052df71842031413f6030723c3607b839c80ce/LICENSE |
 
 The model file is not distributed with this repository. `models/manifest.json`
 records the expected SHA-256 and the provenance caveat.

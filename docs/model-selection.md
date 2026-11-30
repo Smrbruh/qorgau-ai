@@ -94,15 +94,27 @@ is.
 3. Re-run `python -m qorgau benchmark` and update `reports/p1-report.md`; never
    copy upstream numbers into our tables.
 
-### Re-exporting YOLOX-Nano from the official checkpoint (provenance hardening)
+### Official ONNX and checkpoint export
 
-```bash
-git clone https://github.com/Megvii-BaseDetection/YOLOX
-cd YOLOX && pip install -r requirements.txt && pip install onnx onnxsim
-# official checkpoint: https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.pth
-python tools/export_onnx.py --output-name yolox_nano.onnx -n yolox-nano -c yolox_nano.pth
-```
+P5.1 verified the published `0.1.1rc0` ONNX asset byte-for-byte against the prior
+manifest. The downloader now uses that official release. The tag resolves to
+`e1052df71842031413f6030723c3607b839c80ce`. The official `yolox_nano.pth` downloaded
+from the same release has SHA-256
+`cd28f55fbbc1829f99d9ac9b38a16d259a22889739c8728ea877610201feff7b`.
+[Megvii release](https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0)
 
-Then compute `sha256sum yolox_nano.onnx`, update `models/manifest.json`, and
-re-run the real-inference tests. This removes the residual provenance risk R3 in
-`docs/threat-model.md`.
+An independent CPU rebuild is still pending. The tagged exporter uses the
+historical private `torch.onnx._export` entry point and optional ONNX simplification.
+Use a separately pinned CPU export environment. For a modern PyTorch toolchain,
+port that call to the public legacy export path and record all dependency versions.
+Use YOLOX-Nano at 416×416, a static batch of one, opset 11, and
+`model.head.decode_in_inference = False`. First produce a graph with
+`--no-onnxsim` to isolate exporter and simplifier effects. Export dependencies
+belong outside the application environment.
+[Tagged exporter](https://github.com/Megvii-BaseDetection/YOLOX/blob/e1052df71842031413f6030723c3607b839c80ce/tools/export_onnx.py)
+
+Keep both artifacts and compare the single float32 NCHW input and raw
+`(1, 3549, 85)` output. Compare numeric outputs on the same preprocessed real
+frames, compare post-NMS detections and event replay, and run real-model tests
+before accepting new graph bytes. Record both SHA-256 values, even if output
+quality matches across exporter versions.
