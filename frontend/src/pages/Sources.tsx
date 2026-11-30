@@ -8,6 +8,8 @@ import type { User } from "../types";
 export function Sources({ user }: { user: User }) {
   const { t } = useI18n();
   const [sources, setSources] = useState<Source[]>([]);
+  const [filter, setFilter] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ id: "", name: "", path: "", notes: "" });
@@ -33,6 +35,8 @@ export function Sources({ user }: { user: User }) {
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
+    if (!canEdit || submitting) return;
+    setSubmitting(true);
     setError("");
     try {
       await api.createSource({
@@ -45,6 +49,8 @@ export function Sources({ user }: { user: User }) {
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("common.error"));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -58,73 +64,82 @@ export function Sources({ user }: { user: User }) {
     }
   }
 
+  const search = filter.trim().toLocaleLowerCase();
+  const visible = sources.filter((source) =>
+    [source.name, source.id, source.path].some((value) => value.toLocaleLowerCase().includes(search)),
+  );
   return (
     <div className="page">
       <header className="page-head">
         <div>
           <h1>{t("sources.title")}</h1>
-          <p className="muted">{t("sources.subtitle")}</p>
         </div>
       </header>
 
       {error && <ErrorBox message={error} onRetry={() => void load()} />}
 
-      <Card title={t("sources.title")}>
+      <div className={canEdit ? "grid-sources" : ""}>
+      <Card title={t("sources.title")} className="table-panel" actions={
+        <input type="search" aria-label={t("sources.filter")} placeholder={t("sources.filter")}
+          value={filter} onChange={(event) => setFilter(event.target.value)} />
+      }>
         {loading ? (
           <Loading label={t("common.loading")} />
-        ) : sources.length === 0 ? (
-          <Empty>{t("sources.empty")}</Empty>
+        ) : visible.length === 0 ? (
+          <Empty>{t(sources.length ? "sources.noMatches" : "sources.empty")}</Empty>
         ) : (
-          <table className="table">
+          <div className="table-wrap"><table className="table">
             <thead>
               <tr>
                 <th>{t("sources.name")}</th>
                 <th>{t("sources.id")}</th>
                 <th>{t("sources.resolution")}</th>
+                <th>{t("live.fps")}</th>
                 <th>{t("sources.zones")}</th>
                 <th>{t("sources.active")}</th>
-                <th />
+                {user.role === "admin" && <th />}
               </tr>
             </thead>
             <tbody>
-              {sources.map((source) => (
+              {visible.map((source) => (
                 <tr key={source.id}>
                   <td>
                     <strong>{source.name}</strong>
-                    <div className="muted small">{source.path}</div>
+                    <div className="muted mono small" title={source.path}>{source.path}</div>
                   </td>
                   <td className="mono">{source.id}</td>
                   <td>
                     {source.resolution_w ?? "?"}×{source.resolution_h ?? "?"}
                   </td>
+                  <td>{source.fps == null ? "—" : source.fps.toFixed(1)}</td>
                   <td>{source.zones}</td>
                   <td>
-                    {source.active ? <Badge tone="good">active</Badge> : <Badge>idle</Badge>}
+                    <Badge tone={source.active ? "good" : "neutral"}>
+                      {t(source.active ? "sources.active" : source.enabled === 0 || source.enabled === false ? "sources.disabled" : "live.idle")}
+                    </Badge>
                   </td>
-                  <td>
-                    {user.role === "admin" && (
+                  {user.role === "admin" && <td>
                       <button className="btn btn-danger btn-small" onClick={() => void remove(source.id)}>
                         {t("common.delete")}
                       </button>
-                    )}
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Card>
 
       {canEdit && (
         <Card title={t("sources.add")}>
-          <form className="form-grid" onSubmit={create}>
+          <form className="stack" onSubmit={create}>
             <label>
               {t("sources.id")}
               <input
                 value={form.id}
                 onChange={(event) => setForm({ ...form, id: event.target.value })}
                 required
-                pattern="[a-zA-Z0-9_.:-]+"
+                pattern={"[a-zA-Z0-9_.:\\-]+"}
               />
             </label>
             <label>
@@ -140,7 +155,6 @@ export function Sources({ user }: { user: User }) {
               <input
                 value={form.path}
                 onChange={(event) => setForm({ ...form, path: event.target.value })}
-                placeholder="data/raw/gothenburg.ogv"
                 required
               />
             </label>
@@ -152,14 +166,14 @@ export function Sources({ user }: { user: User }) {
               />
             </label>
             <div className="span-2 row gap">
-              <button className="btn btn-primary" type="submit">
+              <button className="btn btn-primary" type="submit" disabled={submitting}>
                 {t("sources.add")}
               </button>
-              <span className="hint">{t("sources.hint")}</span>
             </div>
           </form>
         </Card>
       )}
+      </div>
     </div>
   );
 }

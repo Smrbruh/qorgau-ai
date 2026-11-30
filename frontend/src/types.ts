@@ -14,6 +14,8 @@ export interface Source {
   resolution_h: number | null;
   zones: number;
   active: boolean;
+  fps?: number | null;
+  enabled?: number | boolean;
 }
 
 export interface Zone {
@@ -31,24 +33,40 @@ export interface Zone {
 export interface EventPayload {
   event_id: string;
   session_id: string;
+  source_id?: string;
   mode?: Mode;
   zone_id: string;
   track_id: number;
   start_s: number;
+  last_observed_s?: number;
+  end_s?: number | null;
+  unobserved_duration_s?: number;
+  elapsed_duration_s?: number;
   observed_stationary_duration_s: number;
   contextual_state: string;
   calibration_mode: string;
   lifecycle_status: string;
   review_status: Review;
   explanation: string;
-  assessment?: { gates?: { passed?: boolean } };
+  revision?: number;
+  assessment?: {
+    gates?: { passed?: boolean; failures?: string[] };
+    score?: { score?: number };
+  };
+  motion_summary?: { unit?: string; median_speed?: number | null };
+  review?: { reviewer: string; reason: string; at: number };
 }
 
-export type Evidence = { id: number; path: string; kind: string };
+export type Evidence = {
+  id: number; path: string; kind: string;
+  sha256?: string | null; bytes?: number; created_at?: number;
+};
+export type EvidenceMetadata = { event: EventPayload; frame_id?: number | null; timestamp_s?: number | null };
 
 export interface ProcessingStatus {
   state: string;
   session_id: string | null;
+  source_id: string | null;
   mode: Mode | null;
   frames: number;
   events: number;

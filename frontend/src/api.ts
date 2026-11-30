@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, EventPayload, Evidence, Mode, ProcessingSession, ProcessingStatus,
+  AuditEntry, EventPayload, Evidence, EvidenceMetadata, Mode, ProcessingSession, ProcessingStatus,
   Review, Source, Stats, SystemInfo, User, Zone,
 } from "./types";
 
@@ -54,16 +54,20 @@ export const api = {
       method: "POST", body: JSON.stringify({ source_id, mode, max_frames }),
     }),
   stop: () => request<ProcessingStatus>("/processing/stop", { method: "POST" }),
-  events: ({ status, zone, limit = 50, offset = 0 }: {
-    status?: string; zone?: string; limit?: number; offset?: number;
+  events: ({ status, zone, source, limit = 50, offset = 0 }: {
+    status?: string; zone?: string; source?: string; limit?: number; offset?: number;
   } = {}) => {
     const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (status) query.set("status", status);
     if (zone) query.set("zone_id", zone);
+    if (source) query.set("source_id", source);
     return request<{ events: EventPayload[]; total: number }>(`/events?${query}`);
   },
   event: (id: string) => request<{ event: EventPayload; evidence: Evidence[] }>(
     `/events/${encodeURIComponent(id)}`,
+  ),
+  evidence: (id: string, basename: string, signal?: AbortSignal) => request<EvidenceMetadata>(
+    `/evidence/${encodeURIComponent(id)}/${encodeURIComponent(basename)}`, { signal },
   ),
   review: (id: string, action: Exclude<Review, "PENDING_REVIEW">, reason: string) =>
     request<{ event: EventPayload }>(`/events/${encodeURIComponent(id)}/review`, {
