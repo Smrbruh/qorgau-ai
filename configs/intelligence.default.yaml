@@ -1,0 +1,65 @@
+# AST-VDE intelligence policy defaults (P2).
+#
+# These are DEMONSTRATION engineering defaults. They are NOT legal thresholds.
+# The customer's legal definition of a prohibited stop (requirement D-06) is
+# unresolved; every event remains a potential event for human review.
+
+policy_id: default
+version: "1"
+
+# Motion / stationarity
+motion_window_s: 2.0          # robust motion estimation window
+motion_max_samples: 60
+motion_min_samples: 3
+candidate_after_s: 0.5        # stationary-candidate settling time
+min_stationary_duration_s: 5.0
+max_observation_gap_s: 1.5    # gaps longer than this degrade the estimate
+max_gap_close_s: 4.0          # gaps longer than this close the episode
+min_observed_coverage: 0.5    # observed time / elapsed time inside the episode
+min_observations: 5
+context_settle_s: 1.0         # extra stationarity before emitting with unknown context
+
+# Quality gates
+min_box_height_px: 18.0
+min_observation_quality: 0.35
+min_geometry_quality: 0.30
+
+# Spatial / context
+zone_hysteresis_px: 6.0
+queue_min_neighbors: 2
+queue_exempt_no_stopping: true
+enable_fragment_association: false
+fragment_max_gap_s: 2.0
+fragment_max_distance: 60.0
+
+# Metric thresholds: metres and metres/second (requires a validated calibration).
+metric:
+  stationary_speed_enter: 0.25
+  stationary_speed_exit: 0.50
+  stationary_displacement: 0.50
+  queue_radius: 12.0
+  queue_headway: 9.0
+
+# Uncalibrated thresholds: pixels and pixels/second (image-space proxies only).
+uncalibrated:
+  stationary_speed_enter: 15.0
+  stationary_speed_exit: 25.0
+  stationary_displacement: 10.0
+  queue_radius: 150.0
+  queue_headway: 70.0
+
+# Explainability score weights (the decision itself is made by mandatory gates).
+scoring:
+  weights:
+    zone: 0.30
+    motion: 0.30
+    duration: 0.20
+    quality: 0.10
+    context: 0.25
+    uncertainty: 0.15
+
+# Optional per-zone overrides, e.g.:
+# zone_overrides:
+#   yellow_line_stop:
+#     min_stationary_duration_s: 10.0
+zone_overrides: {}

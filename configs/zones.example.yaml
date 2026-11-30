@@ -1,0 +1,52 @@
+# Zone configuration example.
+#
+# IMPORTANT
+# - These zones are ILLUSTRATIVE. They are drawn on the CC BY 3.0 Gothenburg
+#   validation clip, which is a Swedish motorway, NOT the Zhezkazgan yellow-line
+#   camera. They demonstrate the mechanism, not a real road-marking restriction.
+# - A zone is an operator-configured policy area, not verified road marking.
+# - Calibration is optional. Without it the engine works in UNCALIBRATED mode and
+#   reports pixel/second proxies; metres and km/h are never reported.
+# - Validate with: python -m qorgau validate-zones --zones configs/zones.example.yaml
+
+schema_version: 1
+
+sources:
+  - source_id: "data/raw/gothenburg.ogv"
+    resolution: [640, 480]
+    zones:
+      - id: demo_right_lane
+        name: "Illustrative no-stopping zone (right lane)"
+        type: NO_STOPPING
+        version: "1"
+        # Coordinates are original-frame pixels of the 640x480 clip.
+        points: [[300, 360], [560, 360], [600, 465], [270, 465]]
+        hysteresis_px: 4
+        flow_direction: [1, 0]
+      - id: demo_median_monitor
+        name: "Illustrative monitor-only zone (median area)"
+        type: MONITOR_ONLY
+        version: "1"
+        points: [[150, 380], [260, 380], [260, 460], [150, 460]]
+        hysteresis_px: 4
+        flow_direction: [1, 0]
+
+  # ---------------------------------------------------------------------------
+  # Calibrated example (commented out). Replace with measured ground points from
+  # the actual camera once the Department provides them (requirement D-03).
+  # - source_id: "data/raw/your_camera_clip.mp4"
+  #   resolution: [1920, 1080]
+  #   calibration:
+  #     id: "zhezkazgan_cam01_plane"
+  #     version: "1"
+  #     image_points: [[420, 880], [1500, 880], [1600, 520], [320, 520]]
+  #     world_points: [[0, 0], [24, 0], [24, 18], [0, 18]]   # metres on the road
+  #     valid_region: [[300, 900], [1700, 900], [1700, 500], [300, 500]]
+  #   zones:
+  #     - id: yellow_line_stop
+  #       name: "Yellow line - no stopping"
+  #       type: NO_STOPPING
+  #       points: [[400, 900], [1520, 900], [1560, 700], [380, 700]]
+  #       hysteresis_px: 8
+  #       flow_direction: [1, 0]
+  # ---------------------------------------------------------------------------
