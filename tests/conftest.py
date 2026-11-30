@@ -39,6 +39,7 @@ def make_frame(
     frame_id: int = 0,
     timestamp_s: float | None = None,
     source_id: str = "test-source",
+    session_id: str = "",
 ) -> FramePacket:
     """Build a FramePacket with sane defaults for tests."""
     return FramePacket(
@@ -49,6 +50,7 @@ def make_frame(
         image=image,
         frame_index=frame_id,
         timestamp_origin=TimestampOrigin.CONTAINER,
+        session_id=session_id,
     )
 
 

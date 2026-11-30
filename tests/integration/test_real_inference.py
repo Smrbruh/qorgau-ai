@@ -88,15 +88,19 @@ def test_inference_does_not_touch_the_network(app_config: AppConfig, monkeypatch
 
 
 @requires_weights
-def test_confidence_threshold_actually_filters(app_config: AppConfig):
-    detector = create_detector(app_config.model)
+def test_low_confidence_threshold_widens_detector_output(app_config: AppConfig):
+    """The P1.1 fix: weak boxes must reach ByteTrack's second association stage."""
     frame = load_fixture_frame()
-    low = detector.detect(frame)
-    strict_config = replace(app_config.model, confidence_threshold=0.9, nms_threshold=0.45)
-    strict = create_detector(strict_config)
-    strict_detections = strict.detect(frame)
-    assert len(strict_detections) <= len(low)
-    assert all(d.confidence >= 0.9 for d in strict_detections)
+    narrow = create_detector(replace(app_config.model, low_confidence_threshold=0.35))
+    wide = create_detector(
+        replace(app_config.model, low_confidence_threshold=0.05, confidence_threshold=0.35)
+    )
+    narrow_detections = narrow.detect(frame)
+    wide_detections = wide.detect(frame)
+    assert all(d.confidence >= 0.35 for d in narrow_detections)
+    assert len(wide_detections) >= len(narrow_detections)
+    assert any(d.confidence < 0.35 for d in wide_detections)
+    assert all(d.confidence >= 0.05 for d in wide_detections)
 
 
 @requires_weights
