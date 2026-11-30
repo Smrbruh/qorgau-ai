@@ -17,7 +17,7 @@ series. Nothing in a later phase is implemented early.
 * Pipeline with JSONL observations, annotated video, metrics, benchmark.
 * Tests (unit + integration + real-inference), CLI, docs, handoff.
 
-## P2 — Adaptive spatio-temporal violation engine — **NOT STARTED**
+## P2 — Adaptive spatio-temporal violation engine — **COMPLETE** (synthetic evaluation; real-world BLOCKED)
 
 Goal: turn observations into *potential* stop/parking events inside yellow-line
 zones, with human review, and nothing more.
