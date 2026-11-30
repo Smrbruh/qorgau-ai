@@ -29,6 +29,18 @@ verified and honest.
    network sources require `--allow-network-stream` and written authorization.
 10. **Never force-push or rewrite history.** Preserve existing work; do not delete
     unrelated files.
+11. **Potential events only.** Never emit a legal verdict, a fine, or an
+    `ACCEPTED`/`REJECTED` review status from code. Only a human review operation may
+    change `review_status`; the engine writes `PENDING_REVIEW` (or `INCONCLUSIVE` when
+    retracting).
+12. **Gates before scores.** The event decision is made by the mandatory gates in
+    `intelligence/scoring.py`. Do not turn the weighted score into the sole decision
+    rule, and never describe it as a probability of a violation.
+13. **Units are explicit.** Metric values only with a validated, resolution-matched
+    calibration. Uncalibrated mode reports pixels/px·s⁻¹ and says so. Never convert.
+14. **Synthetic results stay labelled synthetic.** The scenario suite measures
+    behaviour, not real-world accuracy. Do not cite its F1 as field performance; do not
+    commit footage or evidence artifacts.
 
 ## Code conventions
 

@@ -87,3 +87,19 @@ def test_process_ram_is_reported_on_this_platform():
 def test_total_ram_lookup_is_plausible_when_available():
     total = read_total_ram_mb()
     assert total is None or total > 256
+
+
+def test_latency_samples_are_bounded_on_long_runs():
+    recorder = LatencyRecorder("stage", max_samples=5)
+    for index in range(20):
+        recorder.add(float(index))
+    assert recorder.count == 5
+    assert recorder.dropped_samples == 15
+    assert recorder.stats().max_ms == 19.0
+
+
+def test_collector_respects_the_sample_cap():
+    collector = MetricsCollector(max_latency_samples=4)
+    for index in range(40):
+        collector.record("frame_total_ms", float(index))
+    assert collector.snapshot().latencies["frame_total_ms"].count == 4

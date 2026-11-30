@@ -24,8 +24,10 @@ __all__ = [
     "PROJECT_ROOT",
     "ConfigError",
     "ModelConfig",
+    "QualityConfig",
     "TrackerConfig",
     "PipelineConfig",
+    "IntelligenceConfig",
     "LoggingConfig",
     "AppConfig",
     "load_config",
@@ -39,6 +41,7 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "default.yaml"
 
 VALID_DEVICES = ("cpu", "auto")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+SECTIONS = frozenset({"model", "tracker", "pipeline", "quality", "intelligence", "logging"})
 
 
 class ConfigError(ValueError):
@@ -61,11 +64,19 @@ class ModelConfig:
     device: str = "cpu"
     input_size: tuple[int, int] = (416, 416)  # (width, height)
     confidence_threshold: float = 0.35
+    # Detections in [low_confidence_threshold, confidence_threshold) are still
+    # produced so ByteTrack's low-score association stage can use them. Without
+    # this, a detector threshold above tracker.low_thresh silently disables the
+    # second association stage (P1.1 audit finding F1).
+    low_confidence_threshold: float = 0.1
     nms_threshold: float = 0.45
     class_filter: tuple[int, ...] = (2, 3, 5, 7)  # car, motorcycle, bus, truck
     num_threads: int = 0  # 0 => auto (min(4, cpu_count))
     letterbox_value: int = 114
     min_box_size: float = 2.0
+    # Optional region of interest, normalised (x, y, w, h) in [0, 1]. Full-frame
+    # inference stays the default; ROI crop inference is an opt-in trade-off.
+    inference_roi: tuple[float, float, float, float] | None = None
 
     def resolved_path(self) -> Path:
         return resolve_project_path(self.path)
@@ -80,6 +91,24 @@ class ModelConfig:
 
 
 @dataclass(frozen=True)
+class QualityConfig:
+    """Frame-quality assessment and optional bounded low-light enhancement."""
+
+    assess: bool = True
+    enhance_low_light: bool = False
+    enhancement_method: str = "clahe"  # clahe | gamma | auto
+    clip_limit: float = 2.0
+    gamma: float = 1.4
+    low_light_mean_luma: float = 45.0
+    low_light_median_luma: float = 38.0
+    low_light_dark_ratio: float = 0.55
+    glare_mean_luma: float = 175.0
+    glare_saturated_ratio: float = 0.08
+    low_contrast: float = 22.0
+    degraded_contrast: float = 10.0
+
+
+@dataclass(frozen=True)
 class TrackerConfig:
     """ByteTrack association parameters (see docs/decisions/0002-tracker.md)."""
 
@@ -88,6 +117,10 @@ class TrackerConfig:
     match_thresh: float = 0.8  # max IoU *distance* for an accepted match
     new_track_thresh: float = 0.6
     max_lost_frames: int = 30
+    # Time-aware occlusion tolerance. When set, a lost track is removed once the
+    # video-timestamp gap exceeds this value, independent of frame sampling or
+    # source FPS. max_lost_frames remains the fallback when this is null.
+    max_lost_seconds: float | None = None
     min_hits: int = 2
     class_aware: bool = True
 
@@ -102,9 +135,16 @@ class PipelineConfig:
     output_video: str | None = None
     tracks_output: str | None = None
     metrics_output: str | None = None
+    events_output: str | None = None
+    evidence_dir: str | None = None
+    zones_path: str | None = None
+    write_timeline: bool = True
     window_name: str = "QORGAU AI"
     draw_labels: bool = True
     draw_hud: bool = True
+    # Bounded latency-sample buffer (0 = unlimited). Prevents unbounded memory
+    # growth on multi-hour runs.
+    metrics_max_samples: int = 20000
     reconnect_attempts: int = 5
     reconnect_backoff_s: float = 2.0
     max_consecutive_read_failures: int = 30
@@ -116,12 +156,38 @@ class LoggingConfig:
 
 
 @dataclass(frozen=True)
+class IntelligenceConfig:
+    """P2 engine configuration (zones, policy, evidence); see configs/intelligence.default.yaml."""
+
+    zones_path: str | None = None
+    policy_path: str | None = None
+    events_output: str | None = None
+    evidence_dir: str | None = None
+    enable_context: bool = True
+    enable_quality_gates: bool = True
+    enable_occlusion_handling: bool = True
+    enable_spatial_hysteresis: bool = True
+    enable_robust_motion: bool = True
+    # Evidence privacy default: metadata only, no vehicle crops.
+    save_evidence_frames: bool = False
+    evidence_max_events: int = 100
+
+    def resolved_zones_path(self) -> Path | None:
+        return None if self.zones_path is None else resolve_project_path(self.zones_path)
+
+    def resolved_policy_path(self) -> Path | None:
+        return None if self.policy_path is None else resolve_project_path(self.policy_path)
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Complete, validated configuration for one run."""
 
     model: ModelConfig = field(default_factory=ModelConfig)
     tracker: TrackerConfig = field(default_factory=TrackerConfig)
     pipeline: PipelineConfig = field(default_factory=PipelineConfig)
+    quality: QualityConfig = field(default_factory=QualityConfig)
+    intelligence: IntelligenceConfig = field(default_factory=IntelligenceConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
 
     def to_dict(self) -> dict[str, Any]:
@@ -215,6 +281,39 @@ def _parse_class_filter(value: Any, path: str) -> tuple[int, ...]:
     return tuple(dict.fromkeys(ids))
 
 
+def _as_optional_float(
+    data: Mapping[str, Any], key: str, path: str, default: float | None
+) -> float | None:
+    value = data.get(key, default)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise _err(f"{path}.{key}", f"expected a number or null, got {value!r}")
+    return float(value)
+
+
+def _parse_roi(value: Any, path: str) -> tuple[float, float, float, float] | None:
+    """Parse a normalised ROI ``[x, y, w, h]`` (all in [0, 1])."""
+    if value is None:
+        return None
+    if not isinstance(value, list | tuple) or len(value) != 4:
+        raise _err(path, "expected null or [x, y, w, h] with normalised coordinates")
+    numbers: list[float] = []
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, int | float):
+            raise _err(path, f"expected numeric values, got {item!r}")
+        number = float(item)
+        if not (0.0 <= number <= 1.0):
+            raise _err(path, f"values must be in [0, 1], got {item!r}")
+        numbers.append(number)
+    x, y, w, h = numbers
+    if w <= 0.0 or h <= 0.0:
+        raise _err(path, "width and height must be > 0")
+    if x + w > 1.0 + 1e-9 or y + h > 1.0 + 1e-9:
+        raise _err(path, "x + w and y + h must be <= 1")
+    return (x, y, w, h)
+
+
 # ---------------------------------------------------------------------------
 # builders
 # ---------------------------------------------------------------------------
@@ -233,6 +332,9 @@ def _build_model(raw: Any) -> ModelConfig:
         confidence_threshold=_as_float(
             data, "confidence_threshold", "model", ModelConfig.confidence_threshold
         ),
+        low_confidence_threshold=_as_float(
+            data, "low_confidence_threshold", "model", ModelConfig.low_confidence_threshold
+        ),
         nms_threshold=_as_float(data, "nms_threshold", "model", ModelConfig.nms_threshold),
         class_filter=_parse_class_filter(
             data.get("class_filter", list(ModelConfig.class_filter)), "model.class_filter"
@@ -240,6 +342,7 @@ def _build_model(raw: Any) -> ModelConfig:
         num_threads=_as_int(data, "num_threads", "model", ModelConfig.num_threads),
         letterbox_value=_as_int(data, "letterbox_value", "model", ModelConfig.letterbox_value),
         min_box_size=_as_float(data, "min_box_size", "model", ModelConfig.min_box_size),
+        inference_roi=_parse_roi(data.get("inference_roi"), "model.inference_roi"),
     )
 
     if cfg.device not in VALID_DEVICES:
@@ -249,6 +352,15 @@ def _build_model(raw: Any) -> ModelConfig:
             "(GPU providers are a documented future option)",
         )
     _check_unit_interval("model.confidence_threshold", cfg.confidence_threshold, allow_zero=True)
+    _check_unit_interval(
+        "model.low_confidence_threshold", cfg.low_confidence_threshold, allow_zero=True
+    )
+    if cfg.low_confidence_threshold > cfg.confidence_threshold:
+        raise _err(
+            "model.low_confidence_threshold",
+            "must be <= model.confidence_threshold (it widens the detection set for "
+            "ByteTrack's low-score association stage)",
+        )
     _check_unit_interval("model.nms_threshold", cfg.nms_threshold, allow_zero=True)
     if not (0 <= cfg.letterbox_value <= 255):
         raise _err("model.letterbox_value", f"must be in [0, 255], got {cfg.letterbox_value}")
@@ -273,6 +385,9 @@ def _build_tracker(raw: Any) -> TrackerConfig:
             data, "new_track_thresh", "tracker", TrackerConfig.new_track_thresh
         ),
         max_lost_frames=_as_int(data, "max_lost_frames", "tracker", TrackerConfig.max_lost_frames),
+        max_lost_seconds=_as_optional_float(
+            data, "max_lost_seconds", "tracker", TrackerConfig.max_lost_seconds
+        ),
         min_hits=_as_int(data, "min_hits", "tracker", TrackerConfig.min_hits),
         class_aware=_as_bool(data, "class_aware", "tracker", TrackerConfig.class_aware),
     )
@@ -285,6 +400,11 @@ def _build_tracker(raw: Any) -> TrackerConfig:
         raise _err("tracker.low_thresh", "must be <= tracker.track_thresh")
     if cfg.max_lost_frames < 1:
         raise _err("tracker.max_lost_frames", f"must be >= 1, got {cfg.max_lost_frames}")
+    if cfg.max_lost_seconds is not None and cfg.max_lost_seconds <= 0:
+        raise _err(
+            "tracker.max_lost_seconds",
+            f"must be > 0 or null, got {cfg.max_lost_seconds}",
+        )
     if cfg.min_hits < 1:
         raise _err("tracker.min_hits", f"must be >= 1, got {cfg.min_hits}")
     return cfg
@@ -303,10 +423,17 @@ def _build_pipeline(raw: Any) -> PipelineConfig:
         output_video=_as_str(data, "output_video", "pipeline", PipelineConfig.output_video),
         tracks_output=_as_str(data, "tracks_output", "pipeline", PipelineConfig.tracks_output),
         metrics_output=_as_str(data, "metrics_output", "pipeline", PipelineConfig.metrics_output),
+        events_output=_as_str(data, "events_output", "pipeline", PipelineConfig.events_output),
+        evidence_dir=_as_str(data, "evidence_dir", "pipeline", PipelineConfig.evidence_dir),
+        zones_path=_as_str(data, "zones_path", "pipeline", PipelineConfig.zones_path),
+        write_timeline=_as_bool(data, "write_timeline", "pipeline", PipelineConfig.write_timeline),
         window_name=_as_str(data, "window_name", "pipeline", PipelineConfig.window_name)
         or PipelineConfig.window_name,
         draw_labels=_as_bool(data, "draw_labels", "pipeline", PipelineConfig.draw_labels),
         draw_hud=_as_bool(data, "draw_hud", "pipeline", PipelineConfig.draw_hud),
+        metrics_max_samples=_as_int(
+            data, "metrics_max_samples", "pipeline", PipelineConfig.metrics_max_samples
+        ),
         reconnect_attempts=_as_int(
             data, "reconnect_attempts", "pipeline", PipelineConfig.reconnect_attempts
         ),
@@ -334,6 +461,11 @@ def _build_pipeline(raw: Any) -> PipelineConfig:
             "pipeline.max_consecutive_read_failures",
             f"must be >= 1, got {cfg.max_consecutive_read_failures}",
         )
+    if cfg.metrics_max_samples < 0:
+        raise _err(
+            "pipeline.metrics_max_samples",
+            f"must be >= 0 (0 = unlimited), got {cfg.metrics_max_samples}",
+        )
     return cfg
 
 
@@ -344,6 +476,103 @@ def _build_logging(raw: Any) -> LoggingConfig:
     if level not in LOG_LEVELS:
         raise _err("logging.level", f"must be one of {LOG_LEVELS}, got {level!r}")
     return LoggingConfig(level=level)
+
+
+def _build_quality(raw: Any) -> QualityConfig:
+    data = _require_mapping(raw, "quality")
+    _reject_unknown(data, {f.name for f in fields(QualityConfig)}, "quality")
+    cfg = QualityConfig(
+        assess=_as_bool(data, "assess", "quality", QualityConfig.assess),
+        enhance_low_light=_as_bool(
+            data, "enhance_low_light", "quality", QualityConfig.enhance_low_light
+        ),
+        enhancement_method=(
+            _as_str(data, "enhancement_method", "quality", QualityConfig.enhancement_method)
+            or "clahe"
+        ).lower(),
+        clip_limit=_as_float(data, "clip_limit", "quality", QualityConfig.clip_limit),
+        gamma=_as_float(data, "gamma", "quality", QualityConfig.gamma),
+        low_light_mean_luma=_as_float(
+            data, "low_light_mean_luma", "quality", QualityConfig.low_light_mean_luma
+        ),
+        low_light_median_luma=_as_float(
+            data, "low_light_median_luma", "quality", QualityConfig.low_light_median_luma
+        ),
+        low_light_dark_ratio=_as_float(
+            data, "low_light_dark_ratio", "quality", QualityConfig.low_light_dark_ratio
+        ),
+        glare_mean_luma=_as_float(
+            data, "glare_mean_luma", "quality", QualityConfig.glare_mean_luma
+        ),
+        glare_saturated_ratio=_as_float(
+            data, "glare_saturated_ratio", "quality", QualityConfig.glare_saturated_ratio
+        ),
+        low_contrast=_as_float(data, "low_contrast", "quality", QualityConfig.low_contrast),
+        degraded_contrast=_as_float(
+            data, "degraded_contrast", "quality", QualityConfig.degraded_contrast
+        ),
+    )
+    if cfg.enhancement_method not in ("clahe", "gamma", "auto"):
+        raise _err(
+            "quality.enhancement_method",
+            f"must be one of ('clahe', 'gamma', 'auto'), got {cfg.enhancement_method!r}",
+        )
+    if not (0.1 <= cfg.clip_limit <= 8.0):
+        raise _err("quality.clip_limit", f"must be in [0.1, 8.0], got {cfg.clip_limit}")
+    if not (0.2 <= cfg.gamma <= 5.0):
+        raise _err("quality.gamma", f"must be in [0.2, 5.0], got {cfg.gamma}")
+    if cfg.low_contrast <= cfg.degraded_contrast:
+        raise _err("quality.low_contrast", "must be greater than quality.degraded_contrast")
+    if cfg.degraded_contrast < 0:
+        raise _err("quality.degraded_contrast", "must be >= 0")
+    if not (0.0 <= cfg.low_light_dark_ratio <= 1.0):
+        raise _err("quality.low_light_dark_ratio", "must be in [0, 1]")
+    if not (0.0 <= cfg.glare_saturated_ratio <= 1.0):
+        raise _err("quality.glare_saturated_ratio", "must be in [0, 1]")
+    return cfg
+
+
+def _build_intelligence(raw: Any) -> IntelligenceConfig:
+    data = _require_mapping(raw, "intelligence")
+    _reject_unknown(data, {f.name for f in fields(IntelligenceConfig)}, "intelligence")
+    return IntelligenceConfig(
+        zones_path=_as_str(data, "zones_path", "intelligence", IntelligenceConfig.zones_path),
+        policy_path=_as_str(data, "policy_path", "intelligence", IntelligenceConfig.policy_path),
+        events_output=_as_str(
+            data, "events_output", "intelligence", IntelligenceConfig.events_output
+        ),
+        evidence_dir=_as_str(data, "evidence_dir", "intelligence", IntelligenceConfig.evidence_dir),
+        enable_context=_as_bool(
+            data, "enable_context", "intelligence", IntelligenceConfig.enable_context
+        ),
+        enable_quality_gates=_as_bool(
+            data, "enable_quality_gates", "intelligence", IntelligenceConfig.enable_quality_gates
+        ),
+        enable_occlusion_handling=_as_bool(
+            data,
+            "enable_occlusion_handling",
+            "intelligence",
+            IntelligenceConfig.enable_occlusion_handling,
+        ),
+        enable_spatial_hysteresis=_as_bool(
+            data,
+            "enable_spatial_hysteresis",
+            "intelligence",
+            IntelligenceConfig.enable_spatial_hysteresis,
+        ),
+        enable_robust_motion=_as_bool(
+            data, "enable_robust_motion", "intelligence", IntelligenceConfig.enable_robust_motion
+        ),
+        save_evidence_frames=_as_bool(
+            data,
+            "save_evidence_frames",
+            "intelligence",
+            IntelligenceConfig.save_evidence_frames,
+        ),
+        evidence_max_events=_as_int(
+            data, "evidence_max_events", "intelligence", IntelligenceConfig.evidence_max_events
+        ),
+    )
 
 
 def load_config(
@@ -372,7 +601,7 @@ def load_config(
     for section, values in (overrides or {}).items():
         if values is None:
             continue
-        if section not in {"model", "tracker", "pipeline", "logging"}:
+        if section not in SECTIONS:
             raise ConfigError(f"unknown configuration section '{section}'")
         if not isinstance(values, Mapping):
             raise ConfigError(f"override for '{section}' must be a mapping")
@@ -380,11 +609,13 @@ def load_config(
         merged.update(values)
         raw[section] = merged
 
-    _reject_unknown(raw, {"model", "tracker", "pipeline", "logging"}, "<root>")
+    _reject_unknown(raw, SECTIONS, "<root>")
     return AppConfig(
         model=_build_model(raw.get("model")),
         tracker=_build_tracker(raw.get("tracker")),
         pipeline=_build_pipeline(raw.get("pipeline")),
+        quality=_build_quality(raw.get("quality")),
+        intelligence=_build_intelligence(raw.get("intelligence")),
         logging=_build_logging(raw.get("logging")),
     )
 

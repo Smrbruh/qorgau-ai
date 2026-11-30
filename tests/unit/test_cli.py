@@ -13,7 +13,15 @@ from qorgau.cli import build_parser, main
 def test_parser_exposes_every_advertised_command():
     parser = build_parser()
     subparsers = next(action for action in parser._actions if action.dest == "command")
-    assert set(subparsers.choices) == {"doctor", "models", "run", "benchmark"}
+    assert {
+        "doctor",
+        "models",
+        "run",
+        "benchmark",
+        "validate-zones",
+        "analyze-tracks",
+        "benchmark-intelligence",
+    } <= set(subparsers.choices)
 
 
 def test_doctor_json_is_machine_readable(capsys):

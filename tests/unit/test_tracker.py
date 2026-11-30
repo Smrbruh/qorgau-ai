@@ -137,3 +137,55 @@ def test_two_separated_objects_get_distinct_ids():
         make_frame(np.zeros((160, 160, 3), dtype=np.uint8)),
     )
     assert len({t.track_id for t in tracks}) == 2
+
+
+class TestTimeAwareExpiry:
+    def test_max_lost_seconds_overrides_frame_count(self):
+        tracker = ByteTracker(TrackerConfig(min_hits=1, max_lost_frames=1000, max_lost_seconds=0.5))
+        feed(tracker, [(10, 10, 50, 60)], 0)
+        # 20 processed frames within 0.4 s: frame count is large, time gap is small.
+        for index in range(1, 9):
+            tracker.update([], make_frame(BLANK, frame_id=index, timestamp_s=index * 0.05))
+        resumed = tracker.update(
+            [make_detection((12, 10, 52, 60), frame_id=9)],
+            make_frame(BLANK, frame_id=9, timestamp_s=0.4),
+        )
+        assert [track.track_id for track in resumed] == [1]
+
+    def test_max_lost_seconds_expires_even_with_few_frames(self):
+        tracker = ByteTracker(TrackerConfig(min_hits=1, max_lost_frames=1000, max_lost_seconds=0.5))
+        feed(tracker, [(10, 10, 50, 60)], 0)
+        tracker.update([], make_frame(BLANK, frame_id=1, timestamp_s=0.3))
+        tracker.update([], make_frame(BLANK, frame_id=2, timestamp_s=0.9))
+        resumed = tracker.update(
+            [make_detection((10, 10, 50, 60), frame_id=3)],
+            make_frame(BLANK, frame_id=3, timestamp_s=1.0),
+        )
+        assert [track.track_id for track in resumed] == [2]
+        assert tracker.total_created == 2
+
+
+class TestSessionIdentity:
+    def test_new_session_resets_ids_and_counts(self):
+        tracker = ByteTracker(TrackerConfig(min_hits=1))
+        first = tracker.update(
+            [make_detection((0, 0, 40, 40))], make_frame(BLANK, session_id="session-a")
+        )
+        assert [track.track_id for track in first] == [1]
+        assert first[0].session_id == "session-a"
+        second = tracker.update(
+            [make_detection((0, 0, 40, 40))],
+            make_frame(BLANK, frame_id=1, session_id="session-b"),
+        )
+        assert tracker.session_resets == 1
+        assert [track.track_id for track in second] == [1]
+        assert second[0].session_id == "session-b"
+
+    def test_non_monotonic_timestamp_is_clamped_and_counted(self):
+        tracker = ByteTracker(TrackerConfig(min_hits=1))
+        tracker.update([make_detection((0, 0, 40, 40))], make_frame(BLANK, timestamp_s=5.0))
+        tracker.update(
+            [make_detection((1, 0, 41, 40))],
+            make_frame(BLANK, frame_id=1, timestamp_s=2.0),
+        )
+        assert tracker.timestamp_regressions == 1

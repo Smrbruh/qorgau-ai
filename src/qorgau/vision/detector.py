@@ -364,6 +364,27 @@ class YOLOXOnnxDetector:
             "postprocess_ms": 0.0,
         }
         self.inference_count = 0
+        self.roi_crops = 0
+
+    # -- ROI ---------------------------------------------------------------
+    def _roi_pixels(self, frame: FramePacket) -> tuple[int, int, int, int] | None:
+        """Return the configured ROI in pixels, or ``None`` for full-frame inference."""
+        roi = self._config.inference_roi
+        if roi is None:
+            return None
+        x, y, w, h = roi
+        x0 = int(round(x * frame.width))
+        y0 = int(round(y * frame.height))
+        x1 = int(round((x + w) * frame.width))
+        y1 = int(round((y + h) * frame.height))
+        x0, y0 = max(0, x0), max(0, y0)
+        x1, y1 = min(frame.width, x1), min(frame.height, y1)
+        if x1 - x0 < 32 or y1 - y0 < 32:
+            raise DetectorError(
+                f"inference_roi resolves to {x1 - x0}x{y1 - y0} px on a "
+                f"{frame.width}x{frame.height} frame; at least 32x32 px is required"
+            )
+        return (x0, y0, x1, y1)
 
     # -- construction -----------------------------------------------------
     def _create_session(self, weights_path: Path) -> ort.InferenceSession:
@@ -475,8 +496,15 @@ class YOLOXOnnxDetector:
 
     def detect(self, frame: FramePacket) -> list[Detection]:
         started = time.perf_counter()
+        offset_x = offset_y = 0
+        image = frame.image
+        roi = self._roi_pixels(frame)
+        if roi is not None:
+            offset_x, offset_y, roi_x1, roi_y1 = roi
+            image = image[offset_y:roi_y1, offset_x:roi_x1]
+            self.roi_crops += 1
         tensor, transform = preprocess(
-            frame.image,
+            image,
             self._config.input_size,
             pad_value=self._config.letterbox_value,
         )
@@ -493,7 +521,7 @@ class YOLOXOnnxDetector:
             num_classes=len(COCO80_CLASSES),
             strides=self._strides,
         )
-        detections = self._postprocess(boxes, scores, transform, frame)
+        detections = self._postprocess(boxes, scores, transform, frame, offset=(offset_x, offset_y))
 
         finished = time.perf_counter()
         self.last_timings = {
@@ -510,10 +538,18 @@ class YOLOXOnnxDetector:
         scores_all: np.ndarray,
         transform: LetterboxTransform,
         frame: FramePacket,
+        offset: tuple[int, int] = (0, 0),
     ) -> list[Detection]:
         class_filter = set(self._config.class_filter)
-        best_scores = scores_all.max(axis=1) if scores_all.size else np.zeros(0)
-        candidate = np.flatnonzero(best_scores >= self._config.confidence_threshold)
+        if scores_all.size == 0:
+            return []
+        finite = np.isfinite(scores_all).all(axis=1) & np.isfinite(boxes_model).all(axis=1)
+        if not np.any(finite):
+            return []
+        best_scores = np.where(finite, scores_all.max(axis=1), -1.0)
+        # Include the tracker's low-score band: ByteTrack's second association
+        # stage depends on it (docs/decisions/0002-tracker.md).
+        candidate = np.flatnonzero(best_scores >= self._config.low_confidence_threshold)
         if candidate.size == 0:
             return []
 
@@ -533,8 +569,11 @@ class YOLOXOnnxDetector:
 
         detections: list[Detection] = []
         source_boxes = transform.to_source(boxes_candidate)
+        offset_x, offset_y = float(offset[0]), float(offset[1])
         for local_index, class_id, score in keep:
-            box = BoundingBox.from_xyxy(*source_boxes[local_index])
+            x1, y1, x2, y2 = source_boxes[local_index]
+            box = BoundingBox.from_xyxy(x1 + offset_x, y1 + offset_y, x2 + offset_x, y2 + offset_y)
+            box = box.clip(frame.width, frame.height)
             if not box.is_valid(min_size=self._config.min_box_size):
                 continue
             class_id = int(class_id)

@@ -33,8 +33,9 @@ persistent vehicle identities, and are reset when a source session changes.
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -225,7 +226,10 @@ class STrack:
     def predicted_bbox(self) -> BoundingBox:
         if self.mean is None:  # pragma: no cover - defensive
             return self.bbox
-        return _mean_to_bbox(self.mean)
+        try:
+            return _mean_to_bbox(self.mean)
+        except FloatingPointError:  # pragma: no cover - defensive
+            return self.bbox
 
     def to_public(self, source_id: str, frame: FramePacket) -> Track:
         return Track(
@@ -242,12 +246,19 @@ class STrack:
             state=self.state,
             hits=self.hits,
             age=max(0, frame.frame_id - self.start_frame),
+            session_id=frame.session_id,
         )
 
 
 def _mean_to_bbox(mean: np.ndarray) -> BoundingBox:
-    cx, cy, aspect, height = float(mean[0]), float(mean[1]), float(mean[2]), float(mean[3])
-    height = max(height, 1e-3)
+    values = np.asarray(mean, dtype=np.float64)
+    if not np.all(np.isfinite(values[:4])):
+        raise FloatingPointError("Kalman state is not finite")
+    cx, cy, aspect, height = (float(v) for v in values[:4])
+    # Guard against a degenerate filter: a negative/zero height or an absurd
+    # aspect ratio must never leak a non-physical box into events.
+    height = float(np.clip(height, 1.0, 1e6))
+    aspect = float(np.clip(aspect, 0.02, 20.0))
     width = max(aspect * height, 1e-3)
     return BoundingBox.from_center(cx, cy, width, height)
 
@@ -320,10 +331,14 @@ class ByteTracker:
     def __init__(self, config: TrackerConfig, source_id: str = "") -> None:
         self._config = config
         self._source_id = source_id
+        self._session_id = ""
         self._kalman = KalmanFilterXYAH()
         self._tracks: list[STrack] = []
         self._frame_id = 0
         self._next_id = 1
+        self._last_timestamp_s = -math.inf
+        self.timestamp_regressions = 0
+        self.session_resets = 0
         self.total_created = 0
 
     # -- introspection ----------------------------------------------------
@@ -348,6 +363,8 @@ class ByteTracker:
         self._tracks.clear()
         self._frame_id = 0
         self._next_id = 1
+        self._last_timestamp_s = -math.inf
+        self._session_id = ""
 
     # -- update -----------------------------------------------------------
     def update(self, detections: Sequence[Detection], frame: FramePacket) -> list[Track]:
@@ -358,6 +375,35 @@ class ByteTracker:
                 "ByteTracker is bound to a single source session; create a new tracker for "
                 f"'{frame.source_id}' instead of reusing the one for '{self._source_id}'"
             )
+        if frame.session_id:
+            if self._session_id and frame.session_id != self._session_id:
+                # A live reconnect started a new capture session: ids from the old
+                # session must never be reused or matched to the new one.
+                LOGGER.warning(
+                    "capture session changed for '%s' (%s -> %s); resetting tracker",
+                    self._source_id,
+                    self._session_id,
+                    frame.session_id,
+                )
+                self.reset()
+                self.session_resets += 1
+            self._session_id = frame.session_id
+
+        timestamp = float(frame.timestamp_s)
+        if not math.isfinite(timestamp):
+            raise ValueError("frame timestamp must be finite")
+        if timestamp < self._last_timestamp_s - 1e-6:
+            # Explicit handling instead of silent nonsense: clamp to the last
+            # accepted timestamp and count the regression for diagnostics.
+            self.timestamp_regressions += 1
+            LOGGER.warning(
+                "non-monotonic timestamp %.6fs after %.6fs; clamping for tracking",
+                timestamp,
+                self._last_timestamp_s,
+            )
+            timestamp = self._last_timestamp_s
+            frame = replace(frame, timestamp_s=timestamp)
+        self._last_timestamp_s = timestamp
         self._frame_id += 1
 
         dets = [STrack.from_detection(d, frame) for d in detections]
@@ -448,9 +494,7 @@ class ByteTracker:
         for track in confirmed_pool:
             if track.state is TrackState.CONFIRMED and track.time_since_update >= 1:
                 track.mark_lost()
-            if track.state is TrackState.LOST and (
-                track.time_since_update > self._config.max_lost_frames
-            ):
+            if self._should_remove(track):
                 track.mark_removed()
 
         self._tracks = [t for t in self._tracks if t.state is not TrackState.REMOVED]
@@ -461,6 +505,15 @@ class ByteTracker:
                 observations.append(track.to_public(self._source_id, frame))
         observations.sort(key=lambda t: t.track_id)
         return observations
+
+    def _should_remove(self, track: STrack) -> bool:
+        """Expiry rule: time-aware when configured, processed-frame fallback otherwise."""
+        if track.state is not TrackState.LOST:
+            return False
+        if self._config.max_lost_seconds is not None:
+            gap = self._last_timestamp_s - track.last_seen_s
+            return gap > self._config.max_lost_seconds
+        return track.time_since_update > self._config.max_lost_frames
 
     def _detection_of(self, candidate: STrack, frame: FramePacket) -> Detection:
         return Detection(

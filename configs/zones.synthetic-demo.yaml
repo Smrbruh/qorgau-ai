@@ -1,0 +1,24 @@
+# Synthetic replay demonstration zones (P2).
+#
+# These coordinates match the deterministic scenario suite (640x480, source id
+# "scenario"). They are NOT real road geometry and must never be deployed.
+
+schema_version: 1
+sources:
+  - source_id: "scenario"
+    resolution: [640, 480]
+    zones:
+      - id: zone_a
+        name: "Synthetic no-stopping demonstration zone"
+        type: NO_STOPPING
+        version: "1"
+        points: [[200, 300], [520, 300], [560, 450], [160, 450]]
+        hysteresis_px: 6
+        flow_direction: [1, 0]
+      - id: zone_b
+        name: "Synthetic monitor-only zone"
+        type: MONITOR_ONLY
+        version: "1"
+        points: [[120, 340], [300, 340], [300, 470], [120, 470]]
+        hysteresis_px: 6
+        flow_direction: [1, 0]

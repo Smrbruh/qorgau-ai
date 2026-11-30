@@ -18,6 +18,10 @@ model:
   # Detector input (width, height). YOLOX-Nano is exported at 416x416.
   input_size: [416, 416]
   confidence_threshold: 0.35
+  # Detections between low_confidence_threshold and confidence_threshold are still
+  # produced so ByteTrack's low-score association stage can use them. Values below
+  # this are discarded as noise.
+  low_confidence_threshold: 0.1
   nms_threshold: 0.45
   # COCO ids we care about: 2 car, 3 motorcycle, 5 bus, 7 truck.
   class_filter: [2, 3, 5, 7]
@@ -25,6 +29,10 @@ model:
   num_threads: 0
   letterbox_value: 114
   min_box_size: 2.0
+  # Optional normalised region of interest [x, y, w, h] for crop inference.
+  # null = full-frame inference (baseline). Fitting an ROI improves small distant
+  # vehicles at the cost of losing everything outside it.
+  inference_roi: null
 
 tracker:
   # ByteTrack two-stage association (see docs/decisions/0002-tracker.md)
@@ -32,9 +40,28 @@ tracker:
   low_thresh: 0.1          # low-score detections used only to keep live tracks
   match_thresh: 0.8        # maximum accepted IoU *distance* (1 - IoU)
   new_track_thresh: 0.6    # minimum score to spawn a new track
-  max_lost_frames: 30      # raw frames a lost track survives before removal
+  max_lost_frames: 30      # fallback: raw frames a lost track survives
+  # Time-aware occlusion tolerance: once the video-timestamp gap exceeds this,
+  # the track is removed regardless of sampling or source FPS. null = use frames.
+  max_lost_seconds: 1.5
   min_hits: 2              # observations before a tentative track is confirmed
   class_aware: true        # never associate boxes of different vehicle classes
+
+quality:
+  # Heuristic frame-quality assessment (illumination / glare / contrast).
+  # Flags are coarse indicators, never calibrated probabilities.
+  assess: true
+  enhance_low_light: false   # experimental: CLAHE/gamma before detection
+  enhancement_method: clahe  # clahe | gamma | auto
+  clip_limit: 2.0
+  gamma: 1.4
+  low_light_mean_luma: 45.0
+  low_light_median_luma: 38.0
+  low_light_dark_ratio: 0.55
+  glare_mean_luma: 175.0
+  glare_saturated_ratio: 0.08
+  low_contrast: 22.0
+  degraded_contrast: 10.0
 
 pipeline:
   # Process every N-th decoded frame (1 = every frame). Skipped frames are
@@ -47,12 +74,32 @@ pipeline:
   output_video: null       # e.g. artifacts/demo.mp4 (annotated, from real frames)
   tracks_output: null      # e.g. artifacts/tracks.jsonl
   metrics_output: null     # e.g. artifacts/metrics.json
+  # P2 intelligence (optional). Zones enable event generation; without zones the
+  # pipeline behaves exactly like P1.
+  zones_path: null         # e.g. configs/zones.example.yaml
+  events_output: null      # e.g. artifacts/events.jsonl
+  evidence_dir: null       # e.g. artifacts/evidence
+  # A per-frame timeline sidecar is written next to the tracks JSONL so offline
+  # replay can distinguish "observed empty frame" from "frame not processed".
+  write_timeline: true
   window_name: QORGAU AI
   draw_labels: true
   draw_hud: true
   reconnect_attempts: 5
   reconnect_backoff_s: 2.0
   max_consecutive_read_failures: 30
+
+intelligence:
+  # P2 AST-VDE engine. Paths are null by default: no zones, no events, P1 behaviour.
+  zones_path: null
+  policy_path: null
+  events_output: null
+  evidence_dir: null
+  enable_context: true
+  enable_quality_gates: true
+  enable_occlusion_handling: true
+  enable_spatial_hysteresis: true
+  enable_robust_motion: true
 
 logging:
   level: INFO

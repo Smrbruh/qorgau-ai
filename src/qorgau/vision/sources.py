@@ -25,6 +25,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from uuid import uuid4
 
 import cv2
 import numpy as np
@@ -118,11 +119,27 @@ class _BaseSource:
         self._last_ts = -1.0
         self._fallback_fps = 30.0
         self._opened = False
+        self._session_id = ""
 
     # -- helpers ---------------------------------------------------------
     @property
     def source_id(self) -> str:
         return describe_source(str(self._raw_spec))
+
+    @property
+    def session_id(self) -> str:
+        """Identifier of the current capture session.
+
+        A new session is created on every successful ``open()`` (including a live
+        reconnect), so track ids from different sessions can never be confused.
+        Empty before the first successful open.
+        """
+        return self._session_id
+
+    def _new_session_id(self) -> str:
+        session = f"{self.source_id}@{uuid4().hex[:8]}"
+        LOGGER.info("new capture session for %s: %s", self.source_id, session)
+        return session
 
     @property
     def metadata(self) -> SourceMetadata:
@@ -163,6 +180,7 @@ class _BaseSource:
             frame_index=self.frame_index,
             timestamp_origin=origin,
             decode_latency_ms=decode_ms,
+            session_id=self._session_id,
         )
         self.frame_index += 1
         return packet
@@ -200,6 +218,7 @@ class _BaseSource:
             timestamp_origin=TimestampOrigin.LIVE_ELAPSED if is_live else TimestampOrigin.CONTAINER,
         )
         self._opened = True
+        self._session_id = self._new_session_id()
         LOGGER.info(
             "opened %s source '%s' (%dx%d @ %.2f fps%s)",
             self.kind.value,

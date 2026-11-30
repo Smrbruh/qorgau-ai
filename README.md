@@ -5,9 +5,10 @@
 Ulytau AI Hackathon 2026 · case customer: Department of Digital Technologies of
 Ulytau Region · organizer: Ulytau Hub (Astana Hub regional branch)
 
-> **Phase status:** P0 and P1 are complete. P2 (violation reasoning) is **not**
-> implemented. This repository currently detects and tracks vehicles in local video;
-> it does **not** decide that a violation occurred and never issues fines.
+> **Phase status:** P0, P1 and P2 are complete. The system now detects, tracks and
+> produces **potential** stopping/parking events inside configured zones for **human
+> review**. It never decides that a violation occurred, never issues fines, and never
+> makes legal findings. P3 (storage, review UI, operator backend) is not implemented.
 
 ## The problem
 
@@ -32,8 +33,35 @@ video source → decode → YOLOX-Nano detection → ByteTrack tracking → obse
 * CLI, validated YAML configuration, benchmark harness, tests including real
   inference on real footage.
 
-Nothing from P2 exists: no zone polygons, no stationarity logic, no events, no
-dashboard, no storage layer, no plate or face recognition.
+P2 adds the **AST-VDE** intelligence engine on top of those observations:
+
+* configured **polygon zones** (`NO_STOPPING` / `NO_PARKING` / `MONITOR_ONLY`) with
+  spatial hysteresis — operator policy areas, *not* automatic yellow-line recognition;
+* optional ground-plane **calibration** (homography). Without it the engine reports
+  pixel proxies only and never metres or km/h;
+* robust **motion/stationarity** estimation (half-window median drift, hysteresis,
+  observed vs unobserved duration);
+* **queue-aware context** (queued vehicles are exempt), occlusion handling and
+  quality gates;
+* an explicit **state machine** and **explainable potential events** (`PENDING_REVIEW`).
+
+What still does **not** exist: dashboard, storage, review UI, enforcement workflow,
+plate/face recognition, cross-camera identity.
+
+### Intelligence commands
+
+```bash
+python -m qorgau validate-zones --zones configs/zones.example.yaml
+python -m qorgau run --source data/raw/demo.mp4   --zones configs/zones.example.yaml --policy configs/demo_policy.yaml   --events-output artifacts/events.jsonl   --output artifacts/annotated.mp4 --headless
+python -m qorgau analyze-tracks --input artifacts/tracks.jsonl   --zones configs/zones.example.yaml --output artifacts/events.jsonl
+python -m qorgau benchmark-intelligence --output artifacts/evaluation
+```
+
+Event schema and semantics: [`docs/event-schema.md`](docs/event-schema.md). Zones:
+[`docs/zone-configuration.md`](docs/zone-configuration.md). Calibration:
+[`docs/calibration-guide.md`](docs/calibration-guide.md). Engine design:
+[`docs/ast-vde.md`](docs/ast-vde.md) and
+[`docs/mathematical-model.md`](docs/mathematical-model.md).
 
 ## Architecture
 
@@ -194,14 +222,19 @@ python -m pytest -m "not real_model" # what CI runs
 ruff check src tests scripts benchmarks && ruff format --check src tests scripts benchmarks
 ```
 
-142 tests pass locally with weights present; CI runs 137 without weights. A green CI
+234 tests pass locally with weights present (17 s); CI runs the non-real-model
+selection without weights (229). A green CI
 run is **not** evidence of working inference — real-model tests are marked and
 deselected when weights are absent. No accuracy metric (Precision/Recall/MOTA/HOTA/
 IDF1) is reported because no ground-truth-annotated footage was available.
 
 ## Known limitations
 
-* Night/glare scenes: the detector found **0** vehicles on a 1080p night clip.
+* Night/glare scenes: 1.58 detections/frame at night vs 7.78 in daylight; CLAHE
+  raises that by 43 % but night support is **not** solved (quality-flagged).
+* Queue/context thresholds and every event threshold are demonstration values until
+  the customer defines the legal policy (requirement D-06). Real-world event accuracy
+  is unknown and **blocked** on authorized annotated footage.
 * Small/distant vehicles are missed at 416x416 on wide shots.
 * USB camera and RTSP paths are implemented but untested on real hardware.
 * Live preview is untested here (headless OpenCV).

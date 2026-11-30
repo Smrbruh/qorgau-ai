@@ -83,3 +83,30 @@ P1; anything that implies one is explicitly out of scope for this version.
 - [x] Documentation states that P1 produces observations, not violations.
 - [ ] Retention policy for derived artifacts (P3, needs customer input D-07).
 - [ ] Data-subject request handling (P3, organizational).
+
+
+## 7. P2 additions (AST-VDE)
+
+| STRIDE | Threat | Mitigation | Residual |
+| --- | --- | --- | --- |
+| Tampering | Operator edits a zone to criminalise a legitimate area | zones are versioned and validated; events record `zone_id`/`zone_version`; P3 must audit zone edits | No immutable audit log in P2 |
+| Tampering | Event JSONL edited after the fact | deterministic event ids, reproducibility from tracks+timeline+policy | No signing in P2; P3 must hash-chain |
+| Information disclosure | Evidence crops contain people | crops disabled by default; bounded storage; local only; no uploads | Enabling crops requires an operator decision and access control |
+| Repudiation | "The system called it a violation" | events are `PENDING_REVIEW`, explanations end with "not a legal finding"; no fine path exists | Human misuse cannot be prevented technically |
+| Elevation | Unauthorized review actions | no review UI/API exists in P2 | P3 must add authentication, roles and audit logging |
+| DoS | Pathological track counts | state bounded by active candidates; engine stress documented | 50+ tracks exceed real-time budget (O(n²) neighbours) |
+| Spoofing | Wrong camera/session labeled as the zone camera | session ids, source binding, resolution binding, no discovery | Operator must provision the right source |
+| Privacy | Metric tracking of individuals | vehicle-only classes, no ReID/plates/faces; quality flags | None added by P2 |
+
+Additional residual risks: R9 zone geometry is only as correct as the operator's
+drawing; R10 calibration accuracy depends on measured ground points (D-03); R11
+synthetic evaluation cannot substitute for annotated field data.
+
+## 8. P2 privacy checklist
+
+- [x] No face/plate recognition, no ReID embeddings.
+- [x] Evidence crops off by default; hashes recorded when enabled.
+- [x] No cloud calls in the engine; replay is pure local computation.
+- [x] Events are potential, review-gated, never legal findings.
+- [ ] Field-data retention policy (P3, D-07).
+- [ ] Review-role authentication (P3).

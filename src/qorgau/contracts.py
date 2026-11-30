@@ -46,6 +46,8 @@ __all__ = [
     "BoundingBox",
     "Detection",
     "FramePacket",
+    "FrameQuality",
+    "QualityFlag",
     "SourceMetadata",
     "SourceKind",
     "TimestampOrigin",
@@ -111,6 +113,62 @@ class TrackState(str, Enum):
     CONFIRMED = "confirmed"
     LOST = "lost"
     REMOVED = "removed"
+
+
+class QualityFlag(str, Enum):
+    """Coarse frame-quality indicator produced by the P1.1 quality assessor.
+
+    These are *heuristic categories*, not calibrated probabilities. A ``NORMAL``
+    flag means "no obvious degradation was measured", never "the scene is clear".
+    """
+
+    NORMAL = "normal"
+    LOW_LIGHT = "low_light"
+    GLARE = "glare"
+    LOW_CONTRAST = "low_contrast"
+    DEGRADED = "degraded"
+    UNAVAILABLE = "unavailable"
+
+
+@dataclass(frozen=True, slots=True)
+class FrameQuality:
+    """Measured illumination/exposure statistics for one frame.
+
+    All values are computed from the original (never enhanced) frame. ``contrast``
+    is the 95th minus 5th luminance percentile, in 0..255 units. Ratios are in
+    ``[0, 1]``. ``enhanced`` records whether a bounded enhancement was applied
+    *before detection* (the original frame is always kept for evidence).
+    """
+
+    flag: QualityFlag
+    mean_luma: float
+    median_luma: float
+    dark_ratio: float
+    saturated_ratio: float
+    contrast: float
+    enhanced: bool = False
+    enhancement_method: str = ""
+
+    def __post_init__(self) -> None:
+        for name in ("mean_luma", "median_luma", "contrast"):
+            if not math.isfinite(float(getattr(self, name))):
+                raise ValueError(f"FrameQuality.{name} must be finite")
+        for name in ("dark_ratio", "saturated_ratio"):
+            value = float(getattr(self, name))
+            if not (0.0 <= value <= 1.0):
+                raise ValueError(f"FrameQuality.{name} must be in [0, 1]")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "flag": self.flag.value,
+            "mean_luma": round(self.mean_luma, 2),
+            "median_luma": round(self.median_luma, 2),
+            "dark_ratio": round(self.dark_ratio, 4),
+            "saturated_ratio": round(self.saturated_ratio, 4),
+            "contrast": round(self.contrast, 2),
+            "enhanced": self.enhanced,
+            "enhancement_method": self.enhancement_method,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,7 +315,8 @@ class Detection:
 class Track:
     """A tracker observation for one frame.
 
-    ``track_id`` is unique only within ``(source_id, tracker session)``.
+    ``track_id`` is unique only within ``(source_id, session_id)``. A source that
+    reconnects starts a new session, so ids can never collide across sessions.
     ``first_seen_s`` / ``last_seen_s`` are video-timeline timestamps, so they
     remain meaningful for variable-FPS sources and are the only values P2 may
     use to reason about stationarity.
@@ -276,11 +335,13 @@ class Track:
     state: TrackState
     hits: int
     age: int
+    session_id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "frame_id": self.frame_id,
             "source_id": self.source_id,
+            "session_id": self.session_id,
             "video_time_s": round(self.timestamp_s, 6),
             "track_id": self.track_id,
             "bbox": [round(v, 3) for v in self.bbox.as_tuple()],
@@ -307,6 +368,8 @@ class FramePacket:
     frame_index: int
     timestamp_origin: TimestampOrigin
     decode_latency_ms: float = 0.0
+    session_id: str = ""
+    quality: FrameQuality | None = None
 
     def __post_init__(self) -> None:
         if self.image is None or self.image.ndim not in (2, 3):

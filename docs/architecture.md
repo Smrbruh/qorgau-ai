@@ -310,3 +310,35 @@ estimation and hysteresis — see `docs/p2-handoff.md`.
 No violation classification, no zone/polygon logic, no OCR, no face recognition, no
 web dashboard, no database, no multi-camera identity, no distributed processing, no
 training code.
+
+
+## 14. P2 — AST-VDE intelligence layer (implemented)
+
+```mermaid
+flowchart LR
+    P1["P1 Track observations<br/>(frame-level FrameObservations)"] --> G["Ground contact + zones<br/>geometry.py"]
+    G --> C["Optional homography<br/>calibration.py"]
+    C --> M["Robust motion window<br/>motion.py"]
+    M --> S["Stationarity hysteresis<br/>stationarity.py"]
+    S --> Q["Queue / context<br/>queue.py, context.py"]
+    Q --> O["Gap handling<br/>occlusion.py"]
+    O --> QA["Quality + gates<br/>quality.py, scoring.py"]
+    QA --> F["Explicit FSM<br/>state.py"]
+    F --> E["Potential events<br/>events.py, engine.py"]
+    E --> W["Event JSONL / evidence<br/>serialization.py, evidence.py"]
+```
+
+Key properties:
+
+* state keyed by `(source_id, session_id, track_id, zone_id)`; session change closes
+  previous candidates as `INTERRUPTED/session_changed`;
+* zone membership uses a ground-contact point and a spatial Schmitt trigger;
+* calibration is optional; uncalibrated mode never reports metres;
+* event decisions are made by mandatory gates; the score is explanatory only;
+* one event id per uninterrupted episode; queue-retracted events are `INCONCLUSIVE`;
+* replay uses `<tracks>.timeline.jsonl` to distinguish observed-empty frames from
+  unprocessed ones.
+
+Interfaces: `FrameObservations`, `EventUpdate`, `ViolationEngine`, `PolygonZone`,
+`Calibration`, `IntelligencePolicy`, `PotentialViolationEvent` — all documented in
+`docs/ast-vde.md`, `docs/mathematical-model.md` and `docs/event-schema.md`.
