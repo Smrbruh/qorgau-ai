@@ -39,7 +39,7 @@ from .motion import MotionState
 from .occlusion import GapClass, classify_gap
 from .policies import IntelligencePolicy
 from .quality import QualityAssessment, assess_quality
-from .queue import Neighbor, QueueEvidence, analyse_queue, collect_neighbors
+from .queue import Neighbor, NeighborIndex, QueueEvidence, analyse_queue
 from .scoring import compute_score, evaluate_gates, explain
 from .state import CandidateEpisode, EpisodeState
 from .stationarity import StationarityEstimator
@@ -228,6 +228,7 @@ class ViolationEngine:
             return []
         self._last_timestamp[session_key] = frame.timestamp_s
 
+        updates: list[EventUpdate] = []
         # A new capture session for the same source must never inherit episode
         # state: close the previous session's candidates as interrupted.
         previous_session = self._active_session.get(frame.source_id)
@@ -239,10 +240,10 @@ class ViolationEngine:
                 ):
                     self._close_candidate(
                         candidate,
-                        frame.timestamp_s,
+                        self._last_timestamp[(frame.source_id, previous_session)],
                         reason="session_changed",
                         interrupted=True,
-                        updates=[],
+                        updates=updates,
                     )
                     self._candidates.pop(candidate.key, None)
         self._active_session[frame.source_id] = frame.session_id
@@ -250,25 +251,13 @@ class ViolationEngine:
         zones = self._validate_zones_for_frame(frame)
         if not zones:
             self.stats["frames_without_zones"] += 1
-            return []
+            return updates
 
-        updates: list[EventUpdate] = []
         tracks = {track.track_id: track for track in frame.tracks}
 
-        # Index stationary candidates once per frame. Context reasoning is
-        # O(tracks) instead of O(tracks^2) (a measured 20x speed-up at 100 tracks).
-        stationary_index: dict[tuple[str, str], set[int]] = {}
-        for candidate in self._candidates.values():
-            if candidate.state in (
-                EpisodeState.STOP_CANDIDATE,
-                EpisodeState.STATIONARY,
-                EpisodeState.QUEUE_SUSPECTED,
-                EpisodeState.POTENTIAL_EVENT,
-                EpisodeState.OBSERVATION_DEGRADED,
-            ):
-                stationary_index.setdefault((candidate.source_id, candidate.session_id), set()).add(
-                    candidate.track_id
-                )
+        neighbors = None
+        if self._enable_context and tracks:
+            neighbors = self._index_neighbors(frame, tracks)
 
         # 1. Advance every existing candidate for this session.
         for candidate in list(self._candidates.values()):
@@ -280,7 +269,7 @@ class ViolationEngine:
             if track is None:
                 self._handle_missing(candidate, frame, updates)
             else:
-                self._update_candidate(candidate, track, frame, tracks, updates, stationary_index)
+                self._update_candidate(candidate, track, frame, updates, neighbors)
 
         # 2. Start new candidates for tracks inside a zone.
         for track in tracks.values():
@@ -369,9 +358,8 @@ class ViolationEngine:
         candidate: CandidateEpisode,
         track: Track,
         frame: FrameObservations,
-        tracks: Mapping[int, Track],
         updates: list[EventUpdate],
-        stationary_index: Mapping[tuple[str, str], set[int]] | None = None,
+        neighbors: NeighborIndex | None,
     ) -> None:
         policy = candidate.policy
         ground = self._ground_point(track)
@@ -414,7 +402,7 @@ class ViolationEngine:
         candidate.observations += 1
         candidate.last_observed_s = frame.timestamp_s
 
-        context = self._assess_context(candidate, ground, tracks, frame, stationary_index)
+        context = self._assess_context(candidate, motion_point, neighbors)
         quality = self._assess_quality(candidate, track, frame, context, evidence)
         candidate.context = context.state
         candidate.context_confidence = context.confidence
@@ -443,8 +431,10 @@ class ViolationEngine:
         if (
             target is EpisodeState.QUEUE_SUSPECTED
             and candidate.has_open_event
+            and candidate.event is not None
             and candidate.policy.queue_exempt_no_stopping
         ):
+            candidate.event = candidate.event.with_update(review_status=ReviewStatus.INCONCLUSIVE)
             self._close_candidate(
                 candidate,
                 frame.timestamp_s,
@@ -453,10 +443,6 @@ class ViolationEngine:
                 updates=updates,
                 keep_candidate=True,
             )
-            if candidate.event is not None:
-                withdrawn = candidate.event.with_update(review_status=ReviewStatus.INCONCLUSIVE)
-                self._events[withdrawn.event_id] = withdrawn
-                candidate.event = withdrawn
             candidate.event = None
             candidate.event_id = None
 
@@ -546,15 +532,39 @@ class ViolationEngine:
         return EpisodeState.STATIONARY
 
     # -- context / quality / gates ----------------------------------------
+    def _index_neighbors(
+        self, frame: FrameObservations, tracks: Mapping[int, Track]
+    ) -> NeighborIndex:
+        stationary_ids = {
+            candidate.track_id
+            for candidate in self._candidates.values()
+            if (candidate.source_id, candidate.session_id) == (frame.source_id, frame.session_id)
+            and candidate.state
+            in (
+                EpisodeState.STOP_CANDIDATE,
+                EpisodeState.STATIONARY,
+                EpisodeState.QUEUE_SUSPECTED,
+                EpisodeState.POTENTIAL_EVENT,
+                EpisodeState.OBSERVATION_DEGRADED,
+            )
+        }
+        return NeighborIndex(
+            Neighbor(
+                track_id=track_id,
+                point=self._working_point(self._ground_point(track), frame.source_id),
+                speed=0.0 if track_id in stationary_ids else 1.0,
+                stationary=track_id in stationary_ids,
+            )
+            for track_id, track in tracks.items()
+        )
+
     def _assess_context(
         self,
         candidate: CandidateEpisode,
-        ground: Point,
-        tracks: Mapping[int, Track],
-        frame: FrameObservations,
-        stationary_index: Mapping[tuple[str, str], set[int]] | None = None,
+        subject: Point,
+        neighbors: NeighborIndex | None,
     ) -> ContextAssessment:
-        if not self._enable_context:
+        if neighbors is None:
             return ContextAssessment(
                 ContextState.CONTEXT_UNKNOWN,
                 0.0,
@@ -573,34 +583,16 @@ class ViolationEngine:
             )
         thresholds = candidate.policy.thresholds(candidate.calibrated)
         unit = "m" if candidate.calibrated else "px"
-        neighbors: list[Neighbor] = []
-        stationary_ids = (
-            stationary_index.get((candidate.source_id, candidate.session_id), set())
-            if stationary_index is not None
-            else set()
-        )
-        for track_id, other in tracks.items():
-            if track_id == candidate.track_id:
-                continue
-            point = self._working_point(self._ground_point(other), frame.source_id)
-            stationary = track_id in stationary_ids
-            neighbors.append(
-                Neighbor(
-                    track_id=track_id,
-                    point=point,
-                    speed=0.0 if stationary else 1.0,
-                    stationary=stationary,
-                )
-            )
-        subject = self._working_point(ground, frame.source_id)
         direction = candidate.zone.flow_direction
-        gathered = collect_neighbors(subject, neighbors, thresholds.queue_radius, direction)
+        gathered = neighbors.collect(
+            subject, candidate.track_id, thresholds.queue_radius, direction
+        )
         evidence = analyse_queue(
             gathered,
             headway_threshold=thresholds.queue_headway,
             unit=unit,
             min_neighbors=candidate.policy.queue_min_neighbors,
-            neighbour_available=bool(neighbors),
+            neighbour_available=len(neighbors.neighbors) > 1,
         )
         return self._context.assess(evidence, candidate.policy, calibrated=candidate.calibrated)
 

@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-30 (P5.1 vision optimization)_
+_Last updated: 2026-11-30 (P5.2 scientific hardening)_
 
 ## Objective
 
@@ -20,13 +20,17 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   improved from **10.84 to 16.16 FPS** (+49%) with identical track, timeline and
   event payloads after removing run IDs and review metadata. See the
   [P5.1 report](reports/p5_1-optimization.md).
+* **P5.2 synthetic evaluation and engine indexing complete.** Read the
+  [P5.2 report](reports/p5_2-scientific-hardening.md) for held-out results,
+  uncertainty intervals and engine-only timing.
 
 ## Verified commands
 
 ```bash
 python -m qorgau serve --port 8080          # control center + API + UI
 python scripts/validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/p5/demo
-python -m pytest -q                         # 254 passed, including real-model tests
+python benchmarks/scientific_p52.py --output reports/p5_2-results.json
+python -m pytest -q                         # 261 passed, including real-model tests
 ruff check src tests scripts benchmarks     # clean
 cd frontend && npm run build                # TypeScript strict + Vite bundle
 ```
@@ -101,10 +105,25 @@ Audit (admin), login.
   and ROI retain their existing opt-in configuration. Glare tone mapping,
   camera-motion estimation, OpenVINO and adaptive sampling stay in the benchmark.
 
+## P5.2 intelligence results
+
+* The independent perspective generator used 36 tuning and 96 held-out scenes
+  over 12 stress cases. Under these synthetic assumptions, B4 F1 was 0.690
+  (95% interval 0.653–0.726). Queues accounted for 27 of 31 B4 false positives.
+  B4 missed all eight combined-stress positive episodes. The tuning-selected
+  thresholds scored lower on held-out scenes, so the demo policy was retained.
+* The frame-local radius grid matched the linear reference's event traces.
+  Engine-only median at 200 tracks fell from 207.49 to 89.90 ms per frame
+  on the N100. At 10 tracks the measured median rose from 2.39 to 2.74 ms.
+* A session change emits its closing revision using the prior session clock.
+  Queue retractions emit an inconclusive revision. The B2 baseline requires
+  stationary time.
+
 ## Known limitations
 
 1. Loopback is the verified deployment. TLS, MFA and signed audit logs are absent.
-2. One processing job at a time. Dense scenes and sustained pilot loads remain untested.
+2. One processing job at a time. Dense field scenes and sustained pilot loads
+   remain untested. The synthetic 200-track engine workload exceeds 50 ms per frame.
 3. The evidence quota covers metadata files served through the review API. Tracks,
    timelines, metrics, original clips and backups require separate storage management.
 4. Real-world event accuracy remains **BLOCKED** without authorized annotated footage.
@@ -131,9 +150,10 @@ tests/integration/test_api.py
 * P5 branch: `feat/p5-validation`
 * Verified base: `feat/p3-p4-control-center` at `8b8044e`
 * P5.1 branch: `feat/p5-1-vision-optimization` from P5 at `5e07a61`
+* P5.2 branch: `feat/p5-2-scientific-hardening` from P5.1 at `5426f3d`
 
 ## Recommended next steps
 
-1. Review the P5.1 feature branch.
+1. Review the P5.2 feature branch.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.
