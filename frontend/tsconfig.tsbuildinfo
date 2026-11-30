@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/login.tsx","./src/api.ts","./src/i18n.tsx","./src/main.tsx","./src/types.ts","./src/ui.tsx","./src/pages/analytics.tsx","./src/pages/audit.tsx","./src/pages/events.tsx","./src/pages/live.tsx","./src/pages/overview.tsx","./src/pages/sources.tsx","./src/pages/zones.tsx"],"version":"5.7.2"}

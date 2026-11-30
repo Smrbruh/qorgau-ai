@@ -1,10 +1,21 @@
+# --- Control center ---------------------------------------------------------
+# The prebuilt UI is committed so the API can serve it offline without Node.js.
+!frontend/dist/
+!frontend/dist/**
+!frontend/**/*.ts
+!frontend/**/*.tsx
+frontend/node_modules/
+frontend/*.tsbuildinfo
+frontend/.npm-cache/
+artifacts/control_center/
+
 # --- Python -----------------------------------------------------------------
 __pycache__/
 *.py[cod]
 *.egg-info/
 .eggs/
 build/
-dist/
+/dist/
 .venv/
 venv/
 env/
