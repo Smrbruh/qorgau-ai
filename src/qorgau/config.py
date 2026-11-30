@@ -171,6 +171,7 @@ class IntelligenceConfig:
     # Evidence privacy default: metadata only, no vehicle crops.
     save_evidence_frames: bool = False
     evidence_max_events: int = 100
+    enable_context_intelligence: bool = False
 
     def resolved_zones_path(self) -> Path | None:
         return None if self.zones_path is None else resolve_project_path(self.zones_path)
@@ -544,6 +545,12 @@ def _build_intelligence(raw: Any) -> IntelligenceConfig:
         evidence_dir=_as_str(data, "evidence_dir", "intelligence", IntelligenceConfig.evidence_dir),
         enable_context=_as_bool(
             data, "enable_context", "intelligence", IntelligenceConfig.enable_context
+        ),
+        enable_context_intelligence=_as_bool(
+            data,
+            "enable_context_intelligence",
+            "intelligence",
+            IntelligenceConfig.enable_context_intelligence,
         ),
         enable_quality_gates=_as_bool(
             data, "enable_quality_gates", "intelligence", IntelligenceConfig.enable_quality_gates

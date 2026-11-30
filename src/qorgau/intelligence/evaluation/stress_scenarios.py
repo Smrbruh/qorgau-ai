@@ -25,6 +25,7 @@ CASES = (
     "short_stop",
     "combined",
 )
+CONTEXT_CASES = (*CASES, "parked_neighbors", "queue_stop_go")
 RESOLUTION = (960, 640)
 SOURCE = "synthetic-road"
 
@@ -62,7 +63,7 @@ def _brake_stop_depart(t: np.ndarray, start: float, hold: float, center: float) 
 
 def build_stress_scene(case: str, seed: int) -> StressScene:
     """Build the same observation stream independently of engine policy or output."""
-    if case not in CASES:
+    if case not in CONTEXT_CASES:
         raise ValueError(f"unknown stress case {case!r}")
     rng = np.random.default_rng(seed)
     session = f"stress-{case}-{seed}"
@@ -99,13 +100,21 @@ def build_stress_scene(case: str, seed: int) -> StressScene:
         approach = -3.8 + rng.uniform(0.24, 0.78) * times
     y = rng.uniform(-0.14, -0.03) if case == "boundary" else rng.uniform(0.9, 2.5)
     world_tracks = [np.column_stack((approach, np.full(times.size, y)))]
-    if case == "queue":
+    if case in {"queue", "queue_stop_go"}:
+        roll = 2.0 * np.clip((times - 5.0) / 0.85, 0.0, 1.0) if case == "queue_stop_go" else 0.0
         world_tracks = [
             np.column_stack(
-                (_brake_stop_depart(times, start + delay, hold, x), np.full(times.size, 1.8))
+                (_brake_stop_depart(times, start + delay, hold, x) + roll, np.full(times.size, 1.8))
             )
             for x, delay in ((-6.6, 0.3), (-2.25, 0.1), (2.25, 0.0), (6.6, -0.15))
         ]
+    elif case == "parked_neighbors":
+        y = 1.8
+        world_tracks[0][:, 1] = y
+        for offset in (-4.25, 4.25):
+            world_tracks.append(
+                np.column_stack((np.full(times.size, center + offset), np.full(times.size, y)))
+            )
     # A moving adjacent-lane vehicle supplies independent background observations.
     world_tracks.append(np.column_stack((-14 + 2.65 * times, np.full(times.size, 5.1))))
     ground = np.stack([_project(path, camera) for path in world_tracks], axis=1)
@@ -180,8 +189,10 @@ def build_stress_scene(case: str, seed: int) -> StressScene:
         perturbed = landmarks * rng.uniform(0.7, 1.3, 2) + rng.normal(0, 0.50, landmarks.shape)
         calibration = fit(perturbed, "perturbed")
 
-    negative = case in {"queue", "boundary", "slow_motion", "short_stop"}
+    negative = case in {"queue", "queue_stop_go", "boundary", "slow_motion", "short_stop"}
     truth = () if negative else (Truth(1, zone.zone_id, start, start + hold),)
+    if case == "parked_neighbors":
+        truth += tuple(Truth(track_id, zone.zone_id, 0.0, 12.5) for track_id in (2, 3))
     return StressScene(
         case, seed, tuple(frames), zone, truth, identities, calibration, clean_calibration
     )

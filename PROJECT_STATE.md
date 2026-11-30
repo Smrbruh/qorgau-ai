@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-30 (P5.2 scientific hardening)_
+_Last updated: 2026-11-30 (P5.2.1 context intelligence)_
 
 ## Objective
 
@@ -23,6 +23,9 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 * **P5.2 synthetic evaluation and engine indexing complete.** Read the
   [P5.2 report](reports/p5_2-scientific-hardening.md) for held-out results,
   uncertainty intervals and engine-only timing.
+* **P5.2.1 context intelligence available for opt-in local runs.** The fresh
+  locked synthetic evaluation reached F1 **0.854**. See the
+  [P5.2.1 report](reports/p5_2_1-context.md).
 
 ## Verified commands
 
@@ -30,7 +33,7 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 python -m qorgau serve --port 8080          # control center + API + UI
 python scripts/validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/p5/demo
 python benchmarks/scientific_p52.py --output reports/p5_2-results.json
-python -m pytest -q                         # 261 passed, including real-model tests
+python -m pytest -q                         # 265 passed, including real-model tests
 ruff check src tests scripts benchmarks     # clean
 cd frontend && npm run build                # TypeScript strict + Vite bundle
 ```
@@ -119,6 +122,17 @@ Audit (admin), login.
   Queue retractions emit an inconclusive revision. The B2 baseline requires
   stationary time.
 
+## P5.2.1 context results
+
+* On 112 fresh paired scenes, F1 rose from 0.711 to 0.854, recall from 0.795 to
+  0.830, and queue false positives fell from 32 to 3. Positive abstentions
+  fell from 16 to 15. The candidate recovered one of eight combined positives.
+* The pipeline setting `intelligence.enable_context_intelligence` enables
+  scale-normalized lane-chain context, collective motion and conservative
+  gap accounting. Default is `false` pending field evidence.
+* Linear neighbor search is used below 32 tracks. The cutoff sweep matched
+  grid evidence exactly and showed a lower query cost at 16 tracks.
+
 ## Known limitations
 
 1. Loopback is the verified deployment. TLS, MFA and signed audit logs are absent.
@@ -151,9 +165,10 @@ tests/integration/test_api.py
 * Verified base: `feat/p3-p4-control-center` at `8b8044e`
 * P5.1 branch: `feat/p5-1-vision-optimization` from P5 at `5e07a61`
 * P5.2 branch: `feat/p5-2-scientific-hardening` from P5.1 at `5426f3d`
+* P5.2.1 branch: `feat/p5-2-1-context-intelligence` from P5.2 at `1e2d632`
 
 ## Recommended next steps
 
-1. Review the P5.2 feature branch.
+1. Review the P5.2.1 feature branch.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.
