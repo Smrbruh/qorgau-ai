@@ -40,7 +40,12 @@ verified and honest.
     calibration. Uncalibrated mode reports pixels/px·s⁻¹ and says so. Never convert.
 14. **Synthetic results stay labelled synthetic.** The scenario suite measures
     behaviour, not real-world accuracy. Do not cite its F1 as field performance; do not
-    commit footage or evidence artifacts.
+    commit footage or evidence artifacts. The control center's synthetic replay mode
+    must stay visibly labelled in both the API and the UI.
+15. **The control center is local-only and human-in-the-loop.** No CDN, no
+    telemetry, no cloud AI, no default passwords in the repository. Cookie mutations
+    need the CSRF header; every mutation is audited. Review actions are human-only and
+    never produce fines or legal findings.
 
 ## Code conventions
 

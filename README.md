@@ -5,10 +5,11 @@
 Ulytau AI Hackathon 2026 · case customer: Department of Digital Technologies of
 Ulytau Region · organizer: Ulytau Hub (Astana Hub regional branch)
 
-> **Phase status:** P0, P1 and P2 are complete. The system now detects, tracks and
-> produces **potential** stopping/parking events inside configured zones for **human
-> review**. It never decides that a violation occurred, never issues fines, and never
-> makes legal findings. P3 (storage, review UI, operator backend) is not implemented.
+> **Phase status:** P0–P4 are complete. The system detects, tracks and produces
+> **potential** stopping/parking events inside configured zones, stores them in a
+> local SQLite control center, and supports human review through a local web UI. It
+> never decides that a violation occurred, never issues fines, and never makes legal
+> findings. P5 (field hardening) is not implemented.
 
 ## The problem
 
@@ -62,6 +63,36 @@ Event schema and semantics: [`docs/event-schema.md`](docs/event-schema.md). Zone
 [`docs/calibration-guide.md`](docs/calibration-guide.md). Engine design:
 [`docs/ast-vde.md`](docs/ast-vde.md) and
 [`docs/mathematical-model.md`](docs/mathematical-model.md).
+
+## Control center (P3/P4)
+
+A local-only FastAPI + SQLite backend and a React/TypeScript control center:
+sources, interactive polygon zones, live processing with annotated MJPEG preview,
+persistent events, evidence, human review, RBAC, audit log, analytics and KK/RU/EN
+interface. No CDN, no cloud AI, no default password.
+
+```bash
+# Windows
+./scripts/start_control_center.ps1
+# Linux / macOS
+./scripts/start_control_center.sh
+
+# or directly
+python -m qorgau serve --port 8080      # http://127.0.0.1:8080
+```
+
+The first start creates `admin`. Set `QORGAU_ADMIN_PASSWORD` beforehand, otherwise a
+random password is printed once. `frontend/dist` is committed so the UI works without
+Node.js; rebuild with `cd frontend && npm install && npm run build`.
+
+Two processing modes are explicitly labelled in the API and UI:
+
+* **REAL VIDEO** — the actual YOLOX/ByteTrack pipeline over a local file;
+* **SYNTHETIC REPLAY** — a fixed synthetic scenario through the real P2 engine,
+  rendered schematically. It is **not** camera footage and produces no real-world
+  claims.
+
+Backend/security/operations details: [`docs/control-center.md`](docs/control-center.md).
 
 ## Architecture
 
@@ -222,8 +253,8 @@ python -m pytest -m "not real_model" # what CI runs
 ruff check src tests scripts benchmarks && ruff format --check src tests scripts benchmarks
 ```
 
-234 tests pass locally with weights present (17 s); CI runs the non-real-model
-selection without weights (229). A green CI
+250 tests pass locally (weights present); CI runs the non-real-model selection plus
+the control-center smoke test without weights. A green CI
 run is **not** evidence of working inference — real-model tests are marked and
 deselected when weights are absent. No accuracy metric (Precision/Recall/MOTA/HOTA/
 IDF1) is reported because no ground-truth-annotated footage was available.
