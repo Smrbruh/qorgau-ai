@@ -1,0 +1,10 @@
+# Normalise line endings in the repository; the project targets Windows and Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.onnx binary
+*.mp4 binary
+*.webm binary
+*.ogv binary

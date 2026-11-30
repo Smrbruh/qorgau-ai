@@ -1,0 +1,68 @@
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Model weights ----------------------------------------------------------
+# Weights are NEVER committed. Acquire them with scripts/download_models.py and
+# verify against models/manifest.json.
+models/*.onnx
+models/*.pth
+models/*.pt
+models/*.torchscript
+models/*.part
+models/.cache/
+
+# --- Video / data -----------------------------------------------------------
+# No surveillance footage, private recordings or downloaded test clips in git.
+data/*
+!data/README.md
+!data/.gitkeep
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.ogv
+*.ts
+*.m4v
+
+# --- Generated artifacts ----------------------------------------------------
+artifacts/*
+!artifacts/.gitkeep
+!artifacts/README.md
+*.jsonl
+
+# --- Local configuration / secrets -----------------------------------------
+.env
+.env.*
+credentials.json
+*.key
+*.pem
+configs/local.yaml
+configs/*.local.yaml
+secrets/
+
+# --- OS / editors -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# pytest temporary directories (created inside the repo by --basetemp defaults)
+pytest-of-*/
+

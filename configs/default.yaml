@@ -1,0 +1,58 @@
+# QORGAU AI - default runtime configuration
+#
+# Relative paths are resolved against the repository root, so this file behaves
+# identically from any working directory. Override any value with CLI flags or a
+# second YAML file passed via --config.
+#
+# Nothing here requires network access. Model files must already be present in
+# models/ (see scripts/download_models.py); the runtime never downloads weights.
+
+model:
+  # Identifier from models/manifest.json
+  name: yolox_nano
+  # ONNX weights (git-ignored, downloaded explicitly)
+  path: models/yolox_nano.onnx
+  manifest_path: models/manifest.json
+  # cpu = ONNX Runtime CPUExecutionProvider. GPU providers are a future option.
+  device: cpu
+  # Detector input (width, height). YOLOX-Nano is exported at 416x416.
+  input_size: [416, 416]
+  confidence_threshold: 0.35
+  nms_threshold: 0.45
+  # COCO ids we care about: 2 car, 3 motorcycle, 5 bus, 7 truck.
+  class_filter: [2, 3, 5, 7]
+  # 0 = auto: min(4, os.cpu_count())
+  num_threads: 0
+  letterbox_value: 114
+  min_box_size: 2.0
+
+tracker:
+  # ByteTrack two-stage association (see docs/decisions/0002-tracker.md)
+  track_thresh: 0.5        # high-score detections used in the first pass
+  low_thresh: 0.1          # low-score detections used only to keep live tracks
+  match_thresh: 0.8        # maximum accepted IoU *distance* (1 - IoU)
+  new_track_thresh: 0.6    # minimum score to spawn a new track
+  max_lost_frames: 30      # raw frames a lost track survives before removal
+  min_hits: 2              # observations before a tentative track is confirmed
+  class_aware: true        # never associate boxes of different vehicle classes
+
+pipeline:
+  # Process every N-th decoded frame (1 = every frame). Skipped frames are
+  # grabbed, not decoded, so sampling lowers inference cost, not decode cost.
+  sample_interval: 1
+  # Bounded buffer for live sources; stale frames are dropped, never queued
+  # without limit. Files are read synchronously and are unaffected.
+  max_queue: 8
+  preview: false
+  output_video: null       # e.g. artifacts/demo.mp4 (annotated, from real frames)
+  tracks_output: null      # e.g. artifacts/tracks.jsonl
+  metrics_output: null     # e.g. artifacts/metrics.json
+  window_name: QORGAU AI
+  draw_labels: true
+  draw_hud: true
+  reconnect_attempts: 5
+  reconnect_backoff_s: 2.0
+  max_consecutive_read_failures: 30
+
+logging:
+  level: INFO
