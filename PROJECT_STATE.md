@@ -126,6 +126,9 @@ docs/decisions/0001..0005 · reports/{environment,p0-report,p1-report}.md
 * Latest commit: see `git log -1 --format=%H` (the SHA is recorded in the PR /
   handoff message, not hardcoded here to avoid staleness)
 * Remote: https://github.com/Smrbruh/qorgau-ai
+* Publication: **not pushed yet** — the build sandbox had no GitHub credentials
+  (`git push` failed at authentication). Publish commands and the ready-to-paste PR
+  description are in `reports/pr-p0-p1.md`; no history was rewritten.
 
 ## Recommended next steps
 
