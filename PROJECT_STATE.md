@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-01 (P7 repository showcase)_
+_Last updated: 2026-12-01 (brand refresh)_
 
 ## Objective
 
@@ -45,6 +45,10 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   figures, publication artwork, citation metadata and an owner review checklist.
   All 16 visual assets rendered in Edge and total 782,304 bytes.
   [Gallery](docs/showcase.md) · [Documentation index](docs/README.md)
+* **Official brand refresh.** The supplied shield and banner are used in the
+  offline frontend, README and publication artwork. Edge recaptured seven
+  views using the authorized demo. The browser validator passed at 1920 × 1080
+  and 1366 × 768. [Brand assets](docs/repository-settings.md#social-preview)
 
 ## Verified commands
 

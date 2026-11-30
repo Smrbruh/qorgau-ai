@@ -109,8 +109,8 @@ export default function App() {
       <div className="app-shell">
         <header className="topbar">
           <div className="brand">
-            <img src="/qorgau.svg" width="32" height="32" alt="" />
-            <strong>QORGAU</strong>
+            <img src="/qorgau-logo.webp" width="40" height="40" alt="" />
+            <strong>QORGAU AI</strong>
             <span className="brand-sub">{t("app.subtitle")}</span>
           </div>
           <div className="topbar-right">

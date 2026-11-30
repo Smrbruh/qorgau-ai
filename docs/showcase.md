@@ -2,12 +2,18 @@
 
 [Repository overview](../README.md) · [Documentation](README.md) · [Windows demo runbook](control-center.md)
 
-These six screens were captured in Microsoft Edge from the running local
+These screens were captured in Microsoft Edge from the running local
 application using the authorized parking-lot release fixture. The polygon is
 illustrative. The release fixture's source and SHA-256 are documented in the
 [demo runbook](control-center.md#reproduce-the-p5-demos-and-benchmark).
 Captures were optimized to WebP. They include no runtime database, evidence files,
 credentials or local filesystem paths.
+
+## Sign-in
+
+The local login page with the supplied QORGAU AI shield. The password field is empty.
+
+![Local sign-in form with an empty password field beneath the QORGAU AI shield and name](assets/showcase/login.webp)
 
 ## Overview
 

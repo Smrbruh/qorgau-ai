@@ -27,8 +27,12 @@ Keep the existing visibility and access policy.
 3. Upload the PNG and check the crop and typography in the preview. Share the
    repository URL through the intended channels after approval.
 
-The [release cover](assets/brand/release-cover.png) is separate artwork suitable
-for the approved GitHub Release and presentation material.
+The [release cover](assets/brand/release-cover.png) is a 1536 × 512 rendition of
+the supplied banner. The social preview fits the entire banner on a 1280 × 640
+canvas. The [README banner](assets/brand/banner.webp) preserves the 3:1 aspect
+ratio, and the [transparent PNG shield](assets/brand/logo-256.png) and
+[larger WebP shield](assets/brand/logo-512.webp) use the supplied logo. The app
+serves its own smaller icon, browser favicons and touch icon locally.
 
 ## Release presentation
 
