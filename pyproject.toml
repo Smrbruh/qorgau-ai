@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "qorgau-ai"
 version = "0.1.0"
-description = "QORGAU AI - autonomous local spatio-temporal traffic analytics (P1 vision core)"
+description = "QORGAU AI - local traffic analytics and human-review control center"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "QORGAU AI team" }]
@@ -27,7 +27,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0,<9", "ruff>=0.7,<0.9"]
+dev = ["pytest>=8.0,<9", "ruff>=0.7,<0.9", "httpx>=0.28,<0.29"]
+# Control center backend (P3). The web UI is a prebuilt static bundle served by
+# this API; Node.js is only needed to rebuild the frontend.
+api = ["fastapi>=0.115,<0.116", "uvicorn>=0.32,<0.33"]
 # Live preview needs a GUI build of OpenCV. Install with:
 #   pip install --force-reinstall opencv-python>=4.10,<5
 preview = ["opencv-python>=4.10,<5"]

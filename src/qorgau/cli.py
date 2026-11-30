@@ -220,6 +220,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     intel.add_argument("--skip-ablation", action="store_true")
     intel.add_argument("--skip-stress", action="store_true")
+
+    serve = sub.add_parser("serve", help="run the local control center (P3 API + UI)")
+    _add_common(serve)
+    serve.add_argument("--host", default="127.0.0.1", help="bind address (loopback by default)")
+    serve.add_argument("--port", type=int, default=8080)
+    serve.add_argument("--db", default=None, help="SQLite path (default: artifacts/control_center)")
+    serve.add_argument(
+        "--allow-remote",
+        action="store_true",
+        help="allow binding a non-loopback interface (requires an authorized deployment)",
+    )
     return parser
 
 
@@ -585,6 +596,35 @@ def _cmd_run(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 # benchmark
 # ---------------------------------------------------------------------------
+def _cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .api.app import create_app
+
+    if args.host not in ("127.0.0.1", "localhost", "::1") and not args.allow_remote:
+        print(
+            "error: refusing to bind a non-loopback interface without --allow-remote "
+            "(the control center has local authentication only)",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
+    if args.port < 1 or args.port > 65535:
+        print("error: port must be between 1 and 65535", file=sys.stderr)
+        return EXIT_ERROR
+    app = create_app(db_path=args.db)
+    generated = app.state.generated_password
+    if generated:
+        print(
+            "initial admin created: username 'admin', generated password printed once below.\n"
+            f"  {generated}\n"
+            "Change it after first login (POST /api/v1/auth/password).",
+            file=sys.stderr,
+        )
+    print(f"control center: http://{args.host}:{args.port}")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info", access_log=False)
+    return EXIT_OK
+
+
 def _cmd_benchmark(args: argparse.Namespace) -> int:
     config = _load_config(args)
     _configure_logging(config)
@@ -866,6 +906,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_analyze_tracks(args)
         if args.command == "benchmark-intelligence":
             return _cmd_benchmark_intelligence(args)
+        if args.command == "serve":
+            return _cmd_serve(args)
         parser.error(f"unknown command {args.command}")
         return EXIT_ERROR
     except ConfigError as exc:
