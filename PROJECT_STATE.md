@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-30 (P3 control center backend + P4 frontend delivery)_
+_Last updated: 2026-11-30 (P5.1 vision optimization)_
 
 ## Objective
 
@@ -16,13 +16,17 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 * **P4 frontend: COMPLETE** — same branch
 * **P5 local validation complete on Windows / Intel N100.** Field accuracy,
   calibration and pilot policy remain blocked. See [P5 report](reports/p5-report.md).
+* **P5.1 CPU optimization complete.** Paired Windows/Intel N100 application runs
+  improved from **10.84 to 16.16 FPS** (+49%) with identical track, timeline and
+  event payloads after removing run IDs and review metadata. See the
+  [P5.1 report](reports/p5_1-optimization.md).
 
 ## Verified commands
 
 ```bash
 python -m qorgau serve --port 8080          # control center + API + UI
 python scripts/validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/p5/demo
-python -m pytest -q                         # 252 passed, including real-model tests
+python -m pytest -q                         # 254 passed, including real-model tests
 ruff check src tests scripts benchmarks     # clean
 cd frontend && npm run build                # TypeScript strict + Vite bundle
 ```
@@ -85,6 +89,18 @@ Audit (admin), login.
   at startup, hourly, and when writes exceed quota. It audits evictions and keeps
   source, review and run history available.
 
+## P5.1 vision decisions
+
+* Real-mode MJPEG renders on its own cadence and publishes the final processed
+  frame. Every decoded frame still goes to detection, tracking and AST-VDE.
+* Luminance measures use the same source sample grid with less conversion work.
+  Postprocessing assigns classes after the existing score floor.
+* ONNX Runtime remains the CPU backend. The model downloader uses the official,
+  SHA-256-identical Megvii release. Independent checkpoint export is pending.
+* Annotated daylight and night checks are small diagnostics. Low-light enhancement
+  and ROI retain their existing opt-in configuration. Glare tone mapping,
+  camera-motion estimation, OpenVINO and adaptive sampling stay in the benchmark.
+
 ## Known limitations
 
 1. Loopback is the verified deployment. TLS, MFA and signed audit logs are absent.
@@ -114,9 +130,10 @@ tests/integration/test_api.py
 
 * P5 branch: `feat/p5-validation`
 * Verified base: `feat/p3-p4-control-center` at `8b8044e`
+* P5.1 branch: `feat/p5-1-vision-optimization` from P5 at `5e07a61`
 
 ## Recommended next steps
 
-1. Review the P5 feature branch.
+1. Review the P5.1 feature branch.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.

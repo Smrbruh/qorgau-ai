@@ -66,7 +66,7 @@ P1; anything that implies one is explicitly out of scope for this version.
 | --- | --- | --- | --- |
 | R1 | Camera/RTSP paths are untested on real hardware; a wrong endpoint could be opened by an authorized operator | Medium | Accepted for P1; test with organizer-authorized cameras before pilot |
 | R2 | A compromised host can replace both weights and manifest consistently | High | Accepted (host compromise is out of scope); P3 should sign artifacts and pin hashes outside the repo |
-| R3 | The ONNX export is a third-party re-upload; the recorded SHA-256 proves integrity of the pinned copy, not equivalence to Megvii's `.pth` | Medium | Accepted with documented provenance; re-export from the official checkpoint to remove (see `docs/model-selection.md`) |
+| R3 | The ONNX graph is a pinned official Megvii release asset. Independent reproduction from the checkpoint is pending. | Low | P5.1 verified the official asset against the P5 SHA-256. See `docs/model-selection.md` for checkpoint verification and export checks. |
 | R4 | ONNX Runtime/OpenCV/FFmpeg vulnerabilities could be exploited by crafted video | Medium | Track advisories and update the pinned ranges; do not process untrusted footage |
 | R5 | No hard cap on decoded resolution; a 16K file could exhaust memory | Low | Add `max_resolution` validation in P2 |
 | R6 | Artifacts are unsigned and mutable; they are not evidence-grade | Medium | P3: hash-chain or WORM storage, retention policy |

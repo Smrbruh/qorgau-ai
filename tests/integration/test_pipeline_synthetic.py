@@ -169,6 +169,25 @@ def test_sampling_processes_every_nth_frame(app_config, synthetic_clip, tmp_path
     assert written == 10
 
 
+def test_preview_gate_keeps_processing_every_frame_and_publishes_the_last(
+    app_config, synthetic_clip, tmp_path
+):
+    clip = synthetic_clip(frames=6)
+    config = pipeline_config(app_config, tmp_path, output_video=None)
+    detector = MockDetector()
+    pipeline = VisionPipeline(config, FileVideoSource(str(clip), config), detector)
+    published = []
+    pipeline.frame_sink_ready = lambda: detector.calls == 1
+    pipeline.frame_sink = lambda image, frame, tracks: published.append(frame.frame_index)
+    try:
+        result = pipeline.run()
+    finally:
+        pipeline.close()
+    assert detector.calls == result.frames_processed == 6
+    assert published == [0, 5]
+    assert result.metrics.latencies["preview_ms"].count == 2
+
+
 def test_output_directories_are_created(app_config, synthetic_clip, tmp_path):
     clip = synthetic_clip(frames=5)
     nested = tmp_path / "deep" / "nested"

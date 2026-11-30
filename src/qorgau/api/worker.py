@@ -41,6 +41,8 @@ from .evidence import EvidenceStore
 __all__ = ["ProcessingManager"]
 
 LOGGER = logging.getLogger(__name__)
+# The browser stream checks for a new JPEG every 150 ms.
+PREVIEW_INTERVAL_S = 0.10
 
 
 class ProcessingManager:
@@ -68,7 +70,7 @@ class ProcessingManager:
         self._pipeline: VisionPipeline | None = None
         self._stop = threading.Event()
         self._preview: bytes | None = None
-        self._preview_at: float = 0.0
+        self._preview_at: float | None = None
         self._status: dict[str, Any] = {
             "state": "idle",
             "session_id": None,
@@ -115,6 +117,7 @@ class ProcessingManager:
             )
             self._stop.clear()
             self._preview = None
+            self._preview_at = None
             self._frame_times.clear()
             self._status = {
                 "state": "starting",
@@ -157,19 +160,25 @@ class ProcessingManager:
             self._status.update(changes)
 
     def _publish_frame(self, image: np.ndarray) -> None:
+        now = time.perf_counter()
         ok, encoded = cv2.imencode(".jpg", image, [int(cv2.IMWRITE_JPEG_QUALITY), 72])
         if not ok:  # pragma: no cover - encoder failure
             return
-        now = time.time()
         with self._lock:
             self._preview = encoded.tobytes()
             self._preview_at = now
+
+    def _record_frame(self) -> bool:
+        """Count each processed frame and report whether the preview needs a refresh."""
+        now = time.perf_counter()
+        with self._lock:
             self._frame_times.append(now)
             self._frame_times = self._frame_times[-40:]
             span = self._frame_times[-1] - self._frame_times[0]
             fps = (len(self._frame_times) - 1) / span if span > 0 else 0.0
             self._status["frames"] += 1
             self._status["fps"] = round(fps, 2)
+            return self._preview_at is None or now - self._preview_at >= PREVIEW_INTERVAL_S
 
     def _event_sink(self, run_dir: Path, source_id: str, session_id: str, mode: str):
         def sink(update, frame) -> None:
@@ -260,6 +269,7 @@ class ProcessingManager:
             if self._stop.is_set():
                 pipeline.request_stop()
             pipeline.frame_sink = lambda image, packet, tracks: self._publish_frame(image)
+            pipeline.frame_sink_ready = self._record_frame
             pipeline.event_sink = self._event_sink(run_dir, source["id"], session_id, "pipeline")
             try:
                 result = pipeline.run(max_frames=max_frames)
@@ -340,6 +350,7 @@ class ProcessingManager:
                     zones=zones,
                     annotations=annotations,
                 )
+                self._record_frame()
                 self._publish_frame(rendered)
                 packet = FramePacket(
                     frame_id=frame_observations.frame_id,

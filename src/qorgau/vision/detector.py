@@ -553,15 +553,15 @@ class YOLOXOnnxDetector:
         if candidate.size == 0:
             return []
 
-        class_ids = scores_all.argmax(axis=1)
-        candidate = np.array(
-            [idx for idx in candidate if int(class_ids[idx]) in class_filter], dtype=np.int64
-        )
+        # Most anchors are below the tracker's floor. Only classify survivors.
+        classes = scores_all[candidate].argmax(axis=1)
+        allowed = np.isin(classes, tuple(class_filter))
+        candidate = candidate[allowed]
         if candidate.size == 0:
             return []
 
         boxes_candidate = boxes_model[candidate]
-        class_candidate = class_ids[candidate]
+        class_candidate = classes[allowed]
         score_candidate = best_scores[candidate]
         keep = multiclass_nms(
             boxes_candidate, class_candidate, score_candidate, self._config.nms_threshold

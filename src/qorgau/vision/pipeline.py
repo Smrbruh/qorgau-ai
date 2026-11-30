@@ -212,6 +212,8 @@ class VisionPipeline:
         )
         self._closed = False
         self.frame_sink = None
+        # Optional readiness callback. It runs on every processed frame before drawing.
+        self.frame_sink_ready = None
         self.event_sink = None
         self._stop_requested = False
         self._source_metadata: SourceMetadata | None = None
@@ -386,6 +388,35 @@ class VisionPipeline:
         if key in (27, ord("q")):
             stop_reason.append("user_quit")
 
+    def _annotate(
+        self, frame: FramePacket, tracks: list[Track], session_id: str, fps: float | None
+    ) -> np.ndarray:
+        extra: list[str] = []
+        if self._zones_for_source:
+            event_count = len(self._engine.events) if self._engine else 0
+            extra.append(f"zones {len(self._zones_for_source)}  potential events {event_count}")
+        if frame.quality is not None and frame.quality.flag is not QualityFlag.NORMAL:
+            extra.append(f"QUALITY {frame.quality.flag.value} (degraded)")
+        return annotate_frame(
+            frame.image,
+            tracks,
+            fps=fps,
+            timestamp_s=frame.timestamp_s,
+            frame_id=frame.frame_id,
+            source_label=describe_source(frame.source_id),
+            draw_labels=self._config.pipeline.draw_labels,
+            draw_hud_block=self._config.pipeline.draw_hud,
+            zones=self._zones_for_source,
+            annotations=self._track_annotations(session_id),
+            extra=extra,
+        )
+
+    def _send_frame(self, image: np.ndarray, frame: FramePacket, tracks: list[Track]) -> None:
+        try:
+            self.frame_sink(image, frame, tracks)
+        except Exception:  # pragma: no cover - sink failures are isolated
+            LOGGER.warning("frame sink failed", exc_info=True)
+
     def _prepare_frame(self, frame: FramePacket) -> tuple[np.ndarray, bool]:
         """Assess quality and optionally enhance a copy used only for detection."""
         quality_cfg = self._config.quality
@@ -457,6 +488,7 @@ class VisionPipeline:
         warmup_remaining = max(0, int(warmup_frames))
         measurement_started = False
         last_frame: FramePacket | None = None
+        pending_preview: tuple[FramePacket, list[Track]] | None = None
 
         try:
             self._source.open()
@@ -567,31 +599,17 @@ class VisionPipeline:
                         timeline = JsonlTimelineWriter(timeline_path)
                         output_timeline = timeline.path
 
-                if writer is not None or pipeline_cfg.preview or self.frame_sink is not None:
+                send_preview = self.frame_sink is not None and (
+                    self.frame_sink_ready is None or self.frame_sink_ready()
+                )
+                pending_preview = (
+                    (frame, tracks) if self.frame_sink is not None and not send_preview else None
+                )
+                if writer is not None or pipeline_cfg.preview or send_preview:
+                    render_started = time.perf_counter()
                     elapsed = time.perf_counter() - collector_elapsed(collector)
                     fps_now = (processed + 1) / elapsed if elapsed > 0 else None
-                    annotations = self._track_annotations(session_id)
-                    extra_lines: list[str] = []
-                    if self._zones_for_source:
-                        event_count = len(self._engine.events) if self._engine else 0
-                        extra_lines.append(
-                            f"zones {len(self._zones_for_source)}  potential events {event_count}"
-                        )
-                    if frame.quality is not None and frame.quality.flag is not QualityFlag.NORMAL:
-                        extra_lines.append(f"QUALITY {frame.quality.flag.value} (degraded)")
-                    annotated = annotate_frame(
-                        frame.image,
-                        tracks,
-                        fps=fps_now,
-                        timestamp_s=frame.timestamp_s,
-                        frame_id=frame.frame_id,
-                        source_label=describe_source(metadata.source_id),
-                        draw_labels=pipeline_cfg.draw_labels,
-                        draw_hud_block=pipeline_cfg.draw_hud,
-                        zones=self._zones_for_source,
-                        annotations=annotations,
-                        extra=extra_lines,
-                    )
+                    annotated = self._annotate(frame, tracks, session_id, fps_now)
                     if writer is not None:
                         encode_started = time.perf_counter()
                         target = annotated
@@ -601,11 +619,11 @@ class VisionPipeline:
                         collector.record(
                             "encode_ms", (time.perf_counter() - encode_started) * 1000.0
                         )
-                    if self.frame_sink is not None:
-                        try:
-                            self.frame_sink(annotated, frame, tracks)
-                        except Exception:  # pragma: no cover - sink failures are isolated
-                            LOGGER.warning("frame sink failed", exc_info=True)
+                    if send_preview:
+                        self._send_frame(annotated, frame, tracks)
+                        collector.record(
+                            "preview_ms", (time.perf_counter() - render_started) * 1000.0
+                        )
                     if pipeline_cfg.preview:
                         self._show(annotated, stop_reason)
 
@@ -632,6 +650,15 @@ class VisionPipeline:
                     collector.sample_memory()
                 collector.record("frame_total_ms", (time.perf_counter() - frame_started) * 1000.0)
 
+            if pending_preview is not None:
+                render_started = time.perf_counter()
+                frame, tracks = pending_preview
+                elapsed = time.perf_counter() - collector_elapsed(collector)
+                image = self._annotate(
+                    frame, tracks, session_id, processed / elapsed if elapsed > 0 else None
+                )
+                self._send_frame(image, frame, tracks)
+                collector.record("preview_ms", (time.perf_counter() - render_started) * 1000.0)
             if self._engine is not None:
                 for update in self._engine.finalize("stream_ended"):
                     self._handle_event_update(update, last_frame, [])
