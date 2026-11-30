@@ -114,8 +114,15 @@ def run_video(page: Page, base: str, mode: str, frames: int) -> tuple[dict, dict
         page.get_by_role("button", name="Start processing").click()
     assert start.value.ok, start.value.text()
     session_id = start.value.json()["session_id"]
-    expect(page.get_by_role("img", name="Preview")).to_be_visible()
-    page.wait_for_function("document.querySelector('.preview-frame img')?.naturalWidth > 0")
+    preview = page.get_by_role("img", name="Preview")
+    expect(preview).to_be_visible()
+    preview_deadline = time.monotonic() + 12
+    while time.monotonic() < preview_deadline:
+        if preview.evaluate("(image) => image.naturalWidth") > 0:
+            break
+        time.sleep(0.1)
+    else:
+        raise AssertionError("browser did not decode a preview frame")
 
     samples: list[tuple[float, int, float, float]] = []
     cookies = {item["name"]: item["value"] for item in page.context.cookies()}
