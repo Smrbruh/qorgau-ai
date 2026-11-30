@@ -1,0 +1,24 @@
+{
+  "base": "1e2d63251e4c88731a83c9b46d85625e4de0acf6",
+  "arm": "candidate",
+  "selection": "Highest development F1, without loss of recall versus original.",
+  "locked_seed_base": 920000,
+  "locked_repeats_per_case": 8,
+  "promotion": {
+    "minimum_f1": 0.8,
+    "maximum_recall_drop": 0.02,
+    "require_positive_f1_ci_lower_bound": true,
+    "allow_increased_positive_abstentions": false,
+    "require_recovery_of_at_least_one_combined_positive": true
+  },
+  "fingerprints": {
+    "benchmarks/context_p521.py": "58f0153accfa985271ee2861b0c9a8dd2eeb17a2b4f695b87688f47f2322d8f0",
+    "benchmarks/scientific_p52.py": "d68764c603950af591ba44ede24d6cb93c118ad06eba5a9eb5f0b13ac0c665ef",
+    "src/qorgau/intelligence/context_experiment.py": "1e256fedc2ef4e74c46b877a2fef74671afedce0287c696fd641de2ebd6d095f",
+    "src/qorgau/intelligence/engine.py": "ab5c644c1bcbd805700ab87f475fc53d0c3da66ab93f57082862a95239fcf87a",
+    "src/qorgau/intelligence/queue.py": "897871f81d7d4ff5343e3403bc1f46f568973c1362ff80329e9569ab49050988",
+    "src/qorgau/intelligence/stationarity.py": "3031a13cacb271dbd825e9c7331f44fd28bd3295749025beb020de809354912f",
+    "src/qorgau/intelligence/evaluation/stress_scenarios.py": "1419433ce5ce5f4cd036f025abd485a4f250c46ee8077c8a63c70ca947d2e881",
+    "configs/demo_policy.yaml": "ad0d39c28f2348be65ea62efc59c13b218f65d434338cb94cf7f32e8c3c883d4"
+  }
+}

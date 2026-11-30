@@ -125,6 +125,11 @@ class StationarityEstimator:
     # -- updates -----------------------------------------------------------
     def observe(self, timestamp_s: float, x: float, y: float) -> StationarityEvidence:
         """Add an observed position and advance the hysteresis state."""
+        return self._observe(timestamp_s, x, y)
+
+    def _observe(
+        self, timestamp_s: float, x: float, y: float, *, resume: bool = False
+    ) -> StationarityEvidence:
         if not math.isfinite(timestamp_s):
             raise ValueError("timestamp must be finite")
         if self._first_ts is None:
@@ -136,7 +141,7 @@ class StationarityEstimator:
             return self.evidence()
         if previous_ts is not None:
             dt = timestamp_s - previous_ts
-            if dt > self.policy.max_observation_gap_s:
+            if dt > self.policy.max_observation_gap_s and not resume:
                 # Treated as a gap, not as observed stationarity.
                 self._unobserved_duration += dt
                 self._degraded = True
@@ -246,3 +251,46 @@ class StationarityEstimator:
             self._stationary_since = None
             self._state = MotionState.UNKNOWN
         return self.evidence()
+
+
+class GapAwareStationarity(StationarityEstimator):
+    """Experimental gap accounting using observed endpoints only."""
+
+    _missing_until: float | None = None
+    bridge_limit_s = 2.25
+
+    def missing(self, timestamp_s: float) -> StationarityEvidence:
+        if self._last_seen_ts is None:
+            return super().missing(timestamp_s)
+        accounted_until = self._last_seen_ts if self._missing_until is None else self._missing_until
+        self._unobserved_duration += max(0.0, timestamp_s - accounted_until)
+        self._missing_until = timestamp_s
+        self._previous_stationary_sample = False
+        self._gap = max(0.0, timestamp_s - self._last_seen_ts)
+        self._degraded = True
+        self._reason = "actual_observation_missing"
+        return self.evidence()
+
+    def observe(self, timestamp_s: float, x: float, y: float) -> StationarityEvidence:
+        if self._missing_until is not None and self._last_seen_ts is not None:
+            gap = timestamp_s - self._last_seen_ts
+            if gap <= 0:
+                return super().observe(timestamp_s, x, y)
+            self._unobserved_duration += max(0.0, timestamp_s - self._missing_until)
+            self._missing_until = None
+            previous = self.window.samples[-1]
+            if (
+                gap <= self.bridge_limit_s
+                and math.hypot(x - previous.x, y - previous.y)
+                <= self.thresholds.stationary_displacement
+            ):
+                return self._observe(timestamp_s, x, y, resume=True)
+            self.window.clear()
+            self._state = MotionState.UNKNOWN
+            self._first_ts = timestamp_s
+            self._last_seen_ts = None
+            self._candidate_since = None
+            self._stationary_since = None
+            self._observed_duration = self._unobserved_duration = 0.0
+            self._gap = 0.0
+        return super().observe(timestamp_s, x, y)

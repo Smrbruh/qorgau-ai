@@ -93,6 +93,8 @@ def collect_neighbors(
     neighbors: Iterable[Neighbor],
     radius: float,
     direction: tuple[float, float] | None = None,
+    *,
+    exclude_track_id: int | None = None,
 ) -> list[tuple[Neighbor, float, bool]]:
     """Return ``(neighbor, headway, aligned)`` tuples inside ``radius``.
 
@@ -105,6 +107,8 @@ def collect_neighbors(
         return gathered
     norm = None if direction is None else math.hypot(*direction)
     for neighbor in neighbors:
+        if neighbor.track_id == exclude_track_id:
+            continue
         distance = math.hypot(neighbor.point.x - subject.x, neighbor.point.y - subject.y)
         if distance > radius:
             continue
@@ -124,6 +128,8 @@ def collect_neighbors(
 class NeighborIndex:
     """Frame-local radius grid in the same coordinates as the motion estimator."""
 
+    grid_min_tracks = 32
+
     def __init__(self, neighbors: Iterable[Neighbor]) -> None:
         self._observations = neighbors
         self._grids: dict[float, dict[tuple[int, int], list[Neighbor]]] = {}
@@ -135,12 +141,13 @@ class NeighborIndex:
     def collect(
         self, subject: Point, track_id: int, radius: float, direction: tuple[float, float] | None
     ) -> list[tuple[Neighbor, float, bool]]:
-        nearby: Iterable[Neighbor] = self.neighbors
-        if len(self.neighbors) >= 16 and math.isfinite(radius) and radius > 0:
+        records = self.neighbors
+        nearby: Iterable[Neighbor] = records
+        if len(records) >= self.grid_min_tracks and math.isfinite(radius) and radius > 0:
             grid = self._grids.get(radius)
             if grid is None:
                 grid = {}
-                for neighbor in self.neighbors:
+                for neighbor in records:
                     key = (
                         math.floor(neighbor.point.x / radius),
                         math.floor(neighbor.point.y / radius),
@@ -157,9 +164,10 @@ class NeighborIndex:
             )
         return collect_neighbors(
             subject,
-            (neighbor for neighbor in nearby if neighbor.track_id != track_id),
+            nearby,
             radius,
             direction,
+            exclude_track_id=track_id,
         )
 
 
