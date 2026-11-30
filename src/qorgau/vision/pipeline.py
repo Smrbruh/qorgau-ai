@@ -51,7 +51,6 @@ from ..intelligence.evidence import EvidenceRecorder
 from ..intelligence.policies import load_policy
 from ..intelligence.serialization import EventJsonlWriter
 from ..intelligence.zones import ZoneConfig, load_zones
-from ..security import describe_source
 from .detector import create_detector
 from .metrics import MetricsCollector
 from .quality import QualityThresholds, assess_frame_quality, enhance_frame
@@ -221,6 +220,7 @@ class VisionPipeline:
         self._last_quality: FrameQuality | None = None
         self._zone_config: ZoneConfig | None = None
         self._engine: ViolationEngine | None = None
+        self._demo_policy = False
         self._event_writer: EventJsonlWriter | None = None
         self._evidence: EvidenceRecorder | None = None
         self._zones_for_source: tuple = ()
@@ -249,6 +249,7 @@ class VisionPipeline:
                 "context_mode": "collective",
                 "gaps": config.intelligence.enable_occlusion_handling,
             }
+        self._demo_policy = policy.policy_id == "demo"
         self._engine = engine_type(
             list(self._zone_config.all_zones),
             policy,
@@ -404,7 +405,13 @@ class VisionPipeline:
         extra: list[str] = []
         if self._zones_for_source:
             event_count = len(self._engine.events) if self._engine else 0
-            extra.append(f"zones {len(self._zones_for_source)}  potential events {event_count}")
+            label = (
+                "DEMONSTRATION ZONES"
+                if self._demo_policy
+                or any(zone.zone_id.startswith("demo_") for zone in self._zones_for_source)
+                else "zones"
+            )
+            extra.append(f"{label} {len(self._zones_for_source)}  potential events {event_count}")
         if frame.quality is not None and frame.quality.flag is not QualityFlag.NORMAL:
             extra.append(f"QUALITY {frame.quality.flag.value} (degraded)")
         return annotate_frame(
@@ -413,7 +420,7 @@ class VisionPipeline:
             fps=fps,
             timestamp_s=frame.timestamp_s,
             frame_id=frame.frame_id,
-            source_label=describe_source(frame.source_id),
+            source_label=self._source.metadata.kind.value,
             draw_labels=self._config.pipeline.draw_labels,
             draw_hud_block=self._config.pipeline.draw_hud,
             zones=self._zones_for_source,

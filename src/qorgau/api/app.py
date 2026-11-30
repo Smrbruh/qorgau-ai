@@ -8,11 +8,12 @@ built bundle exists it is served from ``/``; the API works without it.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import logging
 import mimetypes
 import secrets
+import sqlite3
+import stat
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -22,14 +23,15 @@ from urllib.parse import quote
 
 import cv2
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
 
 from .. import __version__
-from ..config import PROJECT_ROOT
+from ..config import PROJECT_ROOT, ConfigError
 from ..intelligence.geometry import GeometryError, Point, PolygonZone, ZoneType
 from ..vision.metrics import hardware_info, read_process_ram_mb
+from ..vision.sources import VideoSourceError, local_video_path, open_local_capture
+from . import audit_chain
 from .auth import (
     SESSION_COOKIE,
     ensure_admin,
@@ -40,7 +42,9 @@ from .auth import (
     verify_password,
 )
 from .db import Database
-from .evidence import EvidenceStore
+from .evidence import EvidenceIntegrityError, EvidenceStore
+from .integrity import POLICY_PATH, check_configuration, check_model
+from .perimeter import LOOPBACK_HOSTS, LoginAttempts, Perimeter
 from .schemas import LoginRequest, ReviewRequest, SourceCreate, StartRequest, ZoneUpsert
 from .worker import ProcessingManager
 
@@ -49,12 +53,43 @@ __all__ = ["create_app"]
 LOGGER = logging.getLogger(__name__)
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 MAX_LOGIN_ATTEMPTS = 5
+
+
+def _frontend_bundle(root: Path) -> dict[str, tuple[bytes, str]]:
+    """Load only bundled regular files; URL paths are never passed to the filesystem."""
+    bundle = {}
+    budget = 16 * 1024 * 1024
+    for directory, prefix in ((root, ""), (root / "assets", "assets/")):
+        try:
+            root_info = directory.lstat()
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISDIR(root_info.st_mode) or (
+            getattr(root_info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
+            return bundle
+        for asset in directory.iterdir():
+            info = asset.lstat()
+            if not stat.S_ISREG(info.st_mode) or (
+                getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            ):
+                continue
+            with asset.open("rb") as stream:
+                content = stream.read(budget + 1)
+            if len(content) > budget:
+                raise ConfigError("frontend bundle exceeds the local serving budget")
+            budget -= len(content)
+            media_type = mimetypes.guess_type(asset.name)[0] or "application/octet-stream"
+            bundle[prefix + asset.name] = (content, media_type)
+    return bundle
+
+
 LOGIN_WINDOW_S = 300.0
 
 
 class PasswordChange(BaseModel):
-    current_password: str
-    new_password: str
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=12, max_length=256)
 
 
 def create_app(
@@ -62,7 +97,12 @@ def create_app(
     db_path: str | Path | None = None,
     runs_dir: str | Path | None = None,
     artifacts_dir: str | Path | None = None,
+    trusted_hosts: tuple[str, ...] = LOOPBACK_HOSTS + ("testserver",),
+    secure_cookies: bool = False,
+    config_baseline: Path | None = None,
 ) -> FastAPI:
+    if config_baseline is not None and check_configuration(config_baseline) != "verified":
+        raise ConfigError("trusted runtime configuration baseline did not verify")
     artifacts = Path(artifacts_dir or PROJECT_ROOT / "artifacts" / "control_center")
     artifacts.mkdir(parents=True, exist_ok=True)
     database_path = Path(db_path or artifacts / "control_center.sqlite3")
@@ -73,11 +113,22 @@ def create_app(
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         evidence.prune(startup=True)
-        db.execute(
-            "UPDATE processing_sessions SET state = 'failed', ended_at = ?, "
-            "error = 'server stopped before the session finished' WHERE state IN ('starting', 'running')",
-            (time.time(),),
-        )
+        with db.connect() as conn:
+            recovered = conn.execute(
+                "UPDATE processing_sessions SET state = 'failed', ended_at = ?, "
+                "error = 'server stopped before the session finished' "
+                "WHERE state IN ('starting', 'running')",
+                (time.time(),),
+            ).rowcount
+            if recovered:
+                db.audit(
+                    "system",
+                    "sessions_recovered",
+                    "processing",
+                    "startup",
+                    {"failed_sessions": recovered},
+                    conn=conn,
+                )
 
         async def maintain_evidence() -> None:
             while True:
@@ -106,10 +157,9 @@ def create_app(
     app.state.db = db
     app.state.artifacts = artifacts
     app.state.generated_password = generated_password
-    app.state.login_attempts: dict[str, list[float]] = {}
-    app.state.manager = ProcessingManager(
-        db, evidence.root, PROJECT_ROOT / "configs" / "demo_policy.yaml", evidence=evidence
-    )
+    app.add_middleware(Perimeter, hosts=trusted_hosts, https_origin=secure_cookies)
+    login_attempts = LoginAttempts(MAX_LOGIN_ATTEMPTS, LOGIN_WINDOW_S)
+    app.state.manager = ProcessingManager(db, evidence.root, POLICY_PATH, evidence=evidence)
     app.state.started_at = time.time()
 
     # ------------------------------------------------------------------ auth
@@ -127,9 +177,8 @@ def create_app(
     @app.post("/api/v1/auth/login")
     def login(payload: LoginRequest, request: Request, response: Response) -> dict[str, Any]:
         client = request.client.host if request.client else "local"
-        now = time.time()
-        attempts = [t for t in app.state.login_attempts.get(client, []) if now - t < LOGIN_WINDOW_S]
-        if len(attempts) >= MAX_LOGIN_ATTEMPTS:
+        reservation = login_attempts.reserve(client)
+        if reservation is None:
             raise HTTPException(status_code=429, detail="too many login attempts; wait 5 minutes")
         user = db.user_by_name(payload.username.strip())
         valid = (
@@ -138,23 +187,38 @@ def create_app(
             and verify_password(payload.password, user["salt"], user["password_hash"])
         )
         if not valid:
-            attempts.append(now)
-            app.state.login_attempts[client] = attempts
             db.audit("anonymous", "login_failed", "user", payload.username[:64])
             raise HTTPException(status_code=401, detail="invalid credentials")
         from .auth import create_session_token
 
-        token = create_session_token(db, int(user["id"]))
+        old_hash = user["password_hash"]
+        upgraded = (
+            hash_password(payload.password, user["salt"]) if len(old_hash) == 64 else old_hash
+        )
+        with db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            current = conn.execute(
+                "SELECT password_hash, disabled FROM users WHERE id = ?", (user["id"],)
+            ).fetchone()
+            if current is None or current["disabled"] or current["password_hash"] != old_hash:
+                raise HTTPException(status_code=401, detail="credentials changed; sign in again")
+            if upgraded != old_hash:
+                conn.execute(
+                    "UPDATE users SET password_hash = ? WHERE id = ?", (upgraded, user["id"])
+                )
+            conn.execute("DELETE FROM auth_tokens WHERE expires_at <= ?", (time.time(),))
+            token = create_session_token(db, int(user["id"]), conn=conn)
+            db.audit(user["username"], "login", "session", str(user["id"]), conn=conn)
+        login_attempts.success(client, reservation)
         response.set_cookie(
             SESSION_COOKIE,
             token,
             httponly=True,
             samesite="strict",
-            secure=False,
+            secure=secure_cookies,
             max_age=12 * 3600,
             path="/",
         )
-        db.audit(user["username"], "login", "session", str(user["id"]))
         return {
             "user": {"username": user["username"], "role": user["role"]},
             "csrf_required": True,
@@ -162,16 +226,16 @@ def create_app(
 
     @app.post("/api/v1/auth/logout")
     def logout(
-        request: Request, response: Response, user: dict[str, Any] = Depends(require_user)
+        response: Response,
+        user: dict[str, Any] = Depends(require_user),
+        _: None = Depends(require_csrf),
     ) -> dict[str, Any]:
-        token = request.cookies.get(SESSION_COOKIE) or ""
-        if token:
-            db.execute(
-                "DELETE FROM auth_tokens WHERE token_hash = ?",
-                (hashlib.sha256(token.encode()).hexdigest(),),
-            )
-        response.delete_cookie(SESSION_COOKIE, path="/")
-        db.audit(user["username"], "logout", "session", str(user["id"]))
+        with db.connect() as conn:
+            conn.execute("DELETE FROM auth_tokens WHERE token_hash = ?", (user["token_hash"],))
+            db.audit(user["username"], "logout", "session", str(user["id"]), conn=conn)
+        response.delete_cookie(
+            SESSION_COOKIE, path="/", secure=secure_cookies, httponly=True, samesite="strict"
+        )
         return {"ok": True}
 
     @app.get("/api/v1/auth/me")
@@ -202,12 +266,16 @@ def create_app(
         if not verify_password(payload.current_password, row["salt"], row["password_hash"]):
             raise HTTPException(status_code=403, detail="current password is incorrect")
         salt = secrets.token_hex(16)
-        db.execute(
-            "UPDATE users SET password_hash = ?, salt = ? WHERE id = ?",
-            (hash_password(payload.new_password, salt), salt, row["id"]),
-        )
-        db.execute("DELETE FROM auth_tokens WHERE user_id = ?", (row["id"],))
-        db.audit(user["username"], "password_changed", "user", str(row["id"]))
+        password_hash = hash_password(payload.new_password, salt)
+        with db.connect() as conn:
+            result = conn.execute(
+                "UPDATE users SET password_hash = ?, salt = ? WHERE id = ? AND password_hash = ?",
+                (password_hash, salt, row["id"], row["password_hash"]),
+            )
+            if result.rowcount != 1:
+                raise HTTPException(status_code=409, detail="credentials changed; sign in again")
+            conn.execute("DELETE FROM auth_tokens WHERE user_id = ?", (row["id"],))
+            db.audit(user["username"], "password_changed", "user", str(row["id"]), conn=conn)
         return {"ok": True, "message": "password changed; sign in again"}
 
     # --------------------------------------------------------------- sources
@@ -229,41 +297,48 @@ def create_app(
         user: dict[str, Any] = Depends(require_role("admin", "operator")),
         _: None = Depends(require_csrf),
     ) -> dict[str, Any]:
-        path = Path(payload.path).expanduser()
-        if not path.is_file():
-            raise HTTPException(status_code=422, detail="source file does not exist")
         if db.get_source(payload.id) is not None:
             raise HTTPException(status_code=409, detail="source id already exists")
-        capture = cv2.VideoCapture(str(path))
         try:
-            decoded, image = capture.read()
+            path = local_video_path(Path(payload.path))
+            capture = open_local_capture(path)
+            try:
+                decoded, image = capture.read()
+                fps = float(capture.get(cv2.CAP_PROP_FPS)) or None
+            finally:
+                capture.release()
             if not decoded or image is None:
                 raise HTTPException(
                     status_code=422, detail="source file has no decodable video frame"
                 )
             height, width = image.shape[:2]
-            fps = float(capture.get(cv2.CAP_PROP_FPS)) or None
-        finally:
-            capture.release()
-        db.execute(
-            "INSERT INTO sources(id, name, path, kind, resolution_w, resolution_h, fps, "
-            "enabled, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (
-                payload.id,
-                payload.name,
-                str(path.resolve()),
-                "file",
-                width,
-                height,
-                fps,
-                1 if payload.enabled else 0,
-                payload.notes,
-                time.time(),
-            ),
-        )
-        db.audit(
-            user["username"], "source_created", "source", payload.id, {"path": str(path.resolve())}
-        )
+        except (OSError, VideoSourceError, ValueError, cv2.error) as exc:
+            raise HTTPException(
+                status_code=422, detail="invalid or unsupported local video"
+            ) from exc
+        try:
+            with db.connect() as conn:
+                conn.execute(
+                    "INSERT INTO sources(id, name, path, kind, resolution_w, resolution_h, fps, "
+                    "enabled, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        payload.id,
+                        payload.name,
+                        str(path),
+                        "file",
+                        width,
+                        height,
+                        fps,
+                        int(payload.enabled),
+                        payload.notes,
+                        time.time(),
+                    ),
+                )
+                db.audit(user["username"], "source_created", "source", payload.id, conn=conn)
+        except sqlite3.IntegrityError as exc:
+            if db.get_source(payload.id) is not None:
+                raise HTTPException(status_code=409, detail="source id already exists") from exc
+            raise
         return db.get_source(payload.id) or {}
 
     @app.get("/api/v1/sources/{source_id}/frame")
@@ -276,9 +351,16 @@ def create_app(
             jpeg = manager.preview_jpeg()
             if jpeg is not None:
                 return Response(content=jpeg, media_type="image/jpeg")
-        capture = cv2.VideoCapture(str(source["path"]))
-        ok, image = capture.read()
-        capture.release()
+        try:
+            capture = open_local_capture(Path(source["path"]))
+            try:
+                ok, image = capture.read()
+            finally:
+                capture.release()
+        except (OSError, VideoSourceError, ValueError, cv2.error) as exc:
+            raise HTTPException(
+                status_code=422, detail="invalid or unsupported local video"
+            ) from exc
         if not ok:
             raise HTTPException(status_code=422, detail="could not decode the first frame")
         ok, encoded = cv2.imencode(".jpg", image, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
@@ -298,8 +380,9 @@ def create_app(
             "state"
         ] in ("running", "starting"):
             raise HTTPException(status_code=409, detail="stop the active session first")
-        db.execute("DELETE FROM sources WHERE id = ?", (source_id,))
-        db.audit(user["username"], "source_deleted", "source", source_id)
+        with db.connect() as conn:
+            conn.execute("DELETE FROM sources WHERE id = ?", (source_id,))
+            db.audit(user["username"], "source_deleted", "source", source_id, conn=conn)
         return {"ok": True}
 
     # ----------------------------------------------------------------- zones
@@ -378,7 +461,14 @@ def create_app(
                         now,
                     ),
                 )
-        db.audit(user["username"], "zones_replaced", "source", source_id, {"count": len(payload)})
+            db.audit(
+                user["username"],
+                "zones_replaced",
+                "source",
+                source_id,
+                {"count": len(payload)},
+                conn=conn,
+            )
         return {"ok": True, "count": len(payload)}
 
     # ------------------------------------------------------------- processing
@@ -388,6 +478,8 @@ def create_app(
         user: dict[str, Any] = Depends(require_role("admin", "operator")),
         _: None = Depends(require_csrf),
     ) -> dict[str, Any]:
+        if config_baseline is not None and check_configuration(config_baseline) != "verified":
+            raise HTTPException(status_code=503, detail="runtime configuration did not verify")
         try:
             snapshot = app.state.manager.start(
                 payload.source_id, mode=payload.mode, max_frames=payload.max_frames
@@ -438,7 +530,12 @@ def create_app(
             manager = app.state.manager
             session_id = manager.status["session_id"]
             last: bytes | None = None
-            for _ in range(1800):
+            for tick in range(1800):
+                if tick and tick % 10 == 0:
+                    try:
+                        await asyncio.to_thread(require_user, request)
+                    except HTTPException:
+                        return
                 status = manager.status
                 if status["session_id"] != session_id:
                     return
@@ -500,16 +597,9 @@ def create_app(
         user: dict[str, Any] = Depends(require_role("admin", "operator")),
         _: None = Depends(require_csrf),
     ) -> dict[str, Any]:
-        if db.event(event_id) is None:
-            raise HTTPException(status_code=404, detail="unknown event")
         updated = db.update_review(event_id, payload.action, user["username"], payload.reason)
-        db.audit(
-            user["username"],
-            "event_reviewed",
-            "event",
-            event_id,
-            {"action": payload.action, "reason": payload.reason},
-        )
+        if updated is None:
+            raise HTTPException(status_code=404, detail="unknown event")
         return {"ok": True, "event": updated}
 
     # --------------------------------------------------------------- evidence
@@ -522,7 +612,11 @@ def create_app(
             if Path(row["path"]).name != filename:
                 continue
             try:
-                content = evidence.read(row["path"])
+                content = evidence.read(row["path"], row["sha256"], row["bytes"])
+            except EvidenceIntegrityError as exc:
+                raise HTTPException(
+                    status_code=409, detail="evidence integrity check failed"
+                ) from exc
             except ValueError as exc:
                 raise HTTPException(status_code=403, detail="evidence path rejected") from exc
             except FileNotFoundError as exc:
@@ -567,18 +661,30 @@ def create_app(
     ) -> dict[str, Any]:
         return {"entries": db.query("SELECT * FROM audit ORDER BY at DESC LIMIT ?", (limit,))}
 
-    # ----------------------------------------------------------- frontend/SPA
-    if FRONTEND_DIST.is_dir():
-        app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+    @app.get("/api/v1/security/status")
+    def security_status(user: dict[str, Any] = Depends(require_role("admin"))) -> dict[str, Any]:
+        return {
+            "audit": audit_chain.verify(database_path),
+            "evidence": evidence.verify_recent(),
+            "configuration": check_configuration(config_baseline),
+            "model": check_model(),
+            "secure_cookies": secure_cookies,
+        }
 
-        @app.get("/{path:path}")
+    # ----------------------------------------------------------- frontend/SPA
+    bundle = _frontend_bundle(FRONTEND_DIST)
+    if "index.html" in bundle:
+
+        @app.api_route("/{path:path}", methods=["GET", "HEAD"])
         def spa(path: str) -> Response:
             if path.startswith("api/"):
                 raise HTTPException(status_code=404, detail="unknown API route")
-            candidate = (FRONTEND_DIST / path).resolve()
-            if FRONTEND_DIST.resolve() in candidate.parents and candidate.is_file():
-                return FileResponse(candidate)
-            return FileResponse(FRONTEND_DIST / "index.html")
+            asset = bundle.get(path)
+            if asset is None:
+                if path.startswith("assets/"):
+                    raise HTTPException(status_code=404, detail="unknown frontend asset")
+                asset = bundle["index.html"]
+            return Response(asset[0], media_type=asset[1])
     else:
 
         @app.get("/")

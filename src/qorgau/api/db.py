@@ -15,6 +15,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from . import audit_chain
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,11 +130,13 @@ class Database:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as conn:
             conn.executescript(SCHEMA)
+            audit_chain.install(conn)
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(self.path, timeout=15.0)
         conn.row_factory = sqlite3.Row
+        conn.create_function("qorgau_audit_digest", 8, audit_chain.digest, deterministic=True)
         try:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA foreign_keys=ON")
@@ -164,8 +168,11 @@ class Database:
         object_type: str,
         object_id: str,
         metadata: dict[str, Any] | None = None,
+        *,
+        conn: sqlite3.Connection | None = None,
     ) -> None:
-        self.execute(
+        execute = self.execute if conn is None else conn.execute
+        execute(
             "INSERT INTO audit(actor, action, object_type, object_id, at, metadata_json) "
             "VALUES (?,?,?,?,?,?)",
             (
@@ -301,6 +308,14 @@ class Database:
                 "UPDATE events SET review_status = ?, payload_json = ?, updated_at = ? "
                 "WHERE event_id = ?",
                 (review, json.dumps(payload, separators=(",", ":")), time.time(), event_id),
+            )
+            self.audit(
+                reviewer,
+                "event_reviewed",
+                "event",
+                event_id,
+                {"action": review, "reason": reason},
+                conn=conn,
             )
         return payload
 

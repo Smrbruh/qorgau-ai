@@ -226,11 +226,18 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1", help="bind address (loopback by default)")
     serve.add_argument("--port", type=int, default=8080)
     serve.add_argument("--db", default=None, help="SQLite path (default: artifacts/control_center)")
+    serve.add_argument("--runs", type=Path, help="managed evidence root")
+    serve.add_argument("--trusted-host", action="append", default=[], help="explicit host name")
+    serve.add_argument("--secure-cookies", action="store_true", help="require HTTPS browser origin")
+    serve.add_argument("--config-baseline", type=Path, help="require this trusted SHA-256 baseline")
     serve.add_argument(
         "--allow-remote",
         action="store_true",
         help="allow binding a non-loopback interface (requires an authorized deployment)",
     )
+    from .api.security_cli import add_commands
+
+    add_commands(sub.add_parser("security", help="local integrity verification and backup"))
     return parser
 
 
@@ -600,6 +607,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     from .api.app import create_app
+    from .api.perimeter import LOOPBACK_HOSTS
 
     if args.host not in ("127.0.0.1", "localhost", "::1") and not args.allow_remote:
         print(
@@ -611,7 +619,16 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     if args.port < 1 or args.port > 65535:
         print("error: port must be between 1 and 65535", file=sys.stderr)
         return EXIT_ERROR
-    app = create_app(db_path=args.db)
+    if args.host not in LOOPBACK_HOSTS and not args.trusted_host:
+        print("error: remote binding requires --trusted-host", file=sys.stderr)
+        return EXIT_ERROR
+    app = create_app(
+        db_path=args.db,
+        runs_dir=args.runs,
+        trusted_hosts=(*LOOPBACK_HOSTS, *args.trusted_host),
+        secure_cookies=args.secure_cookies,
+        config_baseline=args.config_baseline,
+    )
     generated = app.state.generated_password
     if generated:
         print(
@@ -621,7 +638,15 @@ def _cmd_serve(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
     print(f"control center: http://{args.host}:{args.port}")
-    uvicorn.run(app, host=args.host, port=args.port, log_level="info", access_log=False)
+    uvicorn.run(
+        app,
+        host=args.host,
+        port=args.port,
+        log_level="info",
+        access_log=False,
+        proxy_headers=False,
+        timeout_keep_alive=5,
+    )
     return EXIT_OK
 
 
@@ -908,6 +933,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_benchmark_intelligence(args)
         if args.command == "serve":
             return _cmd_serve(args)
+        if args.command == "security":
+            from .api.security_cli import run
+
+            return run(args)
         parser.error(f"unknown command {args.command}")
         return EXIT_ERROR
     except ConfigError as exc:

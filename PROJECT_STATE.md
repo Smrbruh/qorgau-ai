@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-30 (P5.3 professional UI)_
+_Last updated: 2026-12-01 (P5.4 cybersecurity and reliability)_
 
 ## Objective
 
@@ -29,6 +29,10 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 * **P5.3 professional UI complete.** The operations workspace and evidence review
   were verified in Edge at 1920×1080 and 1366×768. See the
   [P5.3 report](reports/p5_3-ui.md).
+* **P5.4 local security hardening complete.** The controller validates browser
+  origins and evidence digests, records chained audit entries, and exposes
+  admin-only integrity results. See the [P5.4 report](reports/p5_4-security.md)
+  and [findings register](reports/p5_4-findings.md).
 
 ## Verified commands
 
@@ -148,14 +152,35 @@ Audit (admin), login.
   synthetic replay are distinct. B4 remains the production default and the
   experimental engine remains a CLI opt-in.
 
+## P5.4 security and reliability
+
+* Production startup defaults to loopback. Browser requests have a Host
+  allowlist, same-origin checks, bounded mutation bodies and security headers.
+* Audit inserts maintain a transactional SHA-256 chain. The offline verifier
+  supports separately stored Ed25519 checkpoints. Managed evidence downloads
+  fail if content no longer matches the recorded checksum.
+* The admin Security Center shows actual chain, evidence, model and config
+  checks. The local backup command verifies SQLite and managed evidence.
+  See [SECURITY.md](SECURITY.md) for setup, rollback and recovery.
+* Edge completed 360 real-video inference frames in 34.969 seconds across
+  125 successful status polls. A separate forced service exit was recovered
+  on restart and audited.
+* Full regression passed 272 tests, including the installed real-model fixture.
+* The dependency inventory records remaining Python advisories. The QORGAU
+  runtime avoids the flagged static-file and range code paths. npm audit
+  reported zero findings after the Vite update.
+
 ## Known limitations
 
-1. Loopback is the verified deployment. TLS, MFA and signed audit logs are absent.
+1. Loopback is the verified deployment. Remote TLS and MFA are outside verified
+   scope. Ed25519 checkpoints require separately managed signing keys and OpenSSL.
 2. One processing job at a time. Dense field scenes and sustained pilot loads
    remain untested. The synthetic 200-track engine workload exceeds 50 ms per frame.
 3. The evidence quota covers metadata files served through the review API. Tracks,
    timelines, metrics, original clips and backups require separate storage management.
 4. Real-world event accuracy remains **BLOCKED** without authorized annotated footage.
+5. Host ACLs, native decoder isolation, ancillary output quotas and tested
+   dependency provisioning remain pilot deployment controls.
 
 ## Blockers
 
@@ -182,9 +207,10 @@ tests/integration/test_api.py
 * P5.2 branch: `feat/p5-2-scientific-hardening` from P5.1 at `5426f3d`
 * P5.2.1 branch: `feat/p5-2-1-context-intelligence` from P5.2 at `1e2d632`
 * P5.3 branch: `feat/p5-3-professional-ui` from P5.2.1 at `5cc899d`
+* P5.4 branch: `feat/p5-4-security-reliability` from P5.3 at `56fd99d`
 
 ## Recommended next steps
 
-1. Review the P5.3 feature branch.
+1. Review the P5.4 feature branch and test migration against a deployment copy.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.

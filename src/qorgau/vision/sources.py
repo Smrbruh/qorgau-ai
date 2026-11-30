@@ -19,8 +19,11 @@ Design notes
 from __future__ import annotations
 
 import contextlib
+import ctypes
 import logging
+import os
 import queue
+import stat
 import threading
 import time
 from collections.abc import Callable
@@ -54,6 +57,60 @@ __all__ = [
 LOGGER = logging.getLogger(__name__)
 
 MAX_CONSECUTIVE_GRAB_FAILURES = 30
+_CAPTURE_OPEN_LOCK = threading.Lock()
+
+
+def local_video_path(path: Path) -> Path:
+    """Reject network filesystems on Windows and linked paths at the input boundary."""
+    path = path.expanduser().absolute()
+    if path.as_posix().startswith("//") or (
+        os.name == "nt" and ctypes.windll.kernel32.GetDriveTypeW(path.anchor) not in (2, 3, 5, 6)
+    ):
+        raise VideoSourceError("local video files must be on a local filesystem")
+    if ".." in path.parts:
+        path = Path(os.path.normpath(path))
+    for component in (*reversed(path.parents), path):
+        try:
+            info = component.lstat()
+        except FileNotFoundError:
+            break
+        if stat.S_ISLNK(info.st_mode) or (
+            getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
+            raise VideoSourceError("linked video paths are not permitted")
+    return path
+
+
+def open_local_capture(path: Path) -> cv2.VideoCapture:
+    path = local_video_path(path)
+    if not path.is_file():
+        raise VideoSourceError("local video file is missing or is not a regular file")
+    with path.open("rb") as stream:
+        head = stream.read(16)
+    if not (
+        head.startswith(
+            (b"\x1a\x45\xdf\xa3", b"OggS", b"\x30\x26\xb2\x75", b"\x00\x00\x01\xba", b"FLV")
+        )
+        or (head.startswith(b"RIFF") and head[8:12] == b"AVI ")
+        or head[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip")
+        or (len(head) == 16 and head[0] == 0x47 and path.suffix.lower() in (".ts", ".mts", ".m2ts"))
+    ):
+        raise VideoSourceError("cannot open unrecognized local video container")
+    key = "OPENCV_FFMPEG_CAPTURE_OPTIONS"
+    with _CAPTURE_OPEN_LOCK:
+        previous = os.environ.get(key)
+        os.environ[key] = "protocol_whitelist;file|enable_drefs;0|use_absolute_path;0"
+        try:
+            return cv2.VideoCapture(
+                str(path),
+                cv2.CAP_FFMPEG,
+                [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000],
+            )
+        finally:
+            if previous is None:
+                del os.environ[key]
+            else:
+                os.environ[key] = previous
 
 
 class VideoSourceError(RuntimeError):
@@ -254,7 +311,7 @@ class FileVideoSource(_BaseSource):
     kind = SourceKind.FILE
 
     def _validate_before_open(self) -> None:
-        path = Path(str(self._raw_spec)).expanduser()
+        path = local_video_path(Path(str(self._raw_spec)))
         if not path.exists():
             raise SourceNotFoundError(
                 f"video file not found: {path}. Provide a local path or acquire a sample "
@@ -266,7 +323,7 @@ class FileVideoSource(_BaseSource):
             raise VideoSourceError(f"video file is empty: {path}")
 
     def _make_capture(self) -> cv2.VideoCapture:
-        return cv2.VideoCapture(str(Path(str(self._raw_spec)).expanduser()))
+        return open_local_capture(Path(str(self._raw_spec)))
 
     def read(self) -> FramePacket | None:
         if self._capture is None:
@@ -457,12 +514,13 @@ class NetworkVideoSource(_LiveSource):
             prop = getattr(cv2, prop_name, None)
             if prop is not None:
                 params.extend([int(prop), value])
-        try:
-            if params:
-                return cv2.VideoCapture(self._url, cv2.CAP_FFMPEG, params)
-            return cv2.VideoCapture(self._url)
-        except TypeError:  # pragma: no cover - older OpenCV signatures
-            return cv2.VideoCapture(self._url)
+        with _CAPTURE_OPEN_LOCK:
+            try:
+                if params:
+                    return cv2.VideoCapture(self._url, cv2.CAP_FFMPEG, params)
+                return cv2.VideoCapture(self._url)
+            except TypeError:  # pragma: no cover - older OpenCV signatures
+                return cv2.VideoCapture(self._url)
 
     def open(self) -> NetworkVideoSource:
         attempts = self._config.pipeline.reconnect_attempts + 1
