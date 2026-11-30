@@ -21,7 +21,7 @@
   },
   "python": {
     "version": "3.11.9",
-    "executable": "C:\\Users\\sayni\\Documents\\Codex\\2026-11-29\\you-are-a-senior-ml-research\\outputs\\KSBC-RAG\\qorgau-ai\\.venv\\Scripts\\python.exe",
+    "executable": "python.exe (local Windows virtual environment)",
     "opencv": "4.10.0.84",
     "onnxruntime": "1.20.1",
     "numpy": "2.1.3"

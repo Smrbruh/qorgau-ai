@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-01 (P5.5 field validation and release gate)_
+_Last updated: 2026-12-01 (P6 Competition Edition release candidate)_
 
 ## Objective
 
@@ -37,6 +37,9 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   replay comparison and integrity checks ran on the authorized parking-lot
   demo. Municipal field accuracy and pilot release remain **BLOCKED**.
   See the [P5.5 report](reports/p5_5-validation.md).
+* **P6 Competition Edition v0.1.0 candidate verified.** The release branch
+  integrates P5.5 on main. See the [release notes](docs/releases/v0.1.0.md)
+  and [review and publication checklist](docs/release-process.md).
 
 ## Verified commands
 
@@ -188,6 +191,22 @@ Audit (admin), login.
 * npm reported zero advisories. The Python dependency risk assessment and
   loopback restriction carry forward from P5.4.
 
+## P6 Competition Edition
+
+* The integrated Windows candidate passed 272 tests, including the real model.
+  Ruff lint and formatting, dependency consistency and the frontend build
+  passed. The frontend bundle matched the committed tree.
+* Edge verified separate 240-frame real and synthetic demonstrations, including
+  human-review controls, evidence and restart. The official model was
+  acquired in a fresh directory and passed manifest verification.
+* The configuration baseline was verified and the signed Ed25519 checkpoint
+  validated against all 17 audit entries in the P5.5 release-test database.
+  Direct Windows startup with the enforced baseline also passed.
+* The release scan classified seven tracked matches as examples or fixtures.
+  The historical benchmark's local account path was removed from release content.
+* B4 remains default. Municipal accuracy and pilot deployment remain blocked.
+  Public distribution requires the owner's project license decision.
+
 ## Known limitations
 
 1. Loopback is the verified deployment. Remote TLS and MFA are outside verified
@@ -227,9 +246,11 @@ tests/integration/test_api.py
 * P5.3 branch: `feat/p5-3-professional-ui` from P5.2.1 at `5cc899d`
 * P5.4 branch: `feat/p5-4-security-reliability` from P5.3 at `56fd99d`
 * P5.5 branch: `feat/p5-5-field-validation` from P5.4 at `9eed8c9`
+* P6 branch: `release/v0.1.0-competition` from main `0bcc292`, with
+  P5.5 `3668576` cherry-picked as `01bba6f`
 
 ## Recommended next steps
 
-1. Review the P5.5 diff against P5.4 and preserve the matching deployment backup.
+1. Review the P6 candidate and source attachment. Preserve the deployment backup.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.

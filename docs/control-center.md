@@ -12,8 +12,10 @@ process-only execution policy. This also works when `Activate.ps1` is blocked.
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_control_center.ps1
 ```
 
-To start without running a PowerShell script, prepare the Python 3.11 environment
-and model once, then run the last command on each start.
+To start without running a PowerShell script, provision the Python 3.11
+environment and model while connected. The last command starts the provisioned
+workspace without network access. Avoid moving the prepared virtual environment
+to a different location. The release already contains the built frontend.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -36,7 +38,7 @@ Rebuild the UI only when changing frontend source:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run build     # outputs frontend/dist, served by FastAPI
 ```
 
@@ -154,6 +156,12 @@ The script uses headless Edge and an isolated loopback server on port 8079.
 It generates a temporary operator password, reviews one potential event per mode,
 checks evidence digests before and after a process restart, and writes
 `result.json` in the output directory. Inference stays on the device.
+
+For an offline demo, download the fixture and model, and provision the browser
+extra before disconnecting. Use the same checkout and virtual environment.
+After disconnecting, run only the browser validator command using the staged
+file. The synthetic mode uses the clip as an import fixture and generates its
+own observations. Label that replay clearly during the demonstration.
 
 ## 7. Limits
 
