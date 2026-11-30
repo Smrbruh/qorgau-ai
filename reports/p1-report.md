@@ -174,8 +174,8 @@ wall-second, versus 0.83 at interval 1 on a 30 fps source.
 
 | Selection | Tests | Result |
 | --- | --- | --- |
-| Full suite (weights + clip present) | 134 | **134 passed, 0 failed, 0 skipped**, ~10 s |
-| CI selection (`-m "not real_model"`) | 129 | 129 passed, 0 failed |
+| Full suite (weights + clip present) | 142 | **142 passed, 0 failed, 0 skipped**, ~10 s |
+| CI selection (`-m "not real_model"`) | 137 | 137 passed, 0 failed |
 | Real-model tests (`-m real_model`) | 5 | all passed locally (graph contract, real photo detections, NMS/threshold behaviour, network-forbidden inference, 60-frame real video end-to-end) |
 
 Lint: `ruff check` and `ruff format --check` clean for `src/`, `tests/`, `scripts/`,

@@ -25,6 +25,7 @@ from .benchmark import run_benchmark, write_benchmark
 from .config import DEFAULT_CONFIG_PATH, AppConfig, ConfigError, load_config
 from .models import (
     ModelError,
+    ModelIntegrityError,
     compute_sha256,
     download_model,
     load_manifest,

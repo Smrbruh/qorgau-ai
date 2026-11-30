@@ -47,8 +47,8 @@ no cloud AI, no fines, no personal-data collection.
 python scripts/download_models.py --model yolox_nano   # verified: checksum OK
 python -m qorgau doctor                                # weights: OK, sha256 verified
 python -m qorgau models                                # status: verified
-python -m pytest -q                                    # 134 passed (weights present)
-python -m pytest -m "not real_model" -q                # 129 passed (CI equivalent)
+python -m pytest -q                                    # 142 passed (weights present)
+python -m pytest -m "not real_model" -q                # 137 passed (CI equivalent)
 python -m qorgau run --source data/raw/gothenburg.ogv \
   --output artifacts/gothenburg_annotated.mp4 \
   --tracks-output artifacts/gothenburg_tracks.jsonl \
@@ -61,11 +61,11 @@ ruff format --check src tests scripts benchmarks       # clean
 
 ## Test status
 
-* Full suite: **134 passed, 0 failed, 0 skipped** (~10 s) with weights and the
+* Full suite: **142 passed, 0 failed, 0 skipped** (~10 s) with weights and the
   validation clip present.
 * Real-model tests: **5 passed** (graph contract, real photograph detections,
   threshold filtering, network-forbidden inference, 60-frame real-video E2E).
-* CI selection: 129 passed; the 5 `real_model` tests are deselected because weights
+* CI selection: 137 passed; the 5 `real_model` tests are deselected because weights
   are git-ignored. CI success does not prove inference works.
 
 ## Actual benchmark results

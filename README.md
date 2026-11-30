@@ -194,7 +194,7 @@ python -m pytest -m "not real_model" # what CI runs
 ruff check src tests scripts benchmarks && ruff format --check src tests scripts benchmarks
 ```
 
-134 tests pass locally with weights present; CI runs 129 without weights. A green CI
+142 tests pass locally with weights present; CI runs 137 without weights. A green CI
 run is **not** evidence of working inference — real-model tests are marked and
 deselected when weights are absent. No accuracy metric (Precision/Recall/MOTA/HOTA/
 IDF1) is reported because no ground-truth-annotated footage was available.
