@@ -51,6 +51,10 @@ jobs:
           python -m qorgau --version
           python -m qorgau models
           python -m qorgau doctor
+          python -m qorgau validate-zones --zones configs/zones.example.yaml
+      - name: Intelligence smoke test (synthetic, no weights)
+        run: |
+          python -m qorgau benchmark-intelligence --scenarios 3 --skip-ablation --skip-stress --output artifacts/ci-evaluation
       - name: Unit and integration tests
         # real_model tests need the SHA-256-verified YOLOX-Nano weights, which are
         # deliberately not committed. They are skipped here; their absence in CI is
