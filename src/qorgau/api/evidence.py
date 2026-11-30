@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import logging
+import stat
 import threading
 import time
 from pathlib import Path
@@ -19,6 +21,10 @@ RETENTION_FILES = 10_000
 EVIDENCE_SUFFIXES = {".json", ".jpg", ".png"}
 
 
+class EvidenceIntegrityError(ValueError):
+    """The recorded evidence and the stored bytes differ."""
+
+
 class EvidenceStore:
     def __init__(self, db: Database, runs_dir: Path) -> None:
         self.db = db
@@ -26,8 +32,27 @@ class EvidenceStore:
         self._lock = threading.Lock()
 
     def safe_path(self, stored_path: str) -> Path:
-        path = Path(stored_path).resolve()
-        if self.root not in path.parents or path.suffix not in EVIDENCE_SUFFIXES:
+        path = Path(stored_path)
+        if not path.is_absolute():
+            path = self.root / path
+        if (
+            self.root not in path.parents
+            or ".." in path.parts
+            or path.suffix not in EVIDENCE_SUFFIXES
+        ):
+            raise ValueError("evidence path rejected")
+        for component in (path, *path.parents):
+            if component == self.root:
+                break
+            try:
+                info = component.lstat()
+            except FileNotFoundError:
+                continue
+            if stat.S_ISLNK(info.st_mode) or (
+                getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            ):
+                raise ValueError("evidence path rejected")
+        if path.exists() and not path.is_file():
             raise ValueError("evidence path rejected")
         return path
 
@@ -37,23 +62,35 @@ class EvidenceStore:
         target = directory / f"evidence_{token}.json"
         temporary = directory / f"evidence_{token}.tmp"
         with self._lock:
+            if len(data) > RETENTION_BYTES:
+                raise ValueError("evidence exceeds the storage quota")
+            self.safe_path(str(target))
             directory.mkdir(parents=True, exist_ok=True)
             try:
                 with self.db.connect() as conn:
-                    conn.execute(
+                    digest = hashlib.sha256(data).hexdigest()
+                    row = conn.execute(
                         "INSERT INTO evidence(event_id, kind, path, sha256, bytes, created_at) "
                         "VALUES (?,?,?,?,?,?)",
                         (
                             event_id,
                             "metadata",
-                            str(target.resolve()),
-                            hashlib.sha256(data).hexdigest(),
+                            str(target),
+                            digest,
                             len(data),
                             time.time(),
                         ),
                     )
                     temporary.write_bytes(data)
                     temporary.replace(target)
+                    self.db.audit(
+                        "system",
+                        "evidence_stored",
+                        "evidence",
+                        str(row.lastrowid),
+                        {"event_id": event_id, "sha256": digest, "bytes": len(data)},
+                        conn=conn,
+                    )
                     files, size = conn.execute(
                         "SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM evidence"
                     ).fetchone()
@@ -125,16 +162,38 @@ class EvidenceStore:
                     if path.parent.parent.name not in run_ids:
                         continue
                     try:
-                        resolved = path.resolve()
-                        if self.root in resolved.parents and resolved not in remaining_paths:
+                        prospective = path.with_suffix(".json") if path.suffix == ".tmp" else path
+                        self.safe_path(str(prospective))
+                        if path not in remaining_paths and not path.is_symlink():
                             path.unlink()
-                    except (OSError, RuntimeError):
+                    except (OSError, ValueError, RuntimeError):
                         LOGGER.exception("could not remove orphaned evidence")
 
-    def read(self, stored_path: str) -> bytes:
+    def read(self, stored_path: str, sha256: str, size: int) -> bytes:
         with self._lock:
+            if not 0 <= size <= RETENTION_BYTES:
+                raise EvidenceIntegrityError("evidence size outside storage quota")
             with self.safe_path(stored_path).open("rb") as stream:
-                data = stream.read(RETENTION_BYTES + 1)
-            if len(data) > RETENTION_BYTES:
-                raise ValueError("evidence exceeds the storage quota")
+                data = stream.read(size + 1)
+            if len(data) != size or not hmac.compare_digest(
+                hashlib.sha256(data).hexdigest(), sha256
+            ):
+                raise EvidenceIntegrityError("evidence content differs from its record")
             return data
+
+    def verify_recent(self) -> dict[str, int]:
+        """Inspect at most 32 files and 8 MiB per request using recorded sizes."""
+        rows = self.db.query("SELECT * FROM evidence ORDER BY id DESC LIMIT 32")
+        total = self.db.query_one("SELECT count(*) AS n FROM evidence")["n"]
+        checked = failures = 0
+        budget = 8 * 1024 * 1024
+        for row in rows:
+            if row["bytes"] > budget:
+                continue
+            checked += 1
+            budget -= max(0, row["bytes"])
+            try:
+                self.read(row["path"], row["sha256"], row["bytes"])
+            except (OSError, ValueError):
+                failures += 1
+        return {"checked": checked, "failures": failures, "total": total}

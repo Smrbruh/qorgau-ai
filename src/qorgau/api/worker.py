@@ -34,6 +34,7 @@ from ..intelligence.evaluation.harness import scenario_frames
 from ..intelligence.evaluation.scenarios import build_scenario
 from ..intelligence.policies import load_policy
 from ..vision.pipeline import VisionPipeline, write_metrics_json
+from ..vision.sources import VideoSourceError, local_video_path
 from ..vision.visualization import annotate_frame
 from .db import Database
 from .evidence import EvidenceStore
@@ -101,8 +102,13 @@ class ProcessingManager:
         source = self._db.get_source(source_id)
         if source is None:
             raise ValueError(f"unknown source '{source_id}'")
-        if mode == "pipeline" and not Path(source["path"]).is_file():
-            raise ValueError(f"source file is not available: {source['path']}")
+        if mode == "pipeline":
+            try:
+                available = local_video_path(Path(source["path"])).is_file()
+            except (OSError, VideoSourceError, ValueError):
+                available = False
+            if not available:
+                raise ValueError("source file is not available")
 
         session_id = f"run_{uuid4().hex}"
         run_dir = self._runs_dir / session_id
@@ -346,9 +352,10 @@ class ProcessingManager:
                     fps=None,
                     timestamp_s=frame_observations.timestamp_s,
                     frame_id=frame_observations.frame_id,
-                    source_label=source["name"],
+                    source_label="SYNTHETIC REPLAY",
                     zones=zones,
                     annotations=annotations,
+                    extra=["DEMONSTRATION ZONES"],
                 )
                 self._record_frame()
                 self._publish_frame(rendered)

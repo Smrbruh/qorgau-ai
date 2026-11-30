@@ -76,5 +76,12 @@ export const api = {
   summary: () => request<Stats>("/metrics/summary"),
   system: () => request<SystemInfo>("/metrics/system"),
   audit: (limit = 50) => request<{ entries: AuditEntry[] }>(`/audit?limit=${limit}`),
+  security: () => request<{
+    audit: { ok: boolean; entries: number; id: number; sha256: string; issue: string | null };
+    evidence: { checked: number; failures: number; total: number };
+    configuration: "verified" | "unanchored" | "mismatch" | "unavailable";
+    model: "verified" | "mismatch" | "unavailable";
+    secure_cookies: boolean;
+  }>("/security/status"),
   sessions: () => request<{ sessions: ProcessingSession[] }>("/processing/sessions"),
 };

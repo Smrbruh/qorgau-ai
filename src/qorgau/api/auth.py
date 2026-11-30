@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import os
 import secrets
+import sqlite3
 import time
 from collections.abc import Callable
 from typing import Any
@@ -38,25 +39,40 @@ __all__ = [
 
 SESSION_COOKIE = "qorgau_session"
 ROLES = ("admin", "operator", "viewer")
-_PBKDF2_ITERATIONS = 260_000
+_PBKDF2_ITERATIONS = 600_000
+_HASH_PREFIX = "pbkdf2-sha256$600000$"
 
 
 def hash_password(password: str, salt_hex: str) -> str:
-    salt = bytes.fromhex(salt_hex)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, _PBKDF2_ITERATIONS)
-    return digest.hex()
+    return _HASH_PREFIX + _derive(password, salt_hex, _PBKDF2_ITERATIONS)
+
+
+def _derive(password: str, salt_hex: str, iterations: int) -> str:
+    return hashlib.pbkdf2_hmac(
+        "sha256", password.encode(), bytes.fromhex(salt_hex), iterations
+    ).hex()
 
 
 def verify_password(password: str, salt_hex: str, expected_hash: str) -> bool:
-    candidate = hash_password(password, salt_hex)
-    return hmac.compare_digest(candidate, expected_hash)
+    try:
+        candidate = (
+            _derive(password, salt_hex, 260_000)
+            if len(expected_hash) == 64
+            else hash_password(password, salt_hex)
+        )
+        return hmac.compare_digest(candidate, expected_hash)
+    except (ValueError, TypeError):
+        return False
 
 
-def create_session_token(db: Database, user_id: int, ttl_hours: int = 12) -> str:
+def create_session_token(
+    db: Database, user_id: int, ttl_hours: int = 12, *, conn: sqlite3.Connection | None = None
+) -> str:
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     now = time.time()
-    db.execute(
+    execute = db.execute if conn is None else conn.execute
+    execute(
         "INSERT INTO auth_tokens(token_hash, user_id, created_at, expires_at) VALUES (?,?,?,?)",
         (token_hash, user_id, now, now + ttl_hours * 3600),
     )

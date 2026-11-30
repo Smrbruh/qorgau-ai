@@ -6,14 +6,16 @@ import { Card, Empty, ErrorBox, Loading, formatClock } from "../ui";
 
 export function Audit({ user }: { user: User }) {
   const { t, locale } = useI18n();
-  const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [entries, setEntries] = useState<AuditEntry[] | null>(null);
+  const [checks, setChecks] = useState<Awaited<ReturnType<typeof api.security>> | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     void (async () => {
       try {
-        const payload = await api.audit(200);
-        setEntries(payload.entries);
+        const [log, status] = await Promise.all([api.audit(200), api.security()]);
+        setEntries(log.entries);
+        setChecks(status);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : t("common.error"));
       }
@@ -29,17 +31,34 @@ export function Audit({ user }: { user: User }) {
     );
   }
   if (error) return <ErrorBox message={error} />;
-  if (entries.length === 0) return <Loading label={t("common.loading")} />;
+  if (entries === null || checks === null) return <Loading label={t("common.loading")} />;
 
   return (
     <div className="page">
       <header className="page-head">
         <div>
           <h1>{t("nav.audit")}</h1>
-          <p className="muted">Append-only local log of authentication and mutations.</p>
         </div>
       </header>
-      <Card title={`${entries.length}`}>
+      <Card title={t("security.checks")}>
+        <div className="table-wrap"><table className="table">
+          <tbody>
+            <tr><th scope="row">{t("security.chain")}</th>
+              <td>{t(checks.audit.ok ? "security.verified" : "security.mismatch")}</td>
+              <td className="mono">{checks.audit.issue ?? checks.audit.entries}</td></tr>
+            <tr><th scope="row">{t("security.evidence")}</th>
+              <td>{checks.evidence.checked}/{checks.evidence.total}</td>
+              <td>{t("security.failures")} {checks.evidence.failures}</td></tr>
+            <tr><th scope="row">{t("security.model")}</th>
+              <td colSpan={2}>{t(`security.${checks.model}`)}</td></tr>
+            <tr><th scope="row">{t("security.config")}</th>
+              <td colSpan={2}>{t(`security.${checks.configuration}`)}</td></tr>
+            <tr><th scope="row">{t("security.cookies")}</th>
+              <td colSpan={2}>{checks.secure_cookies ? "HTTPS" : t("security.loopback")}</td></tr>
+          </tbody>
+        </table></div>
+      </Card>
+      <Card title={t("security.log")}>
         {entries.length === 0 ? (
           <Empty>{t("common.empty")}</Empty>
         ) : (
