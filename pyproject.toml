@@ -31,6 +31,7 @@ dev = ["pytest>=8.0,<9", "ruff>=0.7,<0.9", "httpx>=0.28,<0.29"]
 # Control center backend (P3). The web UI is a prebuilt static bundle served by
 # this API; Node.js is only needed to rebuild the frontend.
 api = ["fastapi>=0.115,<0.116", "uvicorn>=0.32,<0.33"]
+browser = ["playwright==1.65.2"]
 # Live preview needs a GUI build of OpenCV. Install with:
 #   pip install --force-reinstall opencv-python>=4.10,<5
 preview = ["opencv-python>=4.10,<5"]

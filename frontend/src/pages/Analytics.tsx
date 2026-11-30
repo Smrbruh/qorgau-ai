@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
-import type { AuditEntry, Stats, SystemInfo, User } from "../types";
+import type { AuditEntry, ProcessingSession, Stats, SystemInfo, User } from "../types";
 import { Badge, Card, Empty, ErrorBox, Loading, formatClock } from "../ui";
 
 function Bars({ data, label }: { data: Record<string, number>; label: string }) {
@@ -33,7 +33,7 @@ export function Analytics({ user }: { user: User }) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [system, setSystem] = useState<SystemInfo | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
-  const [sessions, setSessions] = useState<Record<string, unknown>[]>([]);
+  const [sessions, setSessions] = useState<ProcessingSession[]>([]);
   const [error, setError] = useState("");
 
   async function load() {

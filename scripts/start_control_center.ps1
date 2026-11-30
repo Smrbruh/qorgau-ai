@@ -9,11 +9,15 @@ Set-Location $root
 $python = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path $python)) {
     Write-Host "Creating virtual environment..."
-    python -m venv .venv
-    $python = Join-Path $root ".venv\Scripts\python.exe"
+    py -3.11 -m venv .venv
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-& $python -m pip install --quiet --disable-pip-version-check -e ".[api]"
+& $python -c "from qorgau.api.app import create_app; import uvicorn" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    & $python -m pip install --quiet --disable-pip-version-check -e ".[api]"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
 if (-not $env:QORGAU_ADMIN_PASSWORD -and -not (Test-Path "artifacts/control_center/control_center.sqlite3")) {
     Write-Host "No admin password set. A random one will be generated and printed once."
 }
@@ -24,3 +28,4 @@ if (-not (Test-Path "frontend/dist/index.html")) {
 }
 
 & $python -m qorgau serve --host 127.0.0.1 --port 8080
+exit $LASTEXITCODE

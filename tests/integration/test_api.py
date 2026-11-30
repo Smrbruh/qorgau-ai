@@ -5,15 +5,18 @@ from __future__ import annotations
 import os
 import secrets
 import time
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from qorgau.api import evidence
 from qorgau.api.app import create_app
 from qorgau.api.auth import create_session_token, hash_password
 from qorgau.api.db import Database
+from qorgau.api.evidence import EvidenceStore
 from qorgau.api.worker import ProcessingManager
 
 os.environ.setdefault("QORGAU_ADMIN_PASSWORD", "unit-test-admin-password")
@@ -183,9 +186,9 @@ class TestValidation:
 
 
 class TestEventsAndEvidence:
-    def test_event_dedup_and_revision(self, tmp_path):
-        db = Database(tmp_path / "events.sqlite3")
-        payload = {
+    @pytest.fixture()
+    def event_payload(self):
+        return {
             "event_id": "evt_test",
             "source_id": "s",
             "session_id": "sess",
@@ -207,6 +210,10 @@ class TestEventsAndEvidence:
             "policy_id": "demo",
             "revision": 1,
         }
+
+    def test_event_dedup_and_revision(self, tmp_path, event_payload):
+        db = Database(tmp_path / "events.sqlite3")
+        payload = event_payload
         assert db.upsert_event(payload) is True
         assert db.upsert_event(payload) is False
         payload["revision"] = 2
@@ -216,7 +223,79 @@ class TestEventsAndEvidence:
         )
         assert total == 1 and events[0]["revision"] == 2
         db.update_review("evt_test", "ACCEPTED", "admin", "ok")
-        assert db.event("evt_test")["review_status"] == "ACCEPTED"
+        payload["revision"] = 3
+        assert db.upsert_event(payload) is False
+        stored = db.event("evt_test")
+        assert stored["revision"] == 3
+        assert stored["review_status"] == "ACCEPTED"
+        assert stored["review"]["reason"] == "ok"
+
+    def test_evidence_expiry_quota_and_restart(self, tmp_path, event_payload, monkeypatch):
+        root = tmp_path / "custom-runs"
+        app = create_app(artifacts_dir=tmp_path, runs_dir=root)
+        db = app.state.db
+        db.upsert_event(event_payload)
+        db.update_review("evt_test", "INCONCLUSIVE", "operator", "demo")
+        run = root / "run_example"
+        db.execute(
+            "INSERT INTO processing_sessions(id, source_id, mode, state, started_at) "
+            "VALUES ('run_example', 's', 'pipeline', 'running', ?)",
+            (time.time(),),
+        )
+        store = EvidenceStore(db, root)
+        store.write(run, "evt_test", b"old")
+        db.execute("UPDATE evidence SET created_at = 1")
+        expired = Path(db.evidence_for("evt_test")[0]["path"])
+        store.write(run, "evt_test", b"first")
+        store.write(run, "evt_test", b"latest")
+        evicted = Path(db.evidence_for("evt_test")[1]["path"])
+        orphan = run / "evidence" / "evidence_orphan.tmp"
+        orphan.write_bytes(b"orphan")
+        outside = tmp_path / "outside.json"
+        outside.write_bytes(b"outside")
+        db.execute(
+            "INSERT INTO evidence(event_id, kind, path, bytes, created_at) "
+            "VALUES ('evt_test', 'metadata', ?, 7, ?)",
+            (str(outside), time.time()),
+        )
+        monkeypatch.setattr(evidence, "RETENTION_BYTES", 6)
+        restarted = create_app(artifacts_dir=tmp_path, runs_dir=root)
+        with TestClient(restarted) as client:
+            token = add_user(restarted, "operator", "operator")
+            headers = bearer(token)
+            result = client.get("/api/v1/events/evt_test", headers=headers).json()
+            assert result["event"]["review_status"] == "INCONCLUSIVE"
+            (row,) = result["evidence"]
+            file = client.get(
+                f"/api/v1/evidence/evt_test/{Path(row['path']).name}", headers=headers
+            )
+            assert file.content == b"latest" and sha256(file.content).hexdigest() == row["sha256"]
+            assert not expired.exists() and not evicted.exists() and not orphan.exists()
+            assert outside.read_bytes() == b"outside"
+            assert (
+                client.get(f"/api/v1/evidence/evt_test/{expired.name}", headers=headers).status_code
+                == 404
+            )
+            assert db.query_one("SELECT state FROM processing_sessions")["state"] == "failed"
+            reasons = {
+                row["reason"]
+                for row in db.query(
+                    "SELECT json_extract(metadata_json, '$.reason') AS reason "
+                    "FROM audit WHERE action = 'evidence_pruned'"
+                )
+            }
+            assert reasons == {"expired", "invalid_path", "quota"}
+
+    def test_rejects_unc_and_nonvideo_file(self, admin, tmp_path):
+        text_file = tmp_path / "not-a-video.mp4"
+        text_file.write_text("ordinary text", encoding="utf-8")
+        for path in (r"\\not-a-host.invalid\share\clip.mp4", str(text_file)):
+            response = admin.post(
+                "/api/v1/sources",
+                json={"id": "invalid", "name": "Invalid", "path": path},
+                headers=HEADERS,
+            )
+            assert response.status_code == 422
 
     def test_review_requires_valid_action(self, admin):
         response = admin.post(
@@ -280,4 +359,7 @@ class TestWorkerIntegration:
         )
         assert total >= 1
         assert events[0]["review_status"] == "PENDING_REVIEW"
+        assert events[0]["mode"] == "synthetic"
+        assert events[0]["source_id"] == "synthetic-src"
+        assert events[0]["session_id"] == manager.status["session_id"]
         manager.shutdown()

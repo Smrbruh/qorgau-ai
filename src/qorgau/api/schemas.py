@@ -25,8 +25,8 @@ class SourceCreate(BaseModel):
     @field_validator("path")
     @classmethod
     def no_network_scan(cls, value: str) -> str:
-        lowered = value.lower()
-        if lowered.startswith(("rtsp://", "rtmp://", "http://", "https://")):
+        normalized = value.strip().lower().replace("\\", "/")
+        if normalized.startswith(("//", "rtsp://", "rtmp://", "http://", "https://")):
             raise ValueError(
                 "network sources must be added through an authorized local config; "
                 "the control center does not accept arbitrary stream URLs"

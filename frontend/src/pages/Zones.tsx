@@ -10,6 +10,7 @@ export function Zones({ user }: { user: User }) {
   const { t } = useI18n();
   const [sources, setSources] = useState<Source[]>([]);
   const [sourceId, setSourceId] = useState("");
+  const [loadedSourceId, setLoadedSourceId] = useState("");
   const [zones, setZones] = useState<Zone[]>([]);
   const [draft, setDraft] = useState<number[][]>([]);
   const [name, setName] = useState("");
@@ -44,24 +45,32 @@ export function Zones({ user }: { user: User }) {
 
   useEffect(() => {
     if (!sourceId) return;
+    let current = true;
+    setLoadedSourceId("");
+    setZones([]);
+    setDraft([]);
+    setError("");
     void (async () => {
       try {
         const payload = await api.zones(sourceId);
+        if (!current) return;
         setZones(payload.zones);
-        setDraft([]);
-        setError("");
+        setLoadedSourceId(sourceId);
       } catch (cause) {
+        if (!current) return;
         setError(cause instanceof Error ? cause.message : t("common.error"));
       }
     })();
+    return () => { current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceId]);
 
   function addPoint(event: React.MouseEvent<SVGSVGElement>) {
-    if (!canEdit || !svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * width;
-    const y = ((event.clientY - rect.top) / rect.height) * height;
+    if (!canEdit || loadedSourceId !== sourceId) return;
+    const matrix = svgRef.current?.getScreenCTM();
+    if (!matrix) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    if (x < 0 || x > width || y < 0 || y > height) return;
     setDraft((current) => [...current, [Math.round(x * 10) / 10, Math.round(y * 10) / 10]]);
   }
 
@@ -143,12 +152,13 @@ export function Zones({ user }: { user: User }) {
         <div className="grid-zones">
           <Card title={t("live.preview")}>
             <div className="zone-canvas">
-              <img src={`/api/v1/sources/${encodeURIComponent(source.id)}/frame`} alt="" />
+              <img src={`/api/v1/sources/${encodeURIComponent(source.id)}/frame`}
+                width={width} height={height} alt="" />
               <svg
                 ref={svgRef}
                 viewBox={`0 0 ${width} ${height}`}
                 onClick={addPoint}
-                className={canEdit ? "drawable" : ""}
+                className={canEdit && loadedSourceId === sourceId ? "drawable" : ""}
               >
                 {zones.map((zone) => (
                   <g key={zone.zone_id}>
@@ -244,7 +254,7 @@ export function Zones({ user }: { user: User }) {
               <button
                 className="btn btn-primary"
                 onClick={() => void save()}
-                disabled={!canEdit || zones.length === 0}
+                disabled={!canEdit || loadedSourceId !== sourceId}
               >
                 {t("zones.save")}
               </button>

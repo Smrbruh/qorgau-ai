@@ -1,17 +1,31 @@
-# Local control center (P3 backend + P4 frontend)
+# Local control center
 
 Status: **implemented**. Local-only FastAPI + SQLite backend, React/Vite control
 center, background processing worker, human review, audit log and evidence access.
 
 ## 1. Start
 
+From the repository root on Windows, launch the unsigned script with a
+process-only execution policy. This also works when `Activate.ps1` is blocked.
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_control_center.ps1
+```
+
+To start without running a PowerShell script, prepare the Python 3.11 environment
+and model once, then run the last command on each start.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e '.[api]'
+.\.venv\Scripts\python.exe scripts\download_models.py --model yolox_nano
+.\.venv\Scripts\python.exe -m qorgau serve --host 127.0.0.1 --port 8080
+```
+
+On Linux or macOS, use the existing shell wrapper.
+
 ```bash
-# Windows
-./scripts/start_control_center.ps1
-# Linux / macOS
 ./scripts/start_control_center.sh
-# or directly
-python -m qorgau serve --port 8080
 ```
 
 Open `http://127.0.0.1:8080`. The first start creates `admin`; set
@@ -41,9 +55,9 @@ React SPA (static bundle) ──HTTP──> FastAPI routes
 
 * One processing session at a time; extra starts return `409`.
 * Frames for the MJPEG preview are JPEG-encoded in memory and never written to disk.
-* Evidence defaults to metadata JSON with SHA-256; no video frames are stored.
-* The synthetic mode renders a schematic and is labelled in the API and UI. It is
-  not camera footage.
+* Evidence defaults to metadata JSON with a SHA-256 for each revision.
+* Synthetic replay uses a fixed schematic and carries its mode in the API and
+  event review UI.
 
 ## 3. API
 
@@ -77,8 +91,8 @@ React SPA (static bundle) ──HTTP──> FastAPI routes
 * **Evidence**: only files recorded in the DB, resolved under the artifacts root;
   extension allow-list; traversal attempts return 404.
 * **Input validation**: Pydantic bounds; zone geometry validated with the engine's
-  `PolygonZone` (≥3 points, simple polygon, inside frame); source paths must exist;
-  RTSP/HTTP stream URLs are rejected.
+  `PolygonZone` (≥3 points, simple polygon, inside frame). Source paths require a
+  decodable file. The API rejects stream URLs and Windows UNC paths.
 * **Network**: loopback bind by default; `--allow-remote` is explicit. No CDN, no
   analytics, no outbound calls.
 * **Resources**: single job, bounded event list (≤200/page), bounded audit/page,
@@ -94,8 +108,12 @@ and the audit log is append-only by convention, not signed.
 * Runs: `artifacts/control_center/runs/<session>/` with `tracks.jsonl`, timeline,
   metrics and evidence metadata.
 * Backup: stop the server and copy the SQLite file plus the runs directory.
-* Retention: delete old run directories and evidence rows together; P5 should add an
-  automated retention job.
+* Evidence retention applies at startup, hourly, and on writes that exceed quota.
+  Default limits are 30 days, 64 MiB and 10,000 evidence files. The newest eligible
+  evidence is kept and each eviction records its reason in the audit log. Events,
+  reviews and processing history remain available after evidence expires.
+* Tracks, timelines, metrics, original clips and backups require separate storage
+  management. The retention limits are local demo defaults pending pilot policy.
 * Health: `/api/v1/health` (public), `/api/v1/metrics/system` (auth).
 * Logs: standard `logging`; no frames, tokens or passwords are logged.
 
@@ -107,9 +125,35 @@ and the audit log is append-only by convention, not signed.
   audit, traversal attempt.
 * `tests/integration/test_api.py` — auth, rate limit, RBAC, CSRF, validation,
   dedup, review, worker persistence.
-* Frontend: `npm run build` (TypeScript strict) and HTTP checks of the served bundle.
-  No browser automation was available in the environment; UI behaviour was verified
-  through the built bundle and the API contract, not via a headless browser.
+* Frontend: `npm run build` (TypeScript strict) and
+  `scripts/validate_p5_browser.py` against headless Microsoft Edge over loopback.
+
+### Reproduce the P5 demos and benchmark
+
+Install the browser test extra into the existing virtual environment. The
+demo uses the first 240 frames of Supercircuits' recording. Wikimedia Commons
+marks it as public-domain automated footage. The polygon is configured solely
+to exercise the review workflow. [Clip and attribution](https://commons.wikimedia.org/wiki/File:BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e '.[dev,api,browser]'
+New-Item -ItemType Directory -Force artifacts/p5 | Out-Null
+curl.exe -fL 'https://upload.wikimedia.org/wikipedia/commons/1/14/BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm' -o artifacts/p5/parking.webm
+Get-FileHash artifacts/p5/parking.webm -Algorithm SHA256
+.\.venv\Scripts\python.exe scripts\validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/p5/demo
+```
+
+The recording SHA-256 is
+`ff14641c693dbd1e78b1d22042876b5d3a4068c3301be8d07e504dd592debfaa`.
+Start the browser demo with a fresh output directory.
+Use `--mode pipeline` or `--mode synthetic` to run one workflow. Synthetic mode
+uses the imported clip for source and zone setup, then renders the fixed
+scenario from generated observations. Its replay requires no model.
+
+The script uses headless Edge and an isolated loopback server on port 8079.
+It generates a temporary operator password, reviews one potential event per mode,
+checks evidence digests before and after a process restart, and writes
+`result.json` in the output directory. Inference stays on the device.
 
 ## 7. Limits
 

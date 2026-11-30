@@ -14,13 +14,14 @@ Two explicitly labelled modes:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import cv2
 import numpy as np
@@ -32,9 +33,10 @@ from ..intelligence.engine import ViolationEngine
 from ..intelligence.evaluation.harness import scenario_frames
 from ..intelligence.evaluation.scenarios import build_scenario
 from ..intelligence.policies import load_policy
-from ..vision.pipeline import VisionPipeline
+from ..vision.pipeline import VisionPipeline, write_metrics_json
 from ..vision.visualization import annotate_frame
 from .db import Database
+from .evidence import EvidenceStore
 
 __all__ = ["ProcessingManager"]
 
@@ -45,11 +47,17 @@ class ProcessingManager:
     """Single active processing job with status, preview and persistence."""
 
     def __init__(
-        self, db: Database, runs_dir: str | Path, default_policy_path: str | Path | None = None
+        self,
+        db: Database,
+        runs_dir: str | Path,
+        default_policy_path: str | Path | None = None,
+        *,
+        evidence: EvidenceStore | None = None,
     ) -> None:
         self._db = db
         self._runs_dir = Path(runs_dir)
         self._runs_dir.mkdir(parents=True, exist_ok=True)
+        self._evidence = evidence or EvidenceStore(db, self._runs_dir)
         self._default_policy_path = (
             Path(default_policy_path)
             if default_policy_path
@@ -88,25 +96,23 @@ class ProcessingManager:
     def start(
         self, source_id: str, mode: str = "pipeline", max_frames: int | None = None
     ) -> dict[str, Any]:
-        with self._lock:
-            if self._status["state"] in ("running", "starting"):
-                raise RuntimeError("a processing session is already running")
         source = self._db.get_source(source_id)
         if source is None:
             raise ValueError(f"unknown source '{source_id}'")
         if mode == "pipeline" and not Path(source["path"]).is_file():
             raise ValueError(f"source file is not available: {source['path']}")
 
-        session_id = f"run_{int(time.time())}_{source_id}"
+        session_id = f"run_{uuid4().hex}"
         run_dir = self._runs_dir / session_id
-        run_dir.mkdir(parents=True, exist_ok=True)
-        self._db.execute(
-            "INSERT INTO processing_sessions(id, source_id, mode, state, started_at) "
-            "VALUES (?,?,?,?,?)",
-            (session_id, source_id, mode, "starting", time.time()),
-        )
-
         with self._lock:
+            if self._status["state"] in ("running", "starting"):
+                raise RuntimeError("a processing session is already running")
+            run_dir.mkdir(parents=True)
+            self._db.execute(
+                "INSERT INTO processing_sessions(id, source_id, mode, state, started_at) "
+                "VALUES (?,?,?,?,?)",
+                (session_id, source_id, mode, "starting", time.time()),
+            )
             self._stop.clear()
             self._preview = None
             self._frame_times.clear()
@@ -122,15 +128,15 @@ class ProcessingManager:
                 "last_event": None,
                 "error": "",
             }
-        target = self._run_pipeline if mode == "pipeline" else self._run_synthetic
-        self._thread = threading.Thread(
-            target=target,
-            args=(session_id, source, run_dir, max_frames),
-            name=f"qorgau-{session_id}",
-            daemon=True,
-        )
-        self._thread.start()
-        return self.status
+            target = self._run_pipeline if mode == "pipeline" else self._run_synthetic
+            self._thread = threading.Thread(
+                target=target,
+                args=(session_id, source, run_dir, max_frames),
+                name=f"qorgau-{session_id}",
+                daemon=True,
+            )
+            self._thread.start()
+            return dict(self._status)
 
     def stop(self) -> dict[str, Any]:
         self._stop.set()
@@ -165,10 +171,11 @@ class ProcessingManager:
             self._status["frames"] += 1
             self._status["fps"] = round(fps, 2)
 
-    def _event_sink(self, run_dir: Path):
+    def _event_sink(self, run_dir: Path, source_id: str, session_id: str, mode: str):
         def sink(update, frame) -> None:
             event = update.event
             payload = event.to_dict()
+            payload.update(source_id=source_id, session_id=session_id, mode=mode)
             created = self._db.upsert_event(payload)
             if created:
                 with self._lock:
@@ -180,8 +187,6 @@ class ProcessingManager:
                         "start_s": round(event.start_s, 2),
                         "review_status": event.review_status.value,
                     }
-            evidence_dir = run_dir / "evidence"
-            evidence_dir.mkdir(parents=True, exist_ok=True)
             metadata = {
                 "event": payload,
                 "frame_id": getattr(frame, "frame_id", None),
@@ -192,14 +197,7 @@ class ProcessingManager:
                 ),
             }
             encoded = json.dumps(metadata, indent=2).encode("utf-8")
-            target = evidence_dir / f"{event.event_id}.json"
-            target.write_bytes(encoded)
-            digest = hashlib.sha256(encoded).hexdigest()
-            self._db.execute(
-                "INSERT INTO evidence(event_id, kind, path, sha256, bytes, created_at) "
-                "VALUES (?,?,?,?,?,?)",
-                (event.event_id, "metadata", str(target), digest, len(encoded), time.time()),
-            )
+            self._evidence.write(run_dir, event.event_id, encoded)
 
         return sink
 
@@ -213,7 +211,7 @@ class ProcessingManager:
             "sources": [
                 {
                     "source_id": source["path"],
-                    "resolution": [640, 480],
+                    "resolution": [source["resolution_w"], source["resolution_h"]],
                     "zones": [
                         {
                             "id": row["zone_id"],
@@ -245,7 +243,6 @@ class ProcessingManager:
                 "output_video": None,
                 "tracks_output": str(run_dir / "tracks.jsonl"),
                 "write_timeline": True,
-                "metrics_output": str(run_dir / "metrics.json"),
             }
             intelligence_cfg: dict[str, Any] = {}
             if zones_path is not None:
@@ -260,15 +257,29 @@ class ProcessingManager:
             )
             pipeline = VisionPipeline.from_config(config, source["path"])
             self._pipeline = pipeline
+            if self._stop.is_set():
+                pipeline.request_stop()
             pipeline.frame_sink = lambda image, packet, tracks: self._publish_frame(image)
-            pipeline.event_sink = self._event_sink(run_dir)
-            result = pipeline.run(max_frames=max_frames)
-            pipeline.close()
-            self._pipeline = None
+            pipeline.event_sink = self._event_sink(run_dir, source["id"], session_id, "pipeline")
+            try:
+                result = pipeline.run(max_frames=max_frames)
+            finally:
+                pipeline.close()
+                self._pipeline = None
+            write_metrics_json(
+                result.metrics,
+                run_dir / "metrics.json",
+                {
+                    "observations": result.observations_written,
+                    "zone_count": result.zone_count,
+                    "events_emitted": result.events_emitted,
+                    "intelligence": result.intelligence_stats,
+                },
+            )
             self._finish(
                 session_id,
                 result.frames_processed,
-                result.events_emitted,
+                self.status["events"],
                 "stopped" if self._stop.is_set() else "completed",
             )
         except Exception as exc:  # surface the error, never crash the server
@@ -296,12 +307,12 @@ class ProcessingManager:
             self._db.execute(
                 "UPDATE processing_sessions SET state = ? WHERE id = ?", ("running", session_id)
             )
-            sink = self._event_sink(run_dir)
+            sink = self._event_sink(run_dir, source["id"], session_id, "synthetic")
             canvas_shape = (480, 640)
             for frame_observations in scenario_frames(scenario):
                 if self._stop.is_set():
                     break
-                updates = engine.observe(frame_observations)
+                updates = engine.observe(replace(frame_observations, session_id=session_id))
                 canvas = np.full((canvas_shape[0], canvas_shape[1], 3), 28, dtype=np.uint8)
                 cv2.putText(
                     canvas,
@@ -353,7 +364,6 @@ class ProcessingManager:
                 self.status["frames"],
                 self.status["events"],
                 "stopped" if self._stop.is_set() else "completed",
-                synthetic=True,
             )
         except Exception as exc:
             LOGGER.exception("synthetic session failed")
@@ -368,7 +378,6 @@ class ProcessingManager:
         events: int,
         outcome: str,
         error: str = "",
-        synthetic: bool = False,
     ) -> None:
         self._db.execute(
             "UPDATE processing_sessions SET state = ?, ended_at = ?, frames_processed = ?, "
