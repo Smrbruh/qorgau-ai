@@ -9,14 +9,16 @@ They are not product code and are never used by the CLI.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from ...contracts import Track
-from ..geometry import Point
+from ..engine import FrameObservations
+from ..geometry import Point, PolygonZone
 from ..policies import IntelligencePolicy
 from .scenarios import ScenarioSpec
 
-__all__ = ["Prediction", "run_baseline"]
+__all__ = ["Prediction", "run_baseline", "run_baseline_frames"]
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,16 @@ def _ground(track: Track) -> Point:
 
 def run_baseline(spec: ScenarioSpec, policy: IntelligencePolicy, level: str) -> list[Prediction]:
     """Run B0 (presence), B1 (presence+duration) or B2 (motion+duration)."""
+    return run_baseline_frames(_frames(spec), spec.zones, policy, level)
+
+
+def run_baseline_frames(
+    frames: Iterable[FrameObservations],
+    zones: Sequence[PolygonZone],
+    policy: IntelligencePolicy,
+    level: str,
+) -> list[Prediction]:
+    """Run the same baseline on an externally supplied observation stream."""
     if level not in {"B0", "B1", "B2"}:
         raise ValueError(f"unknown baseline '{level}'")
     predictions: dict[tuple[int, str], Prediction] = {}
@@ -41,8 +53,8 @@ def run_baseline(spec: ScenarioSpec, policy: IntelligencePolicy, level: str) -> 
     min_duration = policy.min_stationary_duration_s
     thresholds = policy.thresholds(False)
 
-    for frame in _frames(spec):
-        for zone in spec.zones:
+    for frame in frames:
+        for zone in zones:
             present: set[int] = set()
             for track in frame.tracks:
                 point = _ground(track)
@@ -69,22 +81,17 @@ def run_baseline(spec: ScenarioSpec, policy: IntelligencePolicy, level: str) -> 
                         info["stationary_since"] = None
                 info["last_point"] = point
                 info["last_timestamp"] = frame.timestamp_s
-                elapsed = (
-                    frame.timestamp_s - info["stationary_since"]
-                    if level == "B2" and info["stationary_since"] is not None
-                    else frame.timestamp_s - info["inside_since"]
-                )
+                origin = info["stationary_since"] if level == "B2" else info["inside_since"]
                 required = 0.0 if level == "B0" else min_duration
-                if elapsed >= required and key not in predictions:
-                    start = (
-                        info["stationary_since"]
-                        if level == "B2" and info["stationary_since"] is not None
-                        else info["inside_since"]
-                    )
+                if (
+                    origin is not None
+                    and frame.timestamp_s - origin >= required
+                    and key not in predictions
+                ):
                     predictions[key] = Prediction(
                         track_id=track.track_id,
                         zone_id=zone.zone_id,
-                        start_s=start,
+                        start_s=origin,
                         end_s=None,
                         method=level,
                     )

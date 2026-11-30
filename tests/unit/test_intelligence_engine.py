@@ -7,9 +7,11 @@ import pytest
 from qorgau.contracts import BoundingBox, FrameQuality, Track, TrackState
 from qorgau.intelligence.calibration import Calibration
 from qorgau.intelligence.engine import EngineError, FrameObservations, ViolationEngine
+from qorgau.intelligence.evaluation.baselines import run_baseline_frames
 from qorgau.intelligence.events import EventLifecycle, ReviewStatus
 from qorgau.intelligence.geometry import Point, PolygonZone, ZoneType
 from qorgau.intelligence.policies import DEMO_POLICY
+from qorgau.intelligence.queue import NeighborIndex, collect_neighbors
 from qorgau.intelligence.state import ALLOWED_TRANSITIONS, EpisodeState, can_transition
 
 W, H = 640, 480
@@ -194,6 +196,26 @@ class TestQueue:
         assert engine.events == {}
         assert EpisodeState.QUEUE_SUSPECTED in observed_states
 
+    def test_late_queue_retraction_is_emitted_to_event_consumers(self):
+        engine = ViolationEngine([ZONE], DEMO_POLICY)
+        for index in range(160):
+            t = index / 20
+            engine.observe(frame(index, t, [track(index, t, 380)]))
+        (initial,) = engine.events.values()
+        assert initial.review_status is ReviewStatus.PENDING_REVIEW
+        updates = []
+        for index in range(160, 240):
+            t = index / 20
+            tracks = [track(index, t, x, track_id=i) for i, x in enumerate((380, 330, 430), 1)]
+            updates.extend(engine.observe(frame(index, t, tracks)))
+        (withdrawn,) = [
+            update.event
+            for update in updates
+            if update.transition == "interrupted" and update.event.event_id == initial.event_id
+        ]
+        assert withdrawn.review_status is ReviewStatus.INCONCLUSIVE
+        assert withdrawn == engine.events[initial.event_id]
+
     def test_isolated_stop_reports_unknown_context(self):
         engine = ViolationEngine([ZONE], DEMO_POLICY)
         run_sequence(engine, stop_positions())
@@ -212,7 +234,11 @@ class TestSessionsAndTime:
             t = index / 20.0
             engine.observe(frame(index, t, [track(index, t, 380.0, session="s1")]))
         assert engine.events, "an event must be open before the session change"
-        for index in range(160, 200):
+        updates = engine.observe(frame(0, 0.0, [track(0, 0.0, 380.0, session="s2")], session="s2"))
+        (interruption,) = updates
+        assert interruption.transition == "interrupted"
+        assert interruption.event.end_s == pytest.approx(159 / 20.0)
+        for index in range(1, 40):
             t = index / 20.0
             engine.observe(frame(index, t, [track(index, t, 380.0, session="s2")], session="s2"))
         engine.finalize("end")
@@ -258,6 +284,48 @@ class TestSessionsAndTime:
         bad = FrameObservations("src", "s1", 0, 0.0, 1280, 720, ())
         with pytest.raises(EngineError, match="resolution"):
             engine.observe(bad)
+
+
+@pytest.mark.parametrize("calibrated", [False, True])
+def test_indexed_and_linear_context_emit_identical_event_traces(monkeypatch, calibrated):
+    calibration = {"src": CALIBRATION} if calibrated else None
+    frames = [
+        frame(
+            i,
+            i / 20,
+            [
+                track(i, i / 20, 380),
+                *[track(i, i / 20, 25 + j * 27, 250, track_id=j + 2) for j in range(18)],
+            ],
+        )
+        for i in range(150)
+    ]
+
+    def trace():
+        engine = ViolationEngine([ZONE], DEMO_POLICY, calibrations=calibration)
+        updates = [update for item in frames for update in engine.observe(item)]
+        updates.extend(engine.finalize())
+        return updates, engine.export_events()
+
+    indexed = trace()
+    assert indexed[0]
+    monkeypatch.setattr(
+        NeighborIndex,
+        "collect",
+        lambda self, subject, track_id, radius, direction: collect_neighbors(
+            subject,
+            [neighbor for neighbor in self.neighbors if neighbor.track_id != track_id],
+            radius,
+            direction,
+        ),
+    )
+    assert trace() == indexed
+
+
+def test_b2_never_uses_time_inside_when_motion_fails():
+    frames = [frame(i, i / 10, [track(i, i / 10, 250 if i % 2 == 0 else 370)]) for i in range(80)]
+    assert run_baseline_frames(frames, (ZONE,), DEMO_POLICY, "B1")
+    assert not run_baseline_frames(frames, (ZONE,), DEMO_POLICY, "B2")
 
 
 class TestCalibrationMode:

@@ -17,7 +17,9 @@ Rules encoded here:
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import cached_property
 
 from .geometry import Point
 
@@ -88,7 +90,7 @@ def _headway(
 
 def collect_neighbors(
     subject: Point,
-    neighbors: list[Neighbor],
+    neighbors: Iterable[Neighbor],
     radius: float,
     direction: tuple[float, float] | None = None,
 ) -> list[tuple[Neighbor, float, bool]]:
@@ -117,6 +119,48 @@ def collect_neighbors(
                 aligned = abs(cosine) >= 0.707  # within ~45 degrees of the flow axis
         gathered.append((neighbor, _headway(subject, neighbor.point, direction, aligned), aligned))
     return gathered
+
+
+class NeighborIndex:
+    """Frame-local radius grid in the same coordinates as the motion estimator."""
+
+    def __init__(self, neighbors: Iterable[Neighbor]) -> None:
+        self._observations = neighbors
+        self._grids: dict[float, dict[tuple[int, int], list[Neighbor]]] = {}
+
+    @cached_property
+    def neighbors(self) -> list[Neighbor]:
+        return list(self._observations)
+
+    def collect(
+        self, subject: Point, track_id: int, radius: float, direction: tuple[float, float] | None
+    ) -> list[tuple[Neighbor, float, bool]]:
+        nearby: Iterable[Neighbor] = self.neighbors
+        if len(self.neighbors) >= 16 and math.isfinite(radius) and radius > 0:
+            grid = self._grids.get(radius)
+            if grid is None:
+                grid = {}
+                for neighbor in self.neighbors:
+                    key = (
+                        math.floor(neighbor.point.x / radius),
+                        math.floor(neighbor.point.y / radius),
+                    )
+                    grid.setdefault(key, []).append(neighbor)
+                self._grids[radius] = grid
+            x_low, x_high = (math.floor((subject.x + d) / radius) for d in (-radius, radius))
+            y_low, y_high = (math.floor((subject.y + d) / radius) for d in (-radius, radius))
+            nearby = (
+                neighbor
+                for x in range(x_low, x_high + 1)
+                for y in range(y_low, y_high + 1)
+                for neighbor in grid.get((x, y), ())
+            )
+        return collect_neighbors(
+            subject,
+            (neighbor for neighbor in nearby if neighbor.track_id != track_id),
+            radius,
+            direction,
+        )
 
 
 def analyse_queue(
