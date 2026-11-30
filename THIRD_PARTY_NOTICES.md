@@ -1,0 +1,63 @@
+# Third-party notices
+
+QORGAU AI is built on the following open-source components and uses the following
+media/data artifacts. Licenses were verified on **2026-11-30** from the upstream
+repositories and installed package metadata. This file must be updated whenever a
+dependency, model or media asset is added.
+
+## Runtime dependencies
+
+| Component | Version | License | Source |
+| --- | --- | --- | --- |
+| Python | 3.11.9 | PSF-2.0 | https://www.python.org |
+| NumPy | 2.1.3 | BSD-3-Clause | https://github.com/numpy/numpy |
+| OpenCV (opencv-python-headless) | 4.10.0.84 | Apache-2.0 | https://github.com/opencv/opencv-python |
+| ONNX Runtime | 1.20.1 | MIT | https://github.com/microsoft/onnxruntime |
+| PyYAML | 6.0.2 | MIT | https://github.com/yaml/pyyaml |
+
+OpenCV wheels bundle an FFmpeg build; see the OpenCV wheel license files for the
+exact FFmpeg configuration. FFmpeg is **not** linked or invoked directly by this
+project; the standalone `ffmpeg` binary found on the development machine is used only
+for manual media inspection and is not a runtime dependency.
+
+## Development / test dependencies
+
+| Component | Version | License |
+| --- | --- | --- |
+| pytest | 8.3.3 | MIT |
+| ruff | 0.7.4 | MIT |
+
+## Models
+
+| Model | Version | License | Provenance |
+| --- | --- | --- | --- |
+| YOLOX-Nano (COCO-80, 416x416, ONNX) | weights tag `0.1.1rc0` | Apache-2.0 | Export of Megvii's YOLOX-Nano checkpoint; ONNX artifact re-hosted at https://huggingface.co/hr16/yolox-onnx. Copyright Megvii Inc. See https://github.com/Megvii-BaseDetection/YOLOX/blob/main/LICENSE |
+
+The model file is not distributed with this repository. `models/manifest.json`
+records the expected SHA-256 and the provenance caveat.
+
+## Algorithms (implemented, not vendored)
+
+| Algorithm | Reference | License | Notes |
+| --- | --- | --- | --- |
+| ByteTrack | Zhang et al., "ByteTrack: Multi-Object Tracking by Associating Every Detection Box", ECCV 2022, arXiv:2110.06864 | MIT (reference implementation) | Re-implemented from the paper/design in `src/qorgau/vision/tracker.py`; no upstream code copied |
+| Hungarian / shortest augmenting path assignment | Kuhn-Munkres / Jonker-Volgenant (classical) | Public domain algorithm | Implemented from the algorithm description in `src/qorgau/vision/assignment.py` |
+| YOLOX decode / letterbox conventions | Megvii YOLOX `demo/ONNXRuntime` | Apache-2.0 | Conventions re-implemented; no source copied |
+
+## Media and data
+
+| Asset | License | Redistributed? | Attribution |
+| --- | --- | --- | --- |
+| `tests/fixtures/street_traffic_cc0.jpg` | CC0 1.0 Universal | **Yes**, in this repository | Wikimedia user Eminence190 ("Own work"), credited in `tests/fixtures/README.md` |
+| Validation clip "Changing lanes in Gothenburg ubt.ogv" | CC BY 3.0 | **No** (downloaded locally, git-ignored) | © 2009 Wikimedia user Tsca, https://commons.wikimedia.org/wiki/File:Changing_lanes_in_Gothenburg_ubt.ogv |
+| COCO dataset (training data of the pretrained weights) | Annotations CC BY 4.0; images under their original Flickr licenses | No | https://cocodataset.org/#termsofuse |
+
+## Project license
+
+This repository currently has **no license file**. The upstream repository
+(`Smrbruh/qorgau-ai`) did not contain one at the start of this work, and adding a
+license is an owner decision, not an engineering one. Recommended: **Apache-2.0**,
+which is compatible with the model and all dependencies above.
+
+Until a license is chosen, the code is "all rights reserved" by its authors, while
+the third-party components above remain under their respective licenses.

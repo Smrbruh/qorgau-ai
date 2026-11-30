@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qorgau-ai"
+version = "0.1.0"
+description = "QORGAU AI - autonomous local spatio-temporal traffic analytics (P1 vision core)"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "QORGAU AI team" }]
+keywords = ["computer-vision", "traffic-analytics", "yolox", "bytetrack", "onnxruntime", "edge"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+# Project license is PENDING owner approval; see README.md and THIRD_PARTY_NOTICES.md.
+dependencies = [
+  "numpy>=2.0,<3",
+  "opencv-python-headless>=4.10,<5",
+  "onnxruntime>=1.20,<2",
+  "PyYAML>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<9", "ruff>=0.7,<0.9"]
+# Live preview needs a GUI build of OpenCV. Install with:
+#   pip install --force-reinstall opencv-python>=4.10,<5
+preview = ["opencv-python>=4.10,<5"]
+
+[project.scripts]
+qorgau = "qorgau.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "real_model: requires the real YOLOX-Nano ONNX weights (excluded from CI)",
+  "slow: longer-running integration test",
+]
+filterwarnings = ["error::DeprecationWarning:qorgau.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM"]
+ignore = ["E501", "B008", "SIM108"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
