@@ -342,3 +342,27 @@ Key properties:
 Interfaces: `FrameObservations`, `EventUpdate`, `ViolationEngine`, `PolygonZone`,
 `Calibration`, `IntelligencePolicy`, `PotentialViolationEvent` — all documented in
 `docs/ast-vde.md`, `docs/mathematical-model.md` and `docs/event-schema.md`.
+
+
+## 15. P3/P4 — local control center (implemented)
+
+```mermaid
+flowchart LR
+    UI["React SPA (static)"] -->|HTTP, cookie, CSRF| API["FastAPI routes"]
+    API --> DB[("SQLite WAL")]
+    API --> W["ProcessingManager (one job)"]
+    W -->|real| P["P1 detector + tracker"]
+    P --> E["P2 AST-VDE engine"]
+    W -->|synthetic| E
+    E -->|event_sink| DB
+    W -->|latest JPEG| API
+    API -->|MJPEG| UI
+```
+
+* Authentication: local PBKDF2 accounts, hashed session tokens, HttpOnly cookie,
+  CSRF header for mutations, per-route RBAC, audit log.
+* Worker: single daemon thread; `VisionPipeline` `frame_sink`/`event_sink`/
+  `request_stop`; synthetic mode is clearly labelled and never presented as footage.
+* Persistence: events deduplicated by `(event_id, revision)`; evidence metadata with
+  SHA-256; evidence downloads resolved against the artifacts root.
+* Frontend: Vite build served by FastAPI; no CDN, no telemetry, no cloud calls.

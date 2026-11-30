@@ -211,6 +211,9 @@ class VisionPipeline:
             degraded_contrast=config.quality.degraded_contrast,
         )
         self._closed = False
+        self.frame_sink = None
+        self.event_sink = None
+        self._stop_requested = False
         self._source_metadata: SourceMetadata | None = None
         self._last_quality: FrameQuality | None = None
         self._zone_config: ZoneConfig | None = None
@@ -278,6 +281,10 @@ class VisionPipeline:
             }
         return annotations
 
+    def request_stop(self) -> None:
+        """Ask the run loop to stop after the current frame (thread-safe flag)."""
+        self._stop_requested = True
+
     def _handle_event_update(
         self, update: EventUpdate, frame: FramePacket, tracks: list[Track]
     ) -> None:
@@ -311,6 +318,11 @@ class VisionPipeline:
             self.events_closed += 1
         if self._event_writer is not None:
             self._event_writer.write(update)
+        if self.event_sink is not None:
+            try:
+                self.event_sink(update, frame)
+            except Exception:  # pragma: no cover - sink failures must not kill the run
+                LOGGER.warning("event sink failed", exc_info=True)
 
     # -- construction -----------------------------------------------------
     @classmethod
@@ -471,6 +483,9 @@ class VisionPipeline:
                 self._tracker.reset()
 
             while not stop_reason:
+                if self._stop_requested:
+                    stop_reason.append("stopped")
+                    break
                 if max_frames is not None and processed >= max_frames:
                     stop_reason.append("max_frames")
                     break
@@ -552,7 +567,7 @@ class VisionPipeline:
                         timeline = JsonlTimelineWriter(timeline_path)
                         output_timeline = timeline.path
 
-                if writer is not None or pipeline_cfg.preview:
+                if writer is not None or pipeline_cfg.preview or self.frame_sink is not None:
                     elapsed = time.perf_counter() - collector_elapsed(collector)
                     fps_now = (processed + 1) / elapsed if elapsed > 0 else None
                     annotations = self._track_annotations(session_id)
@@ -586,6 +601,11 @@ class VisionPipeline:
                         collector.record(
                             "encode_ms", (time.perf_counter() - encode_started) * 1000.0
                         )
+                    if self.frame_sink is not None:
+                        try:
+                            self.frame_sink(annotated, frame, tracks)
+                        except Exception:  # pragma: no cover - sink failures are isolated
+                            LOGGER.warning("frame sink failed", exc_info=True)
                     if pipeline_cfg.preview:
                         self._show(annotated, stop_reason)
 

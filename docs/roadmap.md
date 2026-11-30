@@ -44,18 +44,25 @@ Exit criteria: a reproducible demo on authorized footage, event precision/recall
 measured against annotated ground truth, false-positive analysis, no automatic
 enforcement action.
 
-## P3 — Local storage, operator dashboard, deployment — NOT STARTED
+## P3 — Local storage, operator dashboard, deployment — COMPLETE
 
-* Local event store (SQLite or files), retention policy, evidence integrity.
-* Minimal operator UI (review queue, event detail, zone editor).
-* Packaging for the pilot box, service supervision, backup/restore.
-* Access control for the review UI.
+Delivered as the local control center: SQLite persistence, FastAPI backend, background
+worker, human review, RBAC/audit, evidence access, retention-ready schema.
 
-## P4 — Pilot hardening — NOT STARTED
+## P4 — Operator dashboard — COMPLETE
 
-* Multi-camera scalability, quantization/OpenVINO evaluation on pilot hardware.
+Delivered as the React/TypeScript control center: overview, live monitoring, sources,
+zone editor, events/review, analytics/health, KK/RU/EN. See
+`docs/control-center.md`.
+
+## P5 — Pilot hardening — NOT STARTED
+
+* Real-world evaluation on authorized footage; calibrated pilot.
+* Multi-camera scalability, quantization/OpenVINO on pilot hardware.
+* Retention jobs, TLS/reverse-proxy deployment, browser E2E tests.
 * Calibration drift monitoring, camera-tamper detection.
-* Operational runbooks, legal/privacy review with the customer.
+* Operational runbooks, legal/privacy review with the customer. See
+  `docs/p5-handoff.md`.
 
 ## Explicitly out of scope (all phases)
 

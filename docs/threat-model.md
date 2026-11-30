@@ -110,3 +110,20 @@ synthetic evaluation cannot substitute for annotated field data.
 - [x] Events are potential, review-gated, never legal findings.
 - [ ] Field-data retention policy (P3, D-07).
 - [ ] Review-role authentication (P3).
+
+
+## 9. P3/P4 control center additions
+
+| Threat | Mitigation | Residual |
+| --- | --- | --- |
+| Unauthenticated access to events/evidence | all data routes require a session; only `/health` is public | loopback-only by default |
+| Credential stuffing | PBKDF2, login rate limit (5 per 5 min per client) | no MFA |
+| CSRF against local API | SameSite=Strict cookie + `X-Qorgau-CSRF` on mutations | Bearer scripts exempt by design |
+| Privilege escalation | role checked per route; audit records actor | no per-object ACLs |
+| Path traversal in evidence | files must be recorded in DB and resolve under the artifacts root; extension allow-list | none known |
+| Stream URL abuse / network scanning | source paths must be local files; network URLs rejected | authorized RTSP deferred |
+| Fake or misleading demo data | synthetic mode labelled in API status and UI; no seeded events | operator must read labels |
+| Data retention / privacy | metadata-only evidence by default; no frames on disk | retention job not implemented (P5) |
+| Audit tampering | append-only convention | not signed/hash-chained yet |
+
+P3 adds no outbound network calls and no new model.
