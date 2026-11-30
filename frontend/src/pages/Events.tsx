@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
-import type { EventPayload, User } from "../types";
+import type { EventPayload, Review, User } from "../types";
 import {
   Badge,
   Card,
@@ -57,7 +57,7 @@ export function Events({ user }: { user: User }) {
     }
   }
 
-  async function decide(action: string) {
+  async function decide(action: Exclude<Review, "PENDING_REVIEW">) {
     if (!selected) return;
     try {
       await api.review(selected.event_id, action, reason);
@@ -119,7 +119,9 @@ export function Events({ user }: { user: User }) {
               <tbody>
                 {events.map((event) => (
                   <tr key={event.event_id} onClick={() => void open(event)}>
-                    <td>{event.zone_id}</td>
+                    <td>{event.zone_id}{(event.mode === "synthetic" || event.session_id.startsWith("scn-")) && (
+                      <div className="small">{t("live.mode.synthetic")}</div>
+                    )}</td>
                     <td>#{event.track_id}</td>
                     <td>{formatClock(event.start_s)}</td>
                     <td>{formatDuration(event.observed_stationary_duration_s)}</td>
@@ -152,6 +154,9 @@ export function Events({ user }: { user: User }) {
                   {selected.zone_id} · #{selected.track_id}
                 </h3>
                 <Badge tone={reviewTone(selected.review_status)}>{selected.review_status}</Badge>
+                {(selected.mode === "synthetic" || selected.session_id.startsWith("scn-")) && (
+                  <p className="warn-note">{t("live.mode.synthetic")}</p>
+                )}
               </div>
               <p className="explanation">{selected.explanation}</p>
               <dl className="kv">

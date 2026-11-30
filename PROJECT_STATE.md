@@ -14,18 +14,21 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   `feat/p1-hardening-p2-intelligence`)
 * **P3 backend: COMPLETE** — branch `feat/p3-p4-control-center`
 * **P4 frontend: COMPLETE** — same branch
-* **P5 field hardening: NOT STARTED** (`docs/p5-handoff.md`)
+* **P5 local validation complete on Windows / Intel N100.** Field accuracy,
+  calibration and pilot policy remain blocked. See [P5 report](reports/p5-report.md).
 
 ## Verified commands
 
 ```bash
 python -m qorgau serve --port 8080          # control center + API + UI
-python scripts/smoke_control_center.py      # in-process end-to-end flow
-python scripts/verify_live_http.py          # real HTTP server end-to-end
-python -m pytest -q                         # 250 passed, 0 failed, 0 skipped
+python scripts/validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/p5/demo
+python -m pytest -q                         # 252 passed, including real-model tests
 ruff check src tests scripts benchmarks     # clean
 cd frontend && npm run build                # TypeScript strict + Vite bundle
 ```
+
+The [control-center guide](docs/control-center.md) gives the versioned demo input,
+synthetic-only and real-only invocations, and both Windows startup paths.
 
 ## P3 — backend
 
@@ -55,7 +58,7 @@ accent, KK/RU/EN switch. Pages: Overview, Live monitoring (REAL/SYNTHETIC modes)
 Sources, interactive SVG zone editor, Events & human review, Analytics & health,
 Audit (admin), login.
 
-## Actual measured results
+## P3/P4 baseline measurements
 
 | Measurement | Result |
 | --- | --- |
@@ -66,23 +69,37 @@ Audit (admin), login.
 | Real pipeline via API | 12-frame run completed, MJPEG preview streamed |
 | P1/P2 benchmarks | unchanged from P1.1/P2 reports (no detector/tracker/engine change) |
 
+## P5 verification and measurements
+
+* Headless Edge exercised operator login, local video import, polygon editing, live
+  preview and human review. A separate server process reopened the same database,
+  preserving the session cookie, source, polygon, events, reviews and evidence hashes.
+* Real YOLOX-Nano CPU / ByteTrack / AST-VDE processed 240 frames at 1920×1080,
+  wrote 728 track observations, and produced one potential event in an illustrative
+  polygon. The 240-frame synthetic replay produced one explicitly labelled event.
+* On the Intel N100, the real-run application processed **11.33 FPS** over observed
+  frames 20–239 during live preview. The server's sampled working set was **88.2 MiB
+  idle and 189.4 MiB peak**. Loopback processing-status HTTP latency was **15.0 ms
+  p50 and 16.0 ms p95** over 113 samples.
+* Metadata evidence is bounded by 30 days, 64 MiB and 10,000 files. Retention runs
+  at startup, hourly, and when writes exceed quota. It audits evictions and keeps
+  source, review and run history available.
+
 ## Known limitations
 
-1. No browser automation available: UI verified via the built bundle + HTTP contract,
-   not a headless browser.
-2. No TLS / MFA; intended for loopback or a reverse proxy on a trusted LAN.
-3. One processing job at a time; 50+ simultaneous tracks still need a spatial index.
-4. Retention policy and scheduled deletion are not implemented (P5).
-5. Audit log is append-only by convention, not signed.
-6. Real-world event accuracy remains BLOCKED on authorized footage (D-02/D-03/D-06).
+1. Loopback is the verified deployment. TLS, MFA and signed audit logs are absent.
+2. One processing job at a time. Dense scenes and sustained pilot loads remain untested.
+3. The evidence quota covers metadata files served through the review API. Tracks,
+   timelines, metrics, original clips and backups require separate storage management.
+4. Real-world event accuracy remains **BLOCKED** without authorized annotated footage.
 
 ## Blockers
 
 | Blocker | Impact |
 | --- | --- |
-| No authorized footage / geometry / legal policy | real evaluation and calibrated pilot |
-| No pilot hardware | throughput validation |
-| No GitHub credentials in sandbox | branch not pushed; PR body in `reports/pr-p3-p4.md` |
+| No authorized annotated yellow-line footage or measured geometry | field evaluation and calibrated pilot |
+| No approved stop-duration, retention or access policy | pilot deployment |
+| No pilot camera workload or sustained thermal run | deployment throughput and thermal validation |
 
 ## Key paths
 
@@ -95,14 +112,11 @@ tests/integration/test_api.py
 
 ## Git
 
-* Branch: `feat/p3-p4-control-center` (from P2 HEAD `61e6707`)
-* Base: `main` (`0574415` for P0–P2 history)
-* Publication: **not pushed** — no GitHub credentials; PR body and commands in
-  `reports/pr-p3-p4.md`. Do not merge automatically.
+* P5 branch: `feat/p5-validation`
+* Verified base: `feat/p3-p4-control-center` at `8b8044e`
 
 ## Recommended next steps
 
-1. Push the branch, review and open the PR.
-2. Obtain authorized footage/geometry/legal policy and run the real-world protocol.
-3. Add retention jobs, TLS/reverse-proxy deployment guidance and browser E2E tests.
-4. Add a spatial index before multi-lane real-time claims.
+1. Review the P5 feature branch.
+2. Obtain authorized annotated footage, measured geometry and pilot policy.
+3. Run the documented field evaluation and sustained pilot-hardware tests.

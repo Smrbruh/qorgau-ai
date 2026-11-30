@@ -25,6 +25,7 @@ for manual media inspection and is not a runtime dependency.
 | Component | Version | License |
 | --- | --- | --- |
 | pytest | 8.3.3 | MIT |
+| Playwright (optional browser verification) | 1.65.2 | Apache-2.0 |
 | ruff | 0.7.4 | MIT |
 
 ## Models

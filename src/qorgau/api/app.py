@@ -7,16 +7,18 @@ built bundle exists it is served from ``/``; the API works without it.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
 import mimetypes
 import secrets
 import time
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import cv2
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -38,6 +40,7 @@ from .auth import (
     verify_password,
 )
 from .db import Database
+from .evidence import EvidenceStore
 from .schemas import LoginRequest, ReviewRequest, SourceCreate, StartRequest, ZoneUpsert
 from .worker import ProcessingManager
 
@@ -65,11 +68,32 @@ def create_app(
     database_path = Path(db_path or artifacts / "control_center.sqlite3")
     db = Database(database_path)
     generated_password = ensure_admin(db)
+    evidence = EvidenceStore(db, Path(runs_dir or artifacts / "runs"))
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        yield
-        application.state.manager.shutdown()
+        evidence.prune(startup=True)
+        db.execute(
+            "UPDATE processing_sessions SET state = 'failed', ended_at = ?, "
+            "error = 'server stopped before the session finished' WHERE state IN ('starting', 'running')",
+            (time.time(),),
+        )
+
+        async def maintain_evidence() -> None:
+            while True:
+                await asyncio.sleep(3600)
+                try:
+                    await asyncio.to_thread(evidence.prune)
+                except Exception:
+                    LOGGER.exception("scheduled evidence retention failed")
+
+        task = asyncio.create_task(maintain_evidence())
+        try:
+            yield
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            await asyncio.to_thread(application.state.manager.shutdown)
 
     app = FastAPI(
         title="QORGAU AI Control Center",
@@ -84,7 +108,7 @@ def create_app(
     app.state.generated_password = generated_password
     app.state.login_attempts: dict[str, list[float]] = {}
     app.state.manager = ProcessingManager(
-        db, runs_dir or artifacts / "runs", PROJECT_ROOT / "configs" / "demo_policy.yaml"
+        db, evidence.root, PROJECT_ROOT / "configs" / "demo_policy.yaml", evidence=evidence
     )
     app.state.started_at = time.time()
 
@@ -211,10 +235,16 @@ def create_app(
         if db.get_source(payload.id) is not None:
             raise HTTPException(status_code=409, detail="source id already exists")
         capture = cv2.VideoCapture(str(path))
-        width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)) or None
-        height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT)) or None
-        fps = float(capture.get(cv2.CAP_PROP_FPS)) or None
-        capture.release()
+        try:
+            decoded, image = capture.read()
+            if not decoded or image is None:
+                raise HTTPException(
+                    status_code=422, detail="source file has no decodable video frame"
+                )
+            height, width = image.shape[:2]
+            fps = float(capture.get(cv2.CAP_PROP_FPS)) or None
+        finally:
+            capture.release()
         db.execute(
             "INSERT INTO sources(id, name, path, kind, resolution_w, resolution_h, fps, "
             "enabled, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -404,10 +434,15 @@ def create_app(
     def preview(
         request: Request, user: dict[str, Any] = Depends(require_user)
     ) -> StreamingResponse:
-        def frames() -> Iterator[bytes]:
+        async def frames() -> AsyncIterator[bytes]:
+            manager = app.state.manager
+            session_id = manager.status["session_id"]
             last: bytes | None = None
             for _ in range(1800):
-                jpeg = app.state.manager.preview_jpeg()
+                status = manager.status
+                if status["session_id"] != session_id:
+                    return
+                jpeg = manager.preview_jpeg()
                 if jpeg is not None and jpeg is not last:
                     last = jpeg
                     yield (
@@ -417,7 +452,9 @@ def create_app(
                         + jpeg
                         + b"\r\n"
                     )
-                time.sleep(0.15)
+                if status["state"] not in ("running", "starting"):
+                    return
+                await asyncio.sleep(0.15)
 
         return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
 
@@ -479,19 +516,23 @@ def create_app(
     @app.get("/api/v1/evidence/{event_id}/{filename}")
     def evidence_file(
         event_id: str, filename: str, user: dict[str, Any] = Depends(require_user)
-    ) -> FileResponse:
+    ) -> Response:
         rows = db.evidence_for(event_id)
-        base = (app.state.artifacts / "runs").resolve()
         for row in rows:
-            candidate = Path(row["path"]).resolve()
-            if candidate.name != filename:
+            if Path(row["path"]).name != filename:
                 continue
-            if base not in candidate.parents or candidate.suffix not in (".json", ".jpg", ".png"):
-                raise HTTPException(status_code=403, detail="evidence path rejected")
-            if not candidate.is_file():
-                raise HTTPException(status_code=404, detail="evidence file missing")
-            media_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
-            return FileResponse(candidate, media_type=media_type, filename=candidate.name)
+            try:
+                content = evidence.read(row["path"])
+            except ValueError as exc:
+                raise HTTPException(status_code=403, detail="evidence path rejected") from exc
+            except FileNotFoundError as exc:
+                raise HTTPException(status_code=404, detail="evidence file missing") from exc
+            media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+            return Response(
+                content,
+                media_type=media_type,
+                headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+            )
         raise HTTPException(status_code=404, detail="evidence not found")
 
     # ---------------------------------------------------------------- metrics

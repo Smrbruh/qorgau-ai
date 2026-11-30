@@ -217,12 +217,22 @@ class Database:
     def upsert_event(self, payload: dict[str, Any]) -> bool:
         """Insert or update an event payload; returns True when a new row was created."""
         now = time.time()
-        existing = self.query_one(
-            "SELECT revision FROM events WHERE event_id = ?", (payload["event_id"],)
-        )
-        if existing is not None and int(payload["revision"]) < int(existing["revision"]):
-            return False
         with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            existing = conn.execute(
+                "SELECT revision, payload_json FROM events WHERE event_id = ?",
+                (payload["event_id"],),
+            ).fetchone()
+            if existing is not None:
+                if int(payload["revision"]) < int(existing["revision"]):
+                    return False
+                previous = json.loads(existing["payload_json"])
+                if "review" in previous:
+                    payload = {
+                        **payload,
+                        "review_status": previous["review_status"],
+                        "review": previous["review"],
+                    }
             conn.execute(
                 """INSERT INTO events(event_id, source_id, session_id, zone_id, zone_version,
                        track_id, vehicle_class, start_s, last_observed_s, end_s,
@@ -273,17 +283,20 @@ class Database:
     def update_review(
         self, event_id: str, review: str, reviewer: str, reason: str
     ) -> dict[str, Any] | None:
-        row = self.query_one("SELECT payload_json FROM events WHERE event_id = ?", (event_id,))
-        if row is None:
-            return None
-        payload = json.loads(row["payload_json"])
-        payload["review_status"] = review
-        payload["review"] = {
-            "reviewer": reviewer,
-            "reason": reason,
-            "at": time.time(),
-        }
         with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT payload_json FROM events WHERE event_id = ?", (event_id,)
+            ).fetchone()
+            if row is None:
+                return None
+            payload = json.loads(row["payload_json"])
+            payload["review_status"] = review
+            payload["review"] = {
+                "reviewer": reviewer,
+                "reason": reason,
+                "at": time.time(),
+            }
             conn.execute(
                 "UPDATE events SET review_status = ?, payload_json = ?, updated_at = ? "
                 "WHERE event_id = ?",
@@ -314,7 +327,7 @@ class Database:
         where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
         total_row = self.query_one(f"SELECT COUNT(*) AS n FROM events{where}", tuple(params))
         rows = self.query(
-            f"SELECT payload_json FROM events{where} ORDER BY start_s DESC LIMIT ? OFFSET ?",
+            f"SELECT payload_json FROM events{where} ORDER BY created_at DESC, event_id LIMIT ? OFFSET ?",
             tuple(params) + (limit, offset),
         )
         return [json.loads(row["payload_json"]) for row in rows], int(total_row["n"])

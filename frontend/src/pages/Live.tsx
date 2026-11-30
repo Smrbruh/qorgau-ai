@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { EventPayload, ProcessingStatus, Source } from "../types";
@@ -13,7 +13,6 @@ export function Live() {
   const [mode, setMode] = useState<"pipeline" | "synthetic">("synthetic");
   const [maxFrames, setMaxFrames] = useState("");
   const [error, setError] = useState("");
-  const streamKey = useRef(0);
 
   async function refresh() {
     try {
@@ -25,7 +24,11 @@ export function Live() {
       setSources(sourceList.sources);
       setStatus(snapshot);
       setEvents(feed.events);
-      if (!sourceId && sourceList.sources.length > 0) setSourceId(sourceList.sources[0].id);
+      setSourceId((current) =>
+        sourceList.sources.some((source) => source.id === current)
+          ? current
+          : sourceList.sources[0]?.id ?? "",
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("common.error"));
     }
@@ -42,7 +45,6 @@ export function Live() {
     setError("");
     try {
       await api.start(sourceId, mode, maxFrames ? Number(maxFrames) : null);
-      streamKey.current += 1;
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("common.error"));
@@ -59,7 +61,7 @@ export function Live() {
   }
 
   const running = status?.state === "running" || status?.state === "starting";
-  const previewSrc = `/api/v1/preview.mjpg?k=${streamKey.current}&state=${status?.frames ?? 0}`;
+  const previewSrc = `/api/v1/preview.mjpg?session=${encodeURIComponent(status?.session_id ?? "")}`;
 
   return (
     <div className="page">

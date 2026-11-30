@@ -48,6 +48,7 @@ data/*
 *.webm
 *.ogv
 *.ts
+!frontend/src/**/*.ts
 *.m4v
 
 # --- Generated artifacts ----------------------------------------------------
