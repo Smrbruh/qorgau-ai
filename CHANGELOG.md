@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Redesigned the repository overview and documentation index for technical
+  reviewers, operators and competition judges.
+- Added the six-view Edge gallery, workflow GIF, brand artwork, architecture
+  diagrams, evidence charts and citation metadata.
+- Prepared the release covers and owner checklist for repository presentation.
+
 ## 0.1.0 — Competition Edition
 
 Prepared 2026-12-01. Publication requires owner approval.

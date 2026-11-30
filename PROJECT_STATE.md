@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-01 (P6 Competition Edition release candidate)_
+_Last updated: 2026-12-01 (P7 repository showcase)_
 
 ## Objective
 
@@ -40,6 +40,11 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 * **P6 Competition Edition v0.1.0 candidate verified.** The release branch
   integrates P5.5 on main. See the [release notes](docs/releases/v0.1.0.md)
   and [review and publication checklist](docs/release-process.md).
+* **P7 repository showcase prepared.** Six 1440 × 900 Edge captures use the
+  hashed, authorized parking-lot demo. The repository includes original SVG
+  figures, publication artwork, citation metadata and an owner review checklist.
+  All 16 visual assets rendered in Edge and total 782,304 bytes.
+  [Gallery](docs/showcase.md) · [Documentation index](docs/README.md)
 
 ## Verified commands
 
@@ -248,6 +253,7 @@ tests/integration/test_api.py
 * P5.5 branch: `feat/p5-5-field-validation` from P5.4 at `9eed8c9`
 * P6 branch: `release/v0.1.0-competition` from main `0bcc292`, with
   P5.5 `3668576` cherry-picked as `01bba6f`
+* P7 branch: `feat/p7-repository-showcase` from main `5edc329`
 
 ## Recommended next steps
 
