@@ -100,7 +100,7 @@ not algorithm cost. The ≥10 FPS objective is still met even in the throttled s
 | --- | --- | --- |
 | Full suite | **234** | 234 passed, 0 failed, 0 skipped, 17.1 s |
 | New P2 unit/integration tests | 92 | included above |
-| Real-model tests | 8 | passed (weights present) |
+| Real-model tests | 5 | passed (weights present) |
 | Lint/format | — | `ruff check` / `ruff format --check` clean |
 
 Regression tests specifically cover F1 (low-score widening), F2 (time-aware expiry),

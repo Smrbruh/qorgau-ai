@@ -223,7 +223,7 @@ ruff check src tests scripts benchmarks && ruff format --check src tests scripts
 ```
 
 234 tests pass locally with weights present (17 s); CI runs the non-real-model
-selection without weights (226). A green CI
+selection without weights (229). A green CI
 run is **not** evidence of working inference — real-model tests are marked and
 deselected when weights are absent. No accuracy metric (Precision/Recall/MOTA/HOTA/
 IDF1) is reported because no ground-truth-annotated footage was available.

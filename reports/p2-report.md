@@ -82,7 +82,7 @@ expiry is never treated as proof of departure. Review status is human-only.
 | --- | --- | --- |
 | Full project suite | **234** | 234 passed, 0 failed, 0 skipped (17.1 s) |
 | P2-specific | 92 | geometry, calibration, motion, stationarity, engine, queue, sessions, zones, policies, serialization, replay, evaluation harness, integrated pipeline |
-| Real-model tests | 8 | pass with weights present |
+| Real-model tests | 5 | pass with weights present |
 
 Invariants covered by tests: no negative durations, no NaN/inf, no metric speed without
 calibration, one event per episode, no accepted/rejected by the engine, no state leak

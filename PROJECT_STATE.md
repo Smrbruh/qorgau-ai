@@ -73,7 +73,7 @@ python -m qorgau benchmark-intelligence --output artifacts/evaluation
 ## Test status
 
 **234 passed, 0 failed, 0 skipped** (17.1 s) with weights present. 92 tests are P2
-specific; 8 are real-model tests. CI selection (`-m "not real_model"`) skips real
+specific; 5 are real-model tests. CI selection (`-m "not real_model"`) skips real
 inference because weights are git-ignored — a green CI run does not prove inference.
 
 ## Actual measured results
