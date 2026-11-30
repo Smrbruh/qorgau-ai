@@ -1,5 +1,7 @@
 # Competition release checklist
 
+[Versioned release notes](releases/v0.1.0.md) · [Owner presentation checklist](repository-settings.md)
+
 ## Integration and PR
 
 `release/v0.1.0-competition` starts from `main` at `0bcc292`.
@@ -51,7 +53,8 @@ and bundled files before public release. Confirm that the reviewed source has
 landed in `main`. Confirm version `0.1.0` and that no `v0.1.0` tag already exists.
 Create an annotated tag on the approved commit. Draft a GitHub release using the
 versioned notes. Attach the verified source ZIP, checksum manifest and, if
-desired separately, the matching CycloneDX SBOM. Install and smoke-test the ZIP
+desired, the [release cover](assets/brand/release-cover.png) and matching
+CycloneDX SBOM. Install and smoke-test the ZIP
 as a release artifact before making the draft public.
 
 ```powershell

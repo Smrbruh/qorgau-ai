@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use QORGAU AI, please cite the software and the relevant evaluation report."
+title: "QORGAU AI: Competition Edition"
+type: software
+authors:
+  - name: "QORGAU AI team"
+version: "0.1.0"
+repository-code: "https://github.com/Smrbruh/qorgau-ai"
+abstract: "Local CPU traffic video analytics with configurable zones, evidence integrity and human review."
+keywords:
+  - traffic video analytics
+  - edge inference
+  - human review
+  - synthetic evaluation

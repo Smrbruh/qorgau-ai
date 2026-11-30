@@ -5,6 +5,10 @@ control center and security/recovery tooling. The local demonstration passed.
 Municipal accuracy and pilot deployment remain blocked. The earlier pipeline
 contract sections also apply to standalone CLI runs.
 
+[Documentation index](README.md) · [Application gallery](showcase.md)
+
+![Browser, FastAPI, local vision and SQLite architecture](assets/diagrams/architecture.svg)
+
 ## 1. Principles
 
 * **Modular monolith.** One installable Python package, one process, clear internal
@@ -275,6 +279,8 @@ successful one.
   new architecture.
 
 ## 11. Event and review flow
+
+![Six processing stages from local video through operator review](assets/diagrams/pipeline.svg)
 
 ```mermaid
 flowchart LR

@@ -1,110 +1,105 @@
-# QORGAU AI v0.1.0 Competition Edition
+![QORGAU AI Competition Edition, local traffic analytics and human review](docs/assets/brand/banner.svg)
 
-QORGAU AI runs vehicle detection and tracking on a local CPU, flags potential
-yellow-line stopping and parking events, and presents them in a browser for
-human review. The control center supports Kazakh, Russian and English.
-Inference, review data and evidence stay on the host.
+[![CI on main](https://github.com/Smrbruh/qorgau-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Smrbruh/qorgau-ai/actions/workflows/ci.yml)
+[![Latest commit on main](https://img.shields.io/github/last-commit/Smrbruh/qorgau-ai/main?label=main%20updated&color=40576a)](https://github.com/Smrbruh/qorgau-ai/commits/main/)
 
-Developed for the Ulytau AI Hackathon 2026 case organized by Ulytau Hub for the
-Department of Digital Technologies of Ulytau Region.
+[Product](#product) · [Quick start](#quick-start) · [Architecture](#architecture) · [Evidence and research](#evidence-and-research) · [Security](#security) · [Documentation](docs/README.md)
 
-**Local demonstration gate passed. Municipal accuracy and pilot deployment are
-blocked** pending authorized, independently annotated footage, measured zone
-geometry and an approved operational policy. The system issues no fines or
+# QORGAU AI
+
+A local traffic video workspace for reviewing potential yellow-line stopping
+and parking events. It combines CPU inference, configurable zones, a live
+preview and an evidence-linked review queue in Kazakh, Russian and English.
+Developed for the Ulytau AI Hackathon 2026 municipal case.
+
+**The local demonstration passed. Municipal accuracy and pilot deployment remain BLOCKED.**
+The application records potential events for human review. It issues no fines or
 legal findings.
 
-## Windows quick start
+[![Edge capture of Live Monitoring during the authorized parking-lot demo](docs/assets/showcase/live-monitoring.webp)](docs/showcase.md)
 
-Use a Windows x64 checkout or the unpacked source bundle with Python 3.11. The
-committed frontend build starts without Node.js. Provision dependencies and the
-model once while connected.
+[Explore all six application views](docs/showcase.md) · [Watch the 8-second workflow GIF](docs/assets/showcase/workflow.gif) · [Competition Edition v0.1.0](docs/releases/v0.1.0.md)
+
+## Product
+
+| Workflow | What the operator can inspect |
+| --- | --- |
+| Import and configure | Local video, editable polygon vertices and demonstration zones |
+| Monitor | Live processing preview, track overlays, session controls and potential events |
+| Review | Event timeline, decision factors, evidence revisions and human review history |
+| Operate locally | Session status, processing metrics and administrative integrity checks |
+
+Real recordings and synthetic replay have distinct labels. Original AST-VDE B4
+is the default. The experimental context engine is an opt-in for local pipeline
+experiments. [Engine configuration](reports/p5_2_1-context.md)
+
+## Quick start
+
+Use Windows x64 and Python 3.11. Provision the environment and pinned model once
+while connected. The committed frontend build starts without Node.js.
 
 ```powershell
 py -3.11 -m venv .venv
 $py = '.\.venv\Scripts\python.exe'
 & $py -m pip install -e '.[api,dev,browser]'
-& $py -m pip check
 & $py scripts/download_models.py --model yolox_nano
 & $py -m qorgau doctor
+& $py -m qorgau serve --host 127.0.0.1 --port 8080
 ```
 
-Start the provisioned app while online or offline.
+Open [the loopback control center](http://127.0.0.1:8080). On a fresh database,
+the default bootstrap prints a one-time password for `admin`. Keep it private
+and change it after signing in. For the unsigned PowerShell wrapper, the
+runbook documents a process-scoped workaround. [Windows startup and offline demo](docs/control-center.md)
+
+To reproduce the Edge workflows after provisioning, stage the
+[authorized fixture and verify its SHA-256](docs/control-center.md#reproduce-the-p5-demos-and-benchmark).
 
 ```powershell
-& .\.venv\Scripts\python.exe -m qorgau serve --host 127.0.0.1 --port 8080
-```
-
-Open [the local control center](http://127.0.0.1:8080). A fresh database prints
-a one-time password for `admin` unless an administrator password was supplied
-through the environment. Change the initial password and keep the terminal
-output private. For the unsigned startup wrapper, use a process-scoped setting.
-
-```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_control_center.ps1
-```
-
-The [Windows and offline demo guide](docs/control-center.md#1-start) covers
-startup, sample acquisition, evidence review and the two demo modes. To rebuild
-the frontend, use `npm ci` and `npm run build` from `frontend/` while provisioning.
-The validation environment is recorded in the [CycloneDX SBOM](reports/p5_4-sbom.cdx.json).
-
-## Offline demonstrations
-
-Stage the authorized parking recording using the
-[fixture URL and SHA-256 in the runbook](docs/control-center.md#reproduce-the-p5-demos-and-benchmark).
-Edge and the Python browser extra must already be installed.
-
-```powershell
-$py = '.\.venv\Scripts\python.exe'
 & $py scripts/validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/competition/demo --frames 240 --port 8074
 ```
 
-The demo runs real recording and labelled synthetic replay separately. It exercises
-source import, the polygon editor, live preview, the review queue, hashed evidence
-and restart. Re-run with a fresh output directory and optionally specify
-`--mode pipeline` or `--mode synthetic`. The demo polygon illustrates the workflow.
-Only ingest footage you are authorized to process.
+Use a fresh output directory. The validator runs separate real and synthetic
+workflows. Add `--mode pipeline` or `--mode synthetic` to select one.
 
-## Architecture and integrity
+## Architecture
 
-Local file → checksum-verified **YOLOX-Nano** on ONNX Runtime CPU → **ByteTrack** →
-**AST-VDE B4** → **SQLite** → **operator review**. Original B4 is the default.
-Experimental context intelligence is a local pipeline opt-in via
-`intelligence.enable_context_intelligence: true` in a configuration override.
-The control center keeps B4 enabled and distinguishes real input from synthetic
-replay. [Architecture](docs/architecture.md) · [Experimental configuration](reports/p5_2_1-context.md)
+![Loopback browser, FastAPI control center, CPU vision worker, SQLite and evidence storage](docs/assets/diagrams/architecture.svg)
 
-The API defaults to loopback and uses local authentication, role checks,
-same-origin and CSRF controls. Evidence downloads verify length and SHA-256.
-A transactional SHA-256 audit chain supports optional Ed25519 checkpoints
-under separate key custody. The admin Security Center reports the actual
-verification results. [Security commands and trust boundaries](SECURITY.md) · [Threat model](docs/threat-model.md)
+The worker decodes a local video, runs the pinned YOLOX-Nano ONNX model on the
+CPU, associates vehicles with ByteTrack and passes source-time observations to
+B4. AST-VDE evaluates the configured zones and presents a potential event when
+its gates are met. SQLite retains the event and its review state. The release
+provisions model weights separately. [Processing pipeline](docs/assets/diagrams/pipeline.svg) · [Architecture and data contracts](docs/architecture.md) · [Model provenance](models/README.md)
 
-The download script installs the pinned official Megvii `0.1.1rc0` ONNX asset
-only after its SHA-256 matches the manifest. Weights ship separately. The
-application provisions no runtime downloads. [Model provenance](models/README.md)
+## Evidence and research
 
-## Verified results
-
-| Scope | Result |
+| Validation scope | Documented result |
 | --- | --- |
-| P5.1 paired Windows/Intel N100 application measurement | Median throughput improved from 10.84 to 16.16 FPS. [Optimization report](reports/p5_1-optimization.md) |
-| P5.2 held-out synthetic stress scenarios | Original B4 F1 0.690 on that scenario set. [Scientific hardening](reports/p5_2-scientific-hardening.md) |
-| P5.2.1 fresh locked synthetic comparison | B4 F1 0.711 and experimental F1 0.854. Paired change +0.143 [0.109, 0.179]. [Context report](reports/p5_2_1-context.md) |
-| P5.5 bounded 1,500-frame real-video run | 17.32 FPS, 78.44% of four logical CPUs, 187.6 MiB sampled peak working set, 13.33 ms status API p95. [Validation report](reports/p5_5-validation.md) |
+| Paired P5.1 video workflow on Intel N100 | Median throughput improved from **10.84 to 16.16 FPS**. [Optimization report](reports/p5_1-optimization.md) |
+| P5.5 bounded 1,500-frame real-video run on Intel N100 | **17.32 FPS**, **78.44%** of four logical CPUs, **187.6 MiB** sampled peak working set, **13.33 ms** status API p95. [Validation report](reports/p5_5-validation.md) |
+| P5.2 held-out synthetic stress set | Original B4 F1 **0.690** on that set. [Scientific hardening](reports/p5_2-scientific-hardening.md) |
+| P5.2.1 fresh locked synthetic scenarios | B4 F1 **0.711**, experimental F1 **0.854**, paired gain **+0.143** with 95% CI **[0.109, 0.179]**. [Context study](reports/p5_2_1-context.md) |
 
-The clips model application behavior under specific local workloads. The
-synthetic scores apply to their generated scenarios. Pilot use still needs
-annotated evidence, field calibration, sustained-load testing and approved
-safeguards. The deployment uses one local processing job and a shared workspace.
-Remote TLS and native decoder isolation remain unverified. The Python advisory
-inventory includes remaining findings. [Dependency and security findings](reports/p5_4-findings.md)
+[![Locked synthetic context comparison with a zero-based F1 axis](docs/assets/diagrams/synthetic-context.svg)](reports/p5_2_1-context.md)
 
-## Release and project ownership
+The synthetic studies report behavior under generated conditions. The video
+runs measure workflow and host performance. Neither establishes municipal
+accuracy or pilot capacity. [Paired throughput chart](docs/assets/diagrams/throughput.svg) · [Citation metadata](CITATION.cff)
 
-- [Changelog](CHANGELOG.md), [competition release notes](docs/releases/v0.1.0.md)
-  and [release checklist](docs/release-process.md)
-- [Project state](PROJECT_STATE.md), [reports](reports/) and
-  [third-party notices](THIRD_PARTY_NOTICES.md)
-- QORGAU AI's project license remains pending owner approval. Third-party
-  packages, model weights and footage retain their own terms.
+## Security
+
+Loopback is the default. The control center uses local roles, session and
+origin controls, SHA-256 evidence verification, bounded retention and a
+transactional audit chain. Administrators can verify an independently held
+configuration baseline and optional Ed25519 checkpoints. The Security Center
+shows actual integrity results. [Security architecture](docs/assets/diagrams/security.svg) · [Security and recovery](SECURITY.md) · [CycloneDX SBOM](reports/p5_4-sbom.cdx.json)
+
+## Limitations and release
+
+Municipal validation needs authorized, independently annotated footage,
+measured geometry and an approved operational policy. The verified configuration
+uses one local processing session and a shared workspace. Remote TLS, native
+decoder isolation and sustained pilot workloads remain unverified. Python
+dependency findings remain documented. The project license is pending owner
+approval. [Known limitations](PROJECT_STATE.md#known-limitations) · [Dependency findings](reports/p5_4-findings.md) · [Release notes](docs/releases/v0.1.0.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

@@ -1,5 +1,9 @@
 # QORGAU security and recovery
 
+[Documentation index](docs/README.md) · [Administrative Security Center capture](docs/showcase.md#security-center)
+
+![Loopback access, local storage checks and independently held configuration and audit anchors](docs/assets/diagrams/security.svg)
+
 ## Report an issue
 
 Report sensitive findings privately through the repository owner's established
