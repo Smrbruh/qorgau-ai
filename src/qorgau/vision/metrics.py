@@ -20,6 +20,7 @@ import platform
 import statistics
 import sys
 import time
+from collections import deque
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -48,14 +49,32 @@ def percentile(values: np.ndarray, q: float) -> float:
 
 @dataclass
 class LatencyRecorder:
-    """Collects millisecond samples for one pipeline stage."""
+    """Collects millisecond samples for one pipeline stage.
+
+    ``max_samples`` bounds memory on multi-hour runs. Once the buffer is full the
+    oldest sample is discarded and ``dropped_samples`` is incremented, so a long
+    run reports a trailing window instead of growing without limit. ``0`` keeps
+    every sample (default for short runs and benchmarks).
+    """
 
     name: str
-    samples_ms: list[float] = field(default_factory=list)
+    max_samples: int = 0
+    samples_ms: deque[float] = field(default_factory=deque)
+    dropped_samples: int = 0
+
+    def __post_init__(self) -> None:
+        if self.max_samples < 0:
+            raise ValueError("max_samples must be >= 0")
+        if not isinstance(self.samples_ms, deque):
+            self.samples_ms = deque(self.samples_ms)
+        if self.max_samples > 0 and self.samples_ms.maxlen != self.max_samples:
+            self.samples_ms = deque(self.samples_ms, maxlen=self.max_samples)
 
     def add(self, value_ms: float) -> None:
         if value_ms < 0:
             raise ValueError(f"latency sample for '{self.name}' must be >= 0")
+        if self.max_samples > 0 and len(self.samples_ms) == self.max_samples:
+            self.dropped_samples += 1
         self.samples_ms.append(float(value_ms))
 
     def extend(self, values_ms: list[float]) -> None:
@@ -227,6 +246,7 @@ class MetricsCollector:
     active_tracks: int = 0
     input_fps: float | None = None
     measured_seconds: float = 0.0
+    max_latency_samples: int = 0
     _cpu: _CpuSampler = field(default_factory=_CpuSampler)
     _started_at: float | None = None
 
@@ -242,11 +262,13 @@ class MetricsCollector:
 
     def __post_init__(self) -> None:
         for stage in self.STAGES:
-            self.latencies.setdefault(stage, LatencyRecorder(stage))
+            self.latencies.setdefault(
+                stage, LatencyRecorder(stage, max_samples=self.max_latency_samples)
+            )
 
     def record(self, stage: str, value_ms: float) -> None:
         if stage not in self.latencies:
-            self.latencies[stage] = LatencyRecorder(stage)
+            self.latencies[stage] = LatencyRecorder(stage, max_samples=self.max_latency_samples)
         self.latencies[stage].add(value_ms)
 
     def start(self) -> None:

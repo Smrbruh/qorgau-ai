@@ -23,6 +23,17 @@ from typing import Any
 from . import __version__
 from .benchmark import run_benchmark, write_benchmark
 from .config import DEFAULT_CONFIG_PATH, AppConfig, ConfigError, load_config
+from .intelligence.engine import ViolationEngine
+from .intelligence.evaluation import (
+    HELDOUT_SEED_BASE,
+    ablation_suite,
+    build_suite,
+    run_suite,
+    stress_test,
+)
+from .intelligence.policies import DEMO_POLICY, PolicyError, load_policy
+from .intelligence.serialization import EventJsonlWriter, replay
+from .intelligence.zones import ZoneConfigError, load_zones
 from .models import (
     ModelError,
     ModelIntegrityError,
@@ -97,7 +108,29 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--source", required=True, help="video file path, camera index or stream URL")
     run.add_argument("--device", choices=("cpu", "auto"), default=None, help="inference device")
     run.add_argument("--confidence", type=float, default=None, help="detection threshold (0-1]")
+    run.add_argument(
+        "--low-confidence",
+        type=float,
+        default=None,
+        help="lower bound for detections kept for tracker association (default 0.1)",
+    )
     run.add_argument("--nms", type=float, default=None, help="NMS IoU threshold (0-1]")
+    run.add_argument(
+        "--roi",
+        default=None,
+        metavar="x,y,w,h",
+        help="normalised inference ROI in [0,1] (crop inference); default: full frame",
+    )
+    run.add_argument(
+        "--enhance-low-light",
+        action="store_true",
+        help="experimental: apply bounded CLAHE/gamma before detection on low-light frames",
+    )
+    run.add_argument(
+        "--no-quality",
+        action="store_true",
+        help="disable frame-quality assessment (slightly faster, no quality flags)",
+    )
     run.add_argument(
         "--input-size", default=None, metavar="WxH", help="detector input size, e.g. 416x416"
     )
@@ -107,6 +140,14 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--output", default=None, help="annotated MP4 output path")
     run.add_argument("--tracks-output", default=None, help="JSONL track observation output path")
     run.add_argument("--metrics-output", default=None, help="metrics JSON output path")
+    run.add_argument(
+        "--zones",
+        default=None,
+        help="zone configuration YAML; enables P2 potential-event generation",
+    )
+    run.add_argument("--policy", default=None, help="intelligence policy YAML override")
+    run.add_argument("--events-output", default=None, help="potential event JSONL output path")
+    run.add_argument("--evidence-dir", default=None, help="evidence reference directory")
     run.add_argument(
         "--headless",
         action="store_true",
@@ -138,10 +179,47 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--sample-interval", type=int, default=None, help="process every N-th frame")
     bench.add_argument("--num-threads", type=int, default=None, help="ORT intra-op threads")
     bench.add_argument(
+        "--zones",
+        default=None,
+        help="zone configuration YAML to include AST-VDE in the benchmark",
+    )
+    bench.add_argument("--policy", default=None, help="intelligence policy YAML override")
+    bench.add_argument(
         "--allow-network-stream",
         action="store_true",
         help="explicitly authorize a network stream for benchmarking",
     )
+    zones_parser = sub.add_parser("validate-zones", help="validate a zone/calibration file")
+    _add_common(zones_parser)
+    zones_parser.add_argument("--zones", required=True, help="zone configuration YAML")
+    zones_parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+
+    analyze = sub.add_parser("analyze-tracks", help="replay a P1 track JSONL through AST-VDE")
+    _add_common(analyze)
+    analyze.add_argument("--input", required=True, help="P1 tracks JSONL")
+    analyze.add_argument(
+        "--timeline",
+        default=None,
+        help="frame timeline sidecar (default: <input stem>.timeline.jsonl when present)",
+    )
+    analyze.add_argument("--zones", required=True, help="zone configuration YAML")
+    analyze.add_argument("--output", required=True, help="potential events JSONL")
+    analyze.add_argument("--policy", default=None, help="policy YAML override")
+    analyze.add_argument("--source-id", default=None, help="source id when the file has several")
+    analyze.add_argument("--session-id", default=None, help="session id override for old JSONL")
+    analyze.add_argument("--summary", default=None, help="optional summary JSON path")
+
+    intel = sub.add_parser(
+        "benchmark-intelligence", help="synthetic evaluation, baselines, ablation and stress test"
+    )
+    _add_common(intel)
+    intel.add_argument("--policy", default=None, help="policy YAML (default: demo policy)")
+    intel.add_argument("--scenarios", type=int, default=0, help="limit scenario kinds (0 = all)")
+    intel.add_argument(
+        "--output", default="artifacts/evaluation", help="output directory for JSON reports"
+    )
+    intel.add_argument("--skip-ablation", action="store_true")
+    intel.add_argument("--skip-stress", action="store_true")
     return parser
 
 
@@ -156,6 +234,19 @@ def _parse_input_size(value: str) -> list[int]:
         raise ValueError(f"expected integer dimensions, got {value!r}") from exc
 
 
+def _parse_roi(value: str) -> list[float]:
+    parts = [chunk.strip() for chunk in value.replace(";", ",").split(",")]
+    if len(parts) != 4:
+        raise ValueError(f"expected x,y,w,h, got {value!r}")
+    try:
+        numbers = [float(part) for part in parts]
+    except ValueError as exc:
+        raise ValueError(f"expected numeric ROI values, got {value!r}") from exc
+    if any(not 0.0 <= number <= 1.0 for number in numbers):
+        raise ValueError(f"ROI values must be normalised to [0, 1], got {value!r}")
+    return numbers
+
+
 def _resolve_cli_path(value: str | None) -> str | None:
     if value is None:
         return None
@@ -166,16 +257,22 @@ def _load_config(args: argparse.Namespace) -> AppConfig:
     overrides: dict[str, Any] = {}
     model: dict[str, Any] = {}
     pipeline: dict[str, Any] = {}
+    quality: dict[str, Any] = {}
+    intelligence: dict[str, Any] = {}
     logging_override: dict[str, Any] = {}
 
     if getattr(args, "device", None):
         model["device"] = args.device
     if getattr(args, "confidence", None) is not None:
         model["confidence_threshold"] = args.confidence
+    if getattr(args, "low_confidence", None) is not None:
+        model["low_confidence_threshold"] = args.low_confidence
     if getattr(args, "nms", None) is not None:
         model["nms_threshold"] = args.nms
     if getattr(args, "input_size", None):
         model["input_size"] = _parse_input_size(args.input_size)
+    if getattr(args, "roi", None):
+        model["inference_roi"] = _parse_roi(args.roi)
     if getattr(args, "sample_interval", None) is not None:
         pipeline["sample_interval"] = args.sample_interval
     if getattr(args, "num_threads", None) is not None:
@@ -186,6 +283,21 @@ def _load_config(args: argparse.Namespace) -> AppConfig:
         pipeline["tracks_output"] = _resolve_cli_path(args.tracks_output)
     if getattr(args, "metrics_output", None):
         pipeline["metrics_output"] = _resolve_cli_path(args.metrics_output)
+    if getattr(args, "zones", None):
+        pipeline["zones_path"] = _resolve_cli_path(args.zones)
+        intelligence["zones_path"] = _resolve_cli_path(args.zones)
+    if getattr(args, "events_output", None):
+        pipeline["events_output"] = _resolve_cli_path(args.events_output)
+        intelligence["events_output"] = _resolve_cli_path(args.events_output)
+    if getattr(args, "evidence_dir", None):
+        pipeline["evidence_dir"] = _resolve_cli_path(args.evidence_dir)
+        intelligence["evidence_dir"] = _resolve_cli_path(args.evidence_dir)
+    if getattr(args, "policy", None):
+        intelligence["policy_path"] = _resolve_cli_path(args.policy)
+    if getattr(args, "enhance_low_light", False):
+        quality["enhance_low_light"] = True
+    if getattr(args, "no_quality", False):
+        quality["assess"] = False
     if getattr(args, "headless", False):
         pipeline["preview"] = False
     if getattr(args, "preview", False):
@@ -197,6 +309,10 @@ def _load_config(args: argparse.Namespace) -> AppConfig:
         overrides["model"] = model
     if pipeline:
         overrides["pipeline"] = pipeline
+    if quality:
+        overrides["quality"] = quality
+    if intelligence:
+        overrides["intelligence"] = intelligence
     if logging_override:
         overrides["logging"] = logging_override
 
@@ -430,6 +546,19 @@ def _format_summary(result) -> str:
         lines.append(f"annotated video  : {result.output_video}")
     if result.tracks_output:
         lines.append(f"tracks JSONL     : {result.tracks_output}")
+    if result.timeline_output:
+        lines.append(f"frame timeline   : {result.timeline_output}")
+    if result.zone_count:
+        lines.append(
+            f"intelligence     : {result.zone_count} zone(s), "
+            f"{result.events_emitted} potential event(s) opened, "
+            f"{result.events_closed} closed/interrupted (human review required)"
+        )
+    measured_quality = {flag: count for flag, count in result.quality_counts.items() if count}
+    if measured_quality:
+        lines.append(f"frame quality    : {measured_quality}")
+    if result.timestamp_regressions:
+        lines.append(f"timestamp fixes  : {result.timestamp_regressions} non-monotonic frame(s)")
     return "\n".join(lines)
 
 
@@ -492,6 +621,231 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
+# P2 commands
+# ---------------------------------------------------------------------------
+def _cmd_validate_zones(args: argparse.Namespace) -> int:
+    try:
+        config = load_zones(args.zones)
+    except (ZoneConfigError, PolicyError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    payload = {
+        "zones_file": str(config.path),
+        "schema_version": config.schema_version,
+        "sources": {
+            source_id: {
+                "resolution": list(entry.resolution),
+                "zones": [
+                    {
+                        "id": zone.zone_id,
+                        "name": zone.name,
+                        "type": zone.zone_type.value,
+                        "version": zone.version,
+                        "points": [list(point.as_tuple()) for point in zone.points],
+                        "area_px": round(zone.area, 2),
+                    }
+                    for zone in entry.zones
+                ],
+                "calibration": None if entry.calibration is None else entry.calibration.to_dict(),
+            }
+            for source_id, entry in config.sources.items()
+        },
+        "valid": True,
+        "note": (
+            "Zones are operator-configured policy areas, not verified road-marking "
+            "restrictions. Calibration residuals are fitting residuals, not proof of "
+            "real-world calibration accuracy."
+        ),
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        print(f"zone configuration OK: {config.path}")
+        for source_id, entry in config.sources.items():
+            print(f"  source {source_id} ({entry.resolution[0]}x{entry.resolution[1]})")
+            for zone in entry.zones:
+                print(
+                    f"    zone {zone.zone_id} [{zone.zone_type.value}] "
+                    f"v{zone.version} area={zone.area:.0f}px"
+                )
+            if entry.calibration is None:
+                print("    calibration: none (UNCALIBRATED: pixel proxies only)")
+            else:
+                calibration = entry.calibration
+                print(
+                    f"    calibration {calibration.calibration_id}: "
+                    f"rmse={calibration.reprojection_rmse_m:.3f}m "
+                    f"held_out={calibration.held_out_rmse_m} "
+                    f"reliability={calibration.reliability:.2f}"
+                )
+    return EXIT_OK
+
+
+def _cmd_analyze_tracks(args: argparse.Namespace) -> int:
+    config = _load_config(args)
+    _configure_logging(config)
+    try:
+        zone_config = load_zones(args.zones)
+    except ZoneConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    if args.source_id:
+        entry = zone_config.for_source(args.source_id)
+        if entry is None:
+            print(f"error: source '{args.source_id}' is not in {args.zones}", file=sys.stderr)
+            return EXIT_ERROR
+    elif len(zone_config.sources) == 1:
+        entry = next(iter(zone_config.sources.values()))
+    else:
+        print(
+            "error: the zone file has several sources; pass --source-id "
+            f"({', '.join(sorted(zone_config.sources))})",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
+
+    policy_path = args.policy or config.intelligence.policy_path
+    try:
+        policy = load_policy(policy_path) if policy_path else DEMO_POLICY
+    except PolicyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+    timeline = args.timeline
+    if timeline is None:
+        candidate = Path(args.input).with_suffix(".timeline.jsonl")
+        timeline = str(candidate) if candidate.is_file() else None
+    calibrations = {entry.source_id: entry.calibration} if entry.calibration else {}
+    engine = ViolationEngine(
+        list(entry.zones),
+        policy,
+        calibrations=calibrations,
+        enable_context=config.intelligence.enable_context,
+        enable_quality_gates=config.intelligence.enable_quality_gates,
+        enable_occlusion_handling=config.intelligence.enable_occlusion_handling,
+        enable_spatial_hysteresis=config.intelligence.enable_spatial_hysteresis,
+        enable_robust_motion=config.intelligence.enable_robust_motion,
+    )
+    events = replay(
+        engine,
+        args.input,
+        timeline_path=timeline,
+        session_id=args.session_id,
+        source_id=entry.source_id,
+        resolution=entry.resolution,
+    )
+    target = Path(args.output)
+    with EventJsonlWriter(target) as writer:
+        for event in events:
+            writer.write_event(event, "replay_final")
+    summary = {
+        "input": str(args.input),
+        "timeline": None if timeline is None else str(timeline),
+        "zones": str(args.zones),
+        "policy_id": policy.policy_id,
+        "events": len(events),
+        "by_lifecycle": _count(events, "lifecycle_status"),
+        "by_review": _count(events, "review_status"),
+        "by_context": _count(events, "contextual_state"),
+        "calibration_mode": events[0].calibration_mode if events else None,
+        "engine_stats": engine.stats,
+        "timeline_used": timeline is not None,
+        "note": (
+            "Potential events for human review only. Without a timeline sidecar, missing "
+            "frames are treated as unprocessed, never as observed-empty."
+        ),
+    }
+    if args.summary:
+        Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.summary).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"replayed {args.input}: {summary['events']} potential event(s) -> {target} "
+        f"(policy {policy.policy_id}, timeline {'yes' if timeline else 'no'})"
+    )
+    return EXIT_OK
+
+
+def _count(events, attribute: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for event in events:
+        value = getattr(event, attribute)
+        key = value.value if hasattr(value, "value") else str(value)
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _cmd_benchmark_intelligence(args: argparse.Namespace) -> int:
+    config = _load_config(args)
+    _configure_logging(config)
+    policy_path = args.policy or config.intelligence.policy_path
+    try:
+        policy = load_policy(policy_path) if policy_path else DEMO_POLICY
+    except PolicyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+    output_dir = Path(args.output)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    count = args.scenarios if args.scenarios > 0 else None
+    dev_suite = build_suite(seed_base=0, count=count)
+    held_suite = build_suite(seed_base=HELDOUT_SEED_BASE, count=count)
+
+    baselines: dict[str, object] = {
+        "label": "SYNTHETIC",
+        "policy_id": policy.policy_id,
+        "development_scenarios": len(dev_suite),
+        "held_out_scenarios": len(held_suite),
+        "held_out_seed_base": HELDOUT_SEED_BASE,
+        "methods": {},
+    }
+    for method in ("B0", "B1", "B2", "B3", "B4"):
+        report, _predictions, timings = run_suite(held_suite, policy, method=method)
+        frames = sum(len(f) for scenario in held_suite for f in [list(_frames_for(scenario))])
+        total_seconds = sum(timings.values())
+        baselines["methods"][method] = {
+            "aggregate": report["aggregate"],
+            "engine_seconds": round(total_seconds, 4),
+            "engine_ms_per_frame": round(1000.0 * total_seconds / frames, 3) if frames else None,
+        }
+    (output_dir / "baselines.json").write_text(
+        json.dumps(baselines, indent=2) + "\n", encoding="utf-8"
+    )
+
+    if not args.skip_ablation:
+        ablation = ablation_suite(held_suite, policy)
+        (output_dir / "ablation.json").write_text(
+            json.dumps(ablation, indent=2) + "\n", encoding="utf-8"
+        )
+    if not args.skip_stress:
+        performance = {
+            "label": "SYNTHETIC",
+            "engine_only": stress_test([10, 50, 100], frames=300),
+            "note": "Engine-only load test; detector throughput is measured separately.",
+        }
+        (output_dir / "performance.json").write_text(
+            json.dumps(performance, indent=2) + "\n", encoding="utf-8"
+        )
+
+    print(f"synthetic evaluation written to {output_dir}")
+    for method, payload in baselines["methods"].items():
+        aggregate = payload["aggregate"]
+        print(
+            f"  {method}: P={aggregate['precision']:.3f} R={aggregate['recall']:.3f} "
+            f"F1={aggregate['f1']:.3f} FP={aggregate['fp']} FN={aggregate['fn']} "
+            f"onset={aggregate['mean_onset_error_s']}s "
+            f"engine={payload['engine_ms_per_frame']}ms/frame"
+        )
+    print("  NOTE: synthetic scenario results, not real-world accuracy.")
+    return EXIT_OK
+
+
+def _frames_for(scenario):
+    from .intelligence.evaluation.harness import scenario_frames
+
+    return scenario_frames(scenario)
+
+
+# ---------------------------------------------------------------------------
 # entry point
 # ---------------------------------------------------------------------------
 def main(argv: Sequence[str] | None = None) -> int:
@@ -506,12 +860,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_run(args)
         if args.command == "benchmark":
             return _cmd_benchmark(args)
+        if args.command == "validate-zones":
+            return _cmd_validate_zones(args)
+        if args.command == "analyze-tracks":
+            return _cmd_analyze_tracks(args)
+        if args.command == "benchmark-intelligence":
+            return _cmd_benchmark_intelligence(args)
         parser.error(f"unknown command {args.command}")
         return EXIT_ERROR
     except ConfigError as exc:
         print(f"configuration error: {exc}", file=sys.stderr)
         return EXIT_ERROR
-    except (ModelError, DetectorError, VideoSourceError, PipelineError) as exc:
+    except (
+        ModelError,
+        DetectorError,
+        VideoSourceError,
+        PipelineError,
+        ZoneConfigError,
+        PolicyError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_ERROR
     except KeyboardInterrupt:
