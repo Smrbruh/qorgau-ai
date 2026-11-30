@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { AuditEntry, ProcessingSession, Stats, SystemInfo, User } from "../types";
-import { Badge, Card, Empty, ErrorBox, Loading, formatClock } from "../ui";
+import { Badge, Card, Empty, ErrorBox, Loading, contextKey, formatClock, modeKey, reviewKey, stateKey } from "../ui";
 
 function Bars({ data, label }: { data: Record<string, number>; label: string }) {
   const entries = Object.entries(data);
@@ -29,7 +29,7 @@ function Bars({ data, label }: { data: Record<string, number>; label: string }) 
 }
 
 export function Analytics({ user }: { user: User }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [stats, setStats] = useState<Stats | null>(null);
   const [system, setSystem] = useState<SystemInfo | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
@@ -71,7 +71,6 @@ export function Analytics({ user }: { user: User }) {
       <header className="page-head">
         <div>
           <h1>{t("analytics.title")}</h1>
-          <p className="muted">{t("analytics.subtitle")}</p>
         </div>
         <button className="btn btn-ghost" onClick={() => void load()}>
           {t("common.refresh")}
@@ -80,15 +79,15 @@ export function Analytics({ user }: { user: User }) {
 
       <div className="grid-2">
         <Bars data={stats.events_by_zone} label={t("analytics.byZone")} />
-        <Bars data={stats.events_by_context} label={t("analytics.byContext")} />
-        <Bars data={stats.events_by_review} label={t("analytics.byReview")} />
+        <Bars data={Object.fromEntries(Object.entries(stats.events_by_context).map(([key, value]) => [t(contextKey(key)), value]))} label={t("analytics.byContext")} />
+        <Bars data={Object.fromEntries(Object.entries(stats.events_by_review).map(([key, value]) => [t(reviewKey(key)), value]))} label={t("analytics.byReview")} />
         <Card title={t("analytics.system")}>
           <dl className="kv">
             <dt>{t("live.state")}</dt>
-            <dd>{system.processing.state}</dd>
+            <dd>{t(stateKey(system.processing.state))}</dd>
             <dt>{t("analytics.processing")}</dt>
             <dd>
-              {system.processing.frames} frames · {(system.processing.fps ?? 0).toFixed(1)} fps
+              {system.processing.frames} {t("live.frames").toLowerCase()} · {system.processing.fps.toFixed(1)} {t("live.fps")}
             </dd>
             <dt>{t("analytics.ram")}</dt>
             <dd>{system.process_ram_mb.toFixed(1)} MiB</dd>
@@ -98,11 +97,10 @@ export function Analytics({ user }: { user: User }) {
             <dd>{Math.round(system.uptime_s)} s</dd>
             <dt>{t("analytics.hardware")}</dt>
             <dd className="mono small">
-              {String(system.hardware.cpu_model ?? "unknown")} ·{" "}
-              {String(system.hardware.logical_cores ?? "?")} cores
+              {String(system.hardware.cpu_model ?? t("common.unknown"))} ·{" "}
+              {String(system.hardware.logical_cores ?? "—")} {t("analytics.cores")}
             </dd>
           </dl>
-          <p className="hint">{system.modes.synthetic}</p>
         </Card>
       </div>
 
@@ -110,16 +108,11 @@ export function Analytics({ user }: { user: User }) {
         {sessions.length === 0 ? (
           <Empty>{t("common.empty")}</Empty>
         ) : (
-          <table className="table">
+          <div className="table-wrap"><table className="table">
             <thead>
               <tr>
-                <th>session</th>
-                <th>source</th>
-                <th>mode</th>
-                <th>state</th>
-                <th>frames</th>
-                <th>events</th>
-                <th>started</th>
+                <th>{t("live.session")}</th><th>{t("live.source")}</th><th>{t("live.mode")}</th>
+                <th>{t("live.state")}</th><th>{t("live.frames")}</th><th>{t("events.count")}</th><th>{t("events.started")}</th>
               </tr>
             </thead>
             <tbody>
@@ -127,19 +120,19 @@ export function Analytics({ user }: { user: User }) {
                 <tr key={String(session.id)}>
                   <td className="mono small">{String(session.id).slice(0, 28)}</td>
                   <td>{String(session.source_id)}</td>
-                  <td>{String(session.mode)}</td>
+                  <td>{t(modeKey(session.mode))}</td>
                   <td>
                     <Badge tone={session.state === "completed" ? "good" : "warn"}>
-                      {String(session.state)}
+                      {t(stateKey(session.state))}
                     </Badge>
                   </td>
                   <td>{String(session.frames_processed)}</td>
                   <td>{String(session.events_created)}</td>
-                  <td>{formatClock(Number(session.started_at))}</td>
+                  <td>{formatClock(session.started_at, locale)}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Card>
 
@@ -148,19 +141,17 @@ export function Analytics({ user }: { user: User }) {
           {audit.length === 0 ? (
             <Empty>{t("common.empty")}</Empty>
           ) : (
-            <table className="table">
+            <div className="table-wrap"><table className="table">
               <thead>
                 <tr>
-                  <th>time</th>
-                  <th>actor</th>
-                  <th>action</th>
-                  <th>object</th>
+                  <th>{t("audit.time")}</th><th>{t("audit.actor")}</th>
+                  <th>{t("audit.action")}</th><th>{t("audit.object")}</th>
                 </tr>
               </thead>
               <tbody>
                 {audit.slice(0, 12).map((entry) => (
                   <tr key={entry.id}>
-                    <td>{formatClock(entry.at)}</td>
+                    <td>{formatClock(entry.at, locale)}</td>
                     <td>{entry.actor}</td>
                     <td className="mono small">{entry.action}</td>
                     <td>
@@ -169,7 +160,7 @@ export function Analytics({ user }: { user: User }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </Card>
       )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { EventPayload, Stats, SystemInfo } from "../types";
-import { Badge, Card, Empty, ErrorBox, Loading, Stat, formatClock, reviewTone } from "../ui";
+import { Badge, Card, Empty, ErrorBox, Loading, ReviewBadge, Stat, eventMode, formatVideoTime, modeKey, stateKey } from "../ui";
 
 export function Overview() {
   const { t } = useI18n();
@@ -50,7 +50,6 @@ export function Overview() {
       <header className="page-head">
         <div>
           <h1>{t("overview.title")}</h1>
-          <p className="muted">{t("overview.subtitle")}</p>
         </div>
         <button className="btn btn-ghost" onClick={() => void load()}>
           {t("common.refresh")}
@@ -65,16 +64,17 @@ export function Overview() {
       </div>
 
       <div className="grid-2">
-        <Card title={t("overview.recent")}>
+        <Card title={t("overview.recent")} className="table-panel">
           {events.length === 0 ? (
             <Empty>{t("overview.noData")}</Empty>
           ) : (
-            <table className="table">
+            <div className="table-wrap"><table className="table">
               <thead>
                 <tr>
                   <th>{t("events.zone")}</th>
                   <th>{t("events.track")}</th>
                   <th>{t("events.started")}</th>
+                  <th>{t("live.mode")}</th>
                   <th>{t("events.status")}</th>
                 </tr>
               </thead>
@@ -83,14 +83,15 @@ export function Overview() {
                   <tr key={event.event_id}>
                     <td>{event.zone_id}</td>
                     <td>#{event.track_id}</td>
-                    <td>{formatClock(event.start_s)}</td>
+                    <td>{formatVideoTime(event.start_s)}</td>
+                    <td><Badge tone={eventMode(event) === "synthetic" ? "warn" : "neutral"}>{t(modeKey(eventMode(event)))}</Badge></td>
                     <td>
-                      <Badge tone={reviewTone(event.review_status)}>{event.review_status}</Badge>
+                      <ReviewBadge status={event.review_status} />
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </Card>
 
@@ -120,7 +121,7 @@ export function Overview() {
             {system ? (
               <dl className="kv">
                 <dt>{t("live.state")}</dt>
-                <dd>{system.processing.state}</dd>
+                <dd>{t(stateKey(system.processing.state))}</dd>
                 <dt>{t("live.frames")}</dt>
                 <dd>{system.processing.frames}</dd>
                 <dt>{t("analytics.ram")}</dt>

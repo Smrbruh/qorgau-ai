@@ -14,14 +14,14 @@ import { Badge, Loading } from "./ui";
 
 type Page = "overview" | "live" | "sources" | "zones" | "events" | "analytics" | "audit";
 
-const NAV: { id: Page; key: TranslationKey; icon: string }[] = [
-  { id: "overview", key: "nav.overview", icon: "▦" },
-  { id: "live", key: "nav.live", icon: "▶" },
-  { id: "sources", key: "nav.sources", icon: "▤" },
-  { id: "zones", key: "nav.zones", icon: "⬡" },
-  { id: "events", key: "nav.events", icon: "⚑" },
-  { id: "analytics", key: "nav.analytics", icon: "◔" },
-  { id: "audit", key: "nav.audit", icon: "≡" },
+const NAV: { id: Page; key: TranslationKey; path: string }[] = [
+  { id: "overview", key: "nav.overview", path: "M3 3h5v5H3z M11 3h4v5h-4z M3 11h5v4H3z M11 11h4v4h-4z" },
+  { id: "live", key: "nav.live", path: "M2 3h14v10H2z M7 6l4 2-4 2z M6 16h6" },
+  { id: "sources", key: "nav.sources", path: "M3 5h12v10H3z M5 5V3h6l2 2 M6 10h6" },
+  { id: "zones", key: "nav.zones", path: "M4 4l10 1 1 9-11 1z M3 3h2v2H3z M13 4h2v2h-2z M14 13h2v2h-2z M3 14h2v2H3z" },
+  { id: "events", key: "nav.events", path: "M4 15V3h10l-2 4 2 4H4" },
+  { id: "analytics", key: "nav.analytics", path: "M3 3v12h13 M5 11l3-4 3 2 4-5" },
+  { id: "audit", key: "nav.audit", path: "M4 2h8l3 3v11H4z M7 7h5m-5 3h5m-5 3h3" },
 ];
 
 export default function App() {
@@ -32,6 +32,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
   const [page, setPage] = useState<Page>("overview");
+  const [reviewEvent, setReviewEvent] = useState<string>();
   const [clock, setClock] = useState(new Date());
 
   const t = useCallback(
@@ -65,6 +66,15 @@ export default function App() {
   }, []);
 
   const i18n = useMemo(() => ({ t, locale }), [t, locale]);
+  const language = (
+    <div className="locale-switch" role="group" aria-label={t("app.language")}>
+      {locales.map((item) => (
+        <button key={item.id} aria-pressed={locale === item.id} onClick={() => setLocale(item.id)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
 
   if (booting) {
     return (
@@ -79,7 +89,7 @@ export default function App() {
   if (!user) {
     return (
       <I18nContext.Provider value={i18n}>
-        <Login onSignedIn={(next) => setUser({ ...next, role_capabilities: [] })} />
+        <Login language={language} onSignedIn={setUser} />
       </I18nContext.Provider>
     );
   }
@@ -89,82 +99,64 @@ export default function App() {
       await api.logout();
     } finally {
       setUser(null);
+      setReviewEvent(undefined);
+      setPage("overview");
     }
   }
 
   return (
     <I18nContext.Provider value={i18n}>
       <div className="app-shell">
-        <aside className="sidebar">
+        <header className="topbar">
           <div className="brand">
-            <span className="brand-mark small">QG</span>
-            <div>
-              <strong>{t("app.title")}</strong>
-              <span className="brand-sub">{t("app.subtitle")}</span>
-            </div>
+            <img src="/qorgau.svg" width="32" height="32" alt="" />
+            <strong>QORGAU</strong>
+            <span className="brand-sub">{t("app.subtitle")}</span>
           </div>
-          <nav>
-            {NAV.map((item) => (
+          <div className="topbar-right">
+            <time className="clock" dateTime={clock.toISOString()}>
+              {clock.toLocaleTimeString(locale, { hour12: false })}
+            </time>
+            {language}
+            <div className="user-chip">
+              <strong>{user.username}</strong>
+              <span className="muted small">{t(`role.${user.role}`)}</span>
+            </div>
+            <button className="btn btn-ghost" onClick={() => void signOut()}>
+              {t("auth.signout")}
+            </button>
+          </div>
+        </header>
+        <aside className="sidebar">
+          <div className="nav-caption">{t("app.workspace")}</div>
+          <nav aria-label={t("app.workspace")}>
+            {NAV.filter((item) => item.id !== "audit" || user.role === "admin").map((item) => (
               <button
                 key={item.id}
                 className={`nav-item ${page === item.id ? "active" : ""}`}
-                onClick={() => setPage(item.id)}
+                aria-current={page === item.id ? "page" : undefined}
+                onClick={() => { setReviewEvent(undefined); setPage(item.id); }}
               >
-                <span className="nav-icon">{item.icon}</span>
+                <svg className="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+                  strokeWidth="1.25" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg>
                 {t(item.key)}
               </button>
             ))}
           </nav>
           <div className="sidebar-foot">
-            <Badge tone="good">{t("app.local")}</Badge>
-            <p className="hint">No cloud AI · no automatic fines · human review required</p>
+            <Badge tone="neutral">{t("app.local")}</Badge>
           </div>
         </aside>
 
-        <div className="main">
-          <header className="topbar">
-            <div className="topbar-left">
-              <span className="clock">{clock.toLocaleTimeString(undefined, { hour12: false })}</span>
-              <span className="muted small">
-                {clock.toLocaleDateString(undefined, {
-                  year: "numeric",
-                  month: "short",
-                  day: "2-digit",
-                })}
-              </span>
-            </div>
-            <div className="topbar-right">
-              <div className="locale-switch" role="group" aria-label="Language">
-                {locales.map((item) => (
-                  <button
-                    key={item.id}
-                    className={locale === item.id ? "active" : ""}
-                    onClick={() => setLocale(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-              <div className="user-chip">
-                <span>{user.username}</span>
-                <span className="muted small">{t(`role.${user.role}` as TranslationKey)}</span>
-              </div>
-              <button className="btn btn-ghost btn-small" onClick={() => void signOut()}>
-                {t("auth.signout")}
-              </button>
-            </div>
-          </header>
-
-          <main className="content">
+          <main className="content" id="workspace">
             {page === "overview" && <Overview />}
-            {page === "live" && <Live />}
+            {page === "live" && <Live user={user} openReview={(id) => { setReviewEvent(id); setPage("events"); }} />}
             {page === "sources" && <Sources user={user} />}
             {page === "zones" && <Zones user={user} />}
-            {page === "events" && <Events user={user} />}
+            {page === "events" && <Events user={user} initialEvent={reviewEvent} />}
             {page === "analytics" && <Analytics user={user} />}
             {page === "audit" && <Audit user={user} />}
           </main>
-        </div>
       </div>
     </I18nContext.Provider>
   );

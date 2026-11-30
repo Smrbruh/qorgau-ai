@@ -5,7 +5,7 @@ import type { AuditEntry, User } from "../types";
 import { Card, Empty, ErrorBox, Loading, formatClock } from "../ui";
 
 export function Audit({ user }: { user: User }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [error, setError] = useState("");
 
@@ -24,7 +24,7 @@ export function Audit({ user }: { user: User }) {
   if (user.role !== "admin") {
     return (
       <div className="page">
-        <ErrorBox message="403 — administrator role required" />
+        <ErrorBox message={t("role.admin")} />
       </div>
     );
   }
@@ -43,20 +43,17 @@ export function Audit({ user }: { user: User }) {
         {entries.length === 0 ? (
           <Empty>{t("common.empty")}</Empty>
         ) : (
-          <table className="table">
+          <div className="table-wrap"><table className="table">
             <thead>
               <tr>
-                <th>time</th>
-                <th>actor</th>
-                <th>action</th>
-                <th>object</th>
-                <th>metadata</th>
+                <th>{t("audit.time")}</th><th>{t("audit.actor")}</th><th>{t("audit.action")}</th>
+                <th>{t("audit.object")}</th><th>{t("audit.metadata")}</th>
               </tr>
             </thead>
             <tbody>
               {entries.map((entry) => (
                 <tr key={entry.id}>
-                  <td>{formatClock(entry.at)}</td>
+                  <td>{formatClock(entry.at, locale)}</td>
                   <td>{entry.actor}</td>
                   <td className="mono small">{entry.action}</td>
                   <td>
@@ -66,7 +63,7 @@ export function Audit({ user }: { user: User }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Card>
     </div>

@@ -4,7 +4,10 @@ import { useI18n } from "./i18n";
 import type { User } from "./types";
 import { ErrorBox } from "./ui";
 
-export function Login({ onSignedIn }: { onSignedIn: (user: User) => void }) {
+export function Login({ onSignedIn, language }: {
+  onSignedIn: (user: User) => void;
+  language: React.ReactNode;
+}) {
   const { t } = useI18n();
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
@@ -27,10 +30,13 @@ export function Login({ onSignedIn }: { onSignedIn: (user: User) => void }) {
 
   return (
     <div className="login-page">
-      <div className="login-panel">
-        <div className="brand-mark">QG</div>
-        <h1>{t("app.title")}</h1>
-        <p className="muted">{t("app.subtitle")}</p>
+      <header className="login-bar">
+        <div className="brand"><img src="/qorgau.svg" width="32" height="32" alt="" />
+          <strong>QORGAU</strong><span className="brand-sub">{t("app.subtitle")}</span></div>
+        {language}
+      </header>
+      <main className="login-panel">
+        <h1>{t("auth.signin")}</h1>
         <form onSubmit={submit} className="stack">
           <label>
             {t("auth.username")}
@@ -56,8 +62,7 @@ export function Login({ onSignedIn }: { onSignedIn: (user: User) => void }) {
             {busy ? t("common.loading") : t("auth.signin")}
           </button>
         </form>
-        <p className="hint">{t("auth.hint")}</p>
-      </div>
+      </main>
     </div>
   );
 }

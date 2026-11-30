@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-30 (P5.2.1 context intelligence)_
+_Last updated: 2026-11-30 (P5.3 professional UI)_
 
 ## Objective
 
@@ -26,12 +26,16 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 * **P5.2.1 context intelligence available for opt-in local runs.** The fresh
   locked synthetic evaluation reached F1 **0.854**. See the
   [P5.2.1 report](reports/p5_2_1-context.md).
+* **P5.3 professional UI complete.** The operations workspace and evidence review
+  were verified in Edge at 1920×1080 and 1366×768. See the
+  [P5.3 report](reports/p5_3-ui.md).
 
 ## Verified commands
 
 ```bash
 python -m qorgau serve --port 8080          # control center + API + UI
 python scripts/validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/p5/demo
+python scripts/validate_p53_browser.py --video artifacts/p5/parking.webm --output artifacts/p53/screens
 python benchmarks/scientific_p52.py --output reports/p5_2-results.json
 python -m pytest -q                         # 265 passed, including real-model tests
 ruff check src tests scripts benchmarks     # clean
@@ -133,6 +137,17 @@ Audit (admin), login.
 * Linear neighbor search is used below 32 tracks. The cutoff sweep matched
   grid evidence exactly and showed a lower query cost at 16 tracks.
 
+## P5.3 operations workspace
+
+* Compact navigation, original SVG branding, video-first monitoring and
+  session telemetry use the existing offline API.
+* Operators can edit polygon vertices by pointer or numeric coordinates,
+  filter the review queue, compare stored evidence snapshots, and inspect
+  event time and required gates alongside human review controls.
+* KK, RU and EN cover operator controls and status labels. Real footage and
+  synthetic replay are distinct. B4 remains the production default and the
+  experimental engine remains a CLI opt-in.
+
 ## Known limitations
 
 1. Loopback is the verified deployment. TLS, MFA and signed audit logs are absent.
@@ -166,9 +181,10 @@ tests/integration/test_api.py
 * P5.1 branch: `feat/p5-1-vision-optimization` from P5 at `5e07a61`
 * P5.2 branch: `feat/p5-2-scientific-hardening` from P5.1 at `5426f3d`
 * P5.2.1 branch: `feat/p5-2-1-context-intelligence` from P5.2 at `1e2d632`
+* P5.3 branch: `feat/p5-3-professional-ui` from P5.2.1 at `5cc899d`
 
 ## Recommended next steps
 
-1. Review the P5.2.1 feature branch.
+1. Review the P5.3 feature branch.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.

@@ -173,6 +173,9 @@ def review(page: Page, status: dict) -> str:
         has_text=event["zone_id"]
     ).first.click()
     expect(page.get_by_text(event["event_id"], exact=True)).to_be_visible()
+    files = page.locator("details > summary").filter(has_text="Evidence files")
+    if files.count() and not files.first.evaluate("node => node.parentElement.open"):
+        files.first.click()
     expect(page.get_by_role("link", name="metadata", exact=False).first).to_be_visible()
     if status["mode"] == "synthetic":
         expect(
