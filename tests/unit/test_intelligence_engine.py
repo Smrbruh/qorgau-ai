@@ -208,11 +208,11 @@ class TestQueue:
             t = index / 20
             tracks = [track(index, t, x, track_id=i) for i, x in enumerate((380, 330, 430), 1)]
             updates.extend(engine.observe(frame(index, t, tracks)))
-        (withdrawn,) = [
+        (withdrawn,) = (
             update.event
             for update in updates
             if update.transition == "interrupted" and update.event.event_id == initial.event_id
-        ]
+        )
         assert withdrawn.review_status is ReviewStatus.INCONCLUSIVE
         assert withdrawn == engine.events[initial.event_id]
 
