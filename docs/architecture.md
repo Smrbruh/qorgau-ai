@@ -1,6 +1,9 @@
-# System architecture — QORGAU AI (P0/P1)
+# System architecture — QORGAU AI v0.1.0
 
-Status: P1 implemented. Later phases are described, **not implemented**.
+Competition Edition includes the local vision pipeline, AST-VDE B4, SQLite
+control center and security/recovery tooling. The local demonstration passed.
+Municipal accuracy and pilot deployment remain blocked. The earlier pipeline
+contract sections also apply to standalone CLI runs.
 
 ## 1. Principles
 
@@ -259,15 +262,19 @@ successful one.
 
 ## 10. Local deployment model
 
-* Single process, single package, no server, no database.
-* Typical pilot box: x86_64 CPU, 4+ GB RAM, Windows 11 or Ubuntu; 100 MiB RSS
-  observed for 640x480 input.
-* Artifacts written to a local directory; retention policy is a P3 concern.
+* The standalone CLI runs a file pipeline directly. The control center hosts a
+  loopback FastAPI listener, a local SQLite WAL database and one worker thread
+  for a processing session. The browser uses the committed offline frontend.
+* Windows x64 and Intel N100 were used for release validation. The published
+  performance measurements describe those workloads and are not pilot capacity.
+  See [P5.5 validation](../reports/p5_5-validation.md).
+* The managed evidence store uses age, size and file-count retention. The host
+  manages quotas and backups for original clips, timelines, tracks and metrics.
 * Model files are provisioned by a one-time verified download (or copied by USB).
 * Optional GPU acceleration would be a new execution-provider configuration, not a
   new architecture.
 
-## 11. Future integration (P2, P3) — documented, not implemented
+## 11. Event and review flow
 
 ```mermaid
 flowchart LR
@@ -280,10 +287,11 @@ flowchart LR
     ST --> UI["Operator dashboard<br/>(P3)"]
 ```
 
-The P1 output schema already carries what P2 needs: per-source ids, video
-timestamps, class, confidence, and first/last-seen times. P2 must add zone
-geometry, ground-contact estimation, perspective calibration, motion/stationary
-estimation and hysteresis — see `docs/p2-handoff.md`.
+The vision output carries per-source IDs, video timestamps, class, confidence
+and first/last-seen times. AST-VDE evaluates zone geometry, ground contact,
+calibration suitability, motion, stationary duration and hysteresis. B4 is
+the production default. The experimental context engine is opt-in for local
+pipeline experiments. The reviewer alone supplies a review decision.
 
 ## 12. Module map
 
@@ -344,7 +352,7 @@ Interfaces: `FrameObservations`, `EventUpdate`, `ViolationEngine`, `PolygonZone`
 `docs/ast-vde.md`, `docs/mathematical-model.md` and `docs/event-schema.md`.
 
 
-## 15. P3/P4 — local control center (implemented)
+## 15. Local control center and trust boundaries
 
 ```mermaid
 flowchart LR
@@ -359,10 +367,16 @@ flowchart LR
     API -->|MJPEG| UI
 ```
 
-* Authentication: local PBKDF2 accounts, hashed session tokens, HttpOnly cookie,
-  CSRF header for mutations, per-route RBAC, audit log.
+* Authentication uses salted PBKDF2-SHA256, hashed session tokens, HttpOnly
+  cookies, Host and origin checks, CSRF checks and per-route roles.
 * Worker: single daemon thread; `VisionPipeline` `frame_sink`/`event_sink`/
   `request_stop`; synthetic mode is clearly labelled and never presented as footage.
-* Persistence: events deduplicated by `(event_id, revision)`; evidence metadata with
-  SHA-256; evidence downloads resolved against the artifacts root.
-* Frontend: Vite build served by FastAPI; no CDN, no telemetry, no cloud calls.
+* Persistence uses event IDs and revisions while preserving human review
+  decisions. Review and audit writes share one transaction. Evidence downloads
+  are root-scoped and verify the recorded length and SHA-256. The audit chain
+  supports optional externally kept Ed25519 checkpoints.
+* The model manifest pins the official YOLOX-Nano export. An independent
+  configuration baseline can be enforced at startup and before processing.
+* FastAPI serves the prebuilt Vite bundle on loopback. The workspace has no
+  CDN dependency or cloud AI integration. See [security and recovery](../SECURITY.md)
+  and the [system threat model](threat-model.md) for remaining trust boundaries.

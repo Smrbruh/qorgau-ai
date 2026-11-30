@@ -9,7 +9,7 @@ loads, where it came from, its license and its SHA-256.
 | Field | Value |
 | --- | --- |
 | Name | `yolox_nano` |
-| Version | `0.1.1rc0` (weights tag of Megvii's YOLOX release; repository release 0.3.0 is the latest) |
+| Version | `0.1.1rc0` (Megvii's YOLOX release weights tag) |
 | File | `models/yolox_nano.onnx` (ONNX, 3,659,407 bytes) |
 | SHA-256 | `c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d` |
 | Backend | ONNX Runtime, `CPUExecutionProvider` |
@@ -33,15 +33,11 @@ discarded and nothing is installed. Re-downloading requires `--force`.
 
 * Code and model weights: Apache-2.0, Copyright Megvii Inc. See
   `THIRD_PARTY_NOTICES.md`.
-* This specific ONNX artifact is hosted on Hugging Face
-  (`hr16/yolox-onnx`, Apache-2.0) and is a re-upload of the export produced by
-  Megvii's `tools/export_onnx.py`; Megvii does not host a pre-built ONNX binary
-  for YOLOX-Nano.
-* No upstream checksum is published for the ONNX file. The manifest therefore
-  records the SHA-256 **observed by this project** on 2026-11-30. That protects
-  against corruption and silent replacement of the pinned copy; it does not prove
-  the export is bit-identical to Megvii's `.pth` weights. This residual risk is
-  tracked as R3 in `docs/threat-model.md`.
+* The manifest points to the official Megvii ONNX asset. P6 downloaded it into a
+  fresh directory and verified its byte length and SHA-256. [Upstream release](https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0)
+* The manifest's SHA-256 was measured by this project. It pins the distributed
+  ONNX bytes. Rebuilding an equivalent export from the upstream checkpoint is
+  a separate provenance check. See [model selection](../docs/model-selection.md).
 * If a provenance-hardened build is required, export the ONNX yourself from
   `yolox_nano.pth` (see `docs/model-selection.md`) and update the manifest with
   the new checksum.
