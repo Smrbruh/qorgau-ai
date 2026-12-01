@@ -118,3 +118,12 @@ Keep both artifacts and compare the single float32 NCHW input and raw
 frames, compare post-NMS detections and event replay, and run real-model tests
 before accepting new graph bytes. Record both SHA-256 values, even if output
 quality matches across exporter versions.
+
+## V2.4 (2026-12-02)
+
+V2.2/V2.3 UVH-26 YOLOX-Nano models are integrated as opt-in four-class profiles with a
+decoded `1?N?9` contract (BGR, 0–255, top-left 114, cxcywh, obj?class, runtime ids
+2/3/5/7). Production remains `yolox_nano`; the new profiles are selected by
+`QORGAU_PROFILE` and are not default. Application benchmarks: performance 16.42 FPS,
+balanced 7.76, precision 4.87 vs legacy 18.49 on the N100. No independent test or field
+accuracy is claimed.

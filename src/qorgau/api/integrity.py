@@ -7,7 +7,13 @@ import hmac
 import json
 from pathlib import Path
 
-from ..config import DEFAULT_CONFIG_PATH, PROJECT_ROOT, ConfigError, load_config
+from ..config import (
+    DEFAULT_CONFIG_PATH,
+    PROJECT_ROOT,
+    ConfigError,
+    load_config,
+    selected_config_path,
+)
 from ..intelligence.policies import PolicyError, load_policy
 from ..models import ModelError, entry_by_name, verify_model_file
 
@@ -15,9 +21,9 @@ POLICY_PATH = PROJECT_ROOT / "configs" / "demo_policy.yaml"
 
 
 def configuration_files() -> dict[str, Path]:
-    config = load_config().model
+    config = load_config(selected_config_path()).model
     return {
-        "default.yaml": DEFAULT_CONFIG_PATH,
+        "default.yaml": selected_config_path() or DEFAULT_CONFIG_PATH,
         "demo_policy.yaml": POLICY_PATH,
         "model-manifest": config.resolved_manifest_path(),
     }
@@ -32,7 +38,7 @@ def configuration_baseline() -> dict[str, str]:
 
 def check_configuration(baseline: Path | None) -> str:
     try:
-        load_config()
+        load_config(selected_config_path())
         load_policy(POLICY_PATH)
         if baseline is None:
             return "unanchored"
@@ -55,7 +61,7 @@ def check_configuration(baseline: Path | None) -> str:
 
 def check_model() -> str:
     try:
-        model = load_config().model
+        model = load_config(selected_config_path()).model
         path = model.resolved_path()
         if not path.is_file():
             return "unavailable"

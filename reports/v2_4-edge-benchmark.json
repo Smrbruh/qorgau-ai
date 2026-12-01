@@ -1,0 +1,1301 @@
+{
+  "benchmark": "V2.4 edge profiles, application pipeline",
+  "video": "C:\\Users\\sayni\\Documents\\Codex\\2026-11-29\\you-are-a-senior-ml-research\\outputs\\KSBC-RAG\\qorgau-ai\\data\\raw\\gothenburg.ogv",
+  "source_note": "authorized local Gothenburg CC BY 3.0 demonstration clip",
+  "frames_per_run": 120,
+  "rounds": 3,
+  "warmup_frames": 5,
+  "order": "alternating forward/reverse profile order per round",
+  "runs": [
+    {
+      "profile": "legacy",
+      "model": "yolox_nano",
+      "input_size": [
+        416,
+        416
+      ],
+      "architecture": "coco80_raw",
+      "load_ms": 177.61,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 12.057,
+        "measured_seconds": 9.953,
+        "active_tracks": 4,
+        "total_tracks_created": 8,
+        "ram_rss_mb": 99.8,
+        "cpu_percent": 56.5,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 2.015,
+            "median_ms": 0.798,
+            "p95_ms": 7.175,
+            "p99_ms": 14.351,
+            "min_ms": 0.45,
+            "max_ms": 30.847
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 3.183,
+            "median_ms": 2.134,
+            "p95_ms": 6.008,
+            "p99_ms": 23.306,
+            "min_ms": 1.397,
+            "max_ms": 29.071
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 70.53,
+            "median_ms": 58.822,
+            "p95_ms": 161.562,
+            "p99_ms": 264.002,
+            "min_ms": 32.724,
+            "max_ms": 344.851
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.56,
+            "median_ms": 1.665,
+            "p95_ms": 5.703,
+            "p99_ms": 14.453,
+            "min_ms": 1.24,
+            "max_ms": 15.391
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 1.959,
+            "median_ms": 1.244,
+            "p95_ms": 5.185,
+            "p99_ms": 12.176,
+            "min_ms": 0.056,
+            "max_ms": 20.653
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 80.876,
+            "median_ms": 68.389,
+            "p95_ms": 174.119,
+            "p99_ms": 274.864,
+            "min_ms": 39.559,
+            "max_ms": 374.274
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 2.001,
+            "median_ms": 1.273,
+            "p95_ms": 4.324,
+            "p99_ms": 11.014,
+            "min_ms": 1.057,
+            "max_ms": 39.502
+          }
+        }
+      },
+      "round": 1
+    },
+    {
+      "profile": "performance",
+      "model": "qorgau_v2_2_416",
+      "input_size": [
+        416,
+        416
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 197.31,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 13.599,
+        "measured_seconds": 8.824,
+        "active_tracks": 8,
+        "total_tracks_created": 27,
+        "ram_rss_mb": 103.0,
+        "cpu_percent": 59.6,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.18,
+            "median_ms": 0.537,
+            "p95_ms": 3.15,
+            "p99_ms": 8.088,
+            "min_ms": 0.426,
+            "max_ms": 14.436
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.188,
+            "median_ms": 1.569,
+            "p95_ms": 4.724,
+            "p99_ms": 14.028,
+            "min_ms": 1.267,
+            "max_ms": 16.801
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 61.132,
+            "median_ms": 52.204,
+            "p95_ms": 102.521,
+            "p99_ms": 205.341,
+            "min_ms": 32.74,
+            "max_ms": 217.071
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 3.288,
+            "median_ms": 1.902,
+            "p95_ms": 12.301,
+            "p99_ms": 15.241,
+            "min_ms": 1.474,
+            "max_ms": 24.351
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 3.922,
+            "median_ms": 2.415,
+            "p95_ms": 10.878,
+            "p99_ms": 17.97,
+            "min_ms": 0.256,
+            "max_ms": 43.899
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 72.298,
+            "median_ms": 64.577,
+            "p95_ms": 115.638,
+            "p99_ms": 212.97,
+            "min_ms": 42.222,
+            "max_ms": 225.282
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.516,
+            "median_ms": 1.142,
+            "p95_ms": 3.091,
+            "p99_ms": 7.466,
+            "min_ms": 0.979,
+            "max_ms": 14.316
+          }
+        }
+      },
+      "round": 1
+    },
+    {
+      "profile": "balanced",
+      "model": "qorgau_v2_2_640",
+      "input_size": [
+        640,
+        640
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 185.21,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 5.765,
+        "measured_seconds": 20.815,
+        "active_tracks": 8,
+        "total_tracks_created": 32,
+        "ram_rss_mb": 129.6,
+        "cpu_percent": 61.5,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.301,
+            "median_ms": 0.567,
+            "p95_ms": 2.139,
+            "p99_ms": 13.222,
+            "min_ms": 0.428,
+            "max_ms": 15.215
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 4.824,
+            "median_ms": 3.171,
+            "p95_ms": 10.86,
+            "p99_ms": 28.128,
+            "min_ms": 2.741,
+            "max_ms": 45.539
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 156.829,
+            "median_ms": 146.126,
+            "p95_ms": 228.728,
+            "p99_ms": 303.944,
+            "min_ms": 94.234,
+            "max_ms": 319.143
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 4.063,
+            "median_ms": 2.739,
+            "p95_ms": 12.272,
+            "p99_ms": 16.532,
+            "min_ms": 2.194,
+            "max_ms": 21.558
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 3.47,
+            "median_ms": 2.795,
+            "p95_ms": 6.241,
+            "p99_ms": 13.82,
+            "min_ms": 0.324,
+            "max_ms": 14.855
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 172.129,
+            "median_ms": 163.049,
+            "p95_ms": 242.956,
+            "p99_ms": 319.2,
+            "min_ms": 112.43,
+            "max_ms": 330.68
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 2.009,
+            "median_ms": 1.166,
+            "p95_ms": 4.387,
+            "p99_ms": 10.271,
+            "min_ms": 1.003,
+            "max_ms": 47.74
+          }
+        }
+      },
+      "round": 1
+    },
+    {
+      "profile": "precision",
+      "model": "qorgau_v2_3_768",
+      "input_size": [
+        768,
+        768
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 254.72,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 4.865,
+        "measured_seconds": 24.666,
+        "active_tracks": 8,
+        "total_tracks_created": 21,
+        "ram_rss_mb": 145.1,
+        "cpu_percent": 65.4,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.253,
+            "median_ms": 0.551,
+            "p95_ms": 2.642,
+            "p99_ms": 12.037,
+            "min_ms": 0.43,
+            "max_ms": 13.15
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 7.575,
+            "median_ms": 6.246,
+            "p95_ms": 16.484,
+            "p99_ms": 18.79,
+            "min_ms": 4.734,
+            "max_ms": 19.852
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 186.985,
+            "median_ms": 167.012,
+            "p95_ms": 290.725,
+            "p99_ms": 458.785,
+            "min_ms": 130.595,
+            "max_ms": 495.935
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 4.162,
+            "median_ms": 2.941,
+            "p95_ms": 12.127,
+            "p99_ms": 17.51,
+            "min_ms": 2.36,
+            "max_ms": 21.394
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 2.963,
+            "median_ms": 2.269,
+            "p95_ms": 5.785,
+            "p99_ms": 15.448,
+            "min_ms": 0.206,
+            "max_ms": 24.588
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 204.282,
+            "median_ms": 182.9,
+            "p95_ms": 317.152,
+            "p99_ms": 478.08,
+            "min_ms": 145.614,
+            "max_ms": 510.733
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.48,
+            "median_ms": 1.193,
+            "p95_ms": 3.714,
+            "p99_ms": 5.055,
+            "min_ms": 0.938,
+            "max_ms": 6.004
+          }
+        }
+      },
+      "round": 1
+    },
+    {
+      "profile": "precision",
+      "model": "qorgau_v2_3_768",
+      "input_size": [
+        768,
+        768
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 165.71,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 5.045,
+        "measured_seconds": 23.785,
+        "active_tracks": 8,
+        "total_tracks_created": 21,
+        "ram_rss_mb": 144.9,
+        "cpu_percent": 67.5,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.31,
+            "median_ms": 0.551,
+            "p95_ms": 3.326,
+            "p99_ms": 11.155,
+            "min_ms": 0.426,
+            "max_ms": 11.618
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 8.097,
+            "median_ms": 6.646,
+            "p95_ms": 15.122,
+            "p99_ms": 31.536,
+            "min_ms": 4.83,
+            "max_ms": 46.129
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 179.693,
+            "median_ms": 160.793,
+            "p95_ms": 280.796,
+            "p99_ms": 525.916,
+            "min_ms": 131.58,
+            "max_ms": 543.49
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 3.849,
+            "median_ms": 2.898,
+            "p95_ms": 8.752,
+            "p99_ms": 12.7,
+            "min_ms": 2.34,
+            "max_ms": 12.882
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 2.557,
+            "median_ms": 2.282,
+            "p95_ms": 4.809,
+            "p99_ms": 10.061,
+            "min_ms": 0.219,
+            "max_ms": 12.145
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 196.874,
+            "median_ms": 178.032,
+            "p95_ms": 298.373,
+            "p99_ms": 538.615,
+            "min_ms": 145.573,
+            "max_ms": 555.431
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.465,
+            "median_ms": 1.149,
+            "p95_ms": 3.271,
+            "p99_ms": 4.614,
+            "min_ms": 0.926,
+            "max_ms": 11.341
+          }
+        }
+      },
+      "round": 2
+    },
+    {
+      "profile": "balanced",
+      "model": "qorgau_v2_2_640",
+      "input_size": [
+        640,
+        640
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 167.29,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 7.928,
+        "measured_seconds": 15.137,
+        "active_tracks": 8,
+        "total_tracks_created": 32,
+        "ram_rss_mb": 130.2,
+        "cpu_percent": 68.9,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.169,
+            "median_ms": 0.523,
+            "p95_ms": 2.104,
+            "p99_ms": 8.731,
+            "min_ms": 0.426,
+            "max_ms": 11.942
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 4.009,
+            "median_ms": 2.526,
+            "p95_ms": 12.555,
+            "p99_ms": 38.807,
+            "min_ms": 2.323,
+            "max_ms": 49.233
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 111.215,
+            "median_ms": 103.128,
+            "p95_ms": 156.46,
+            "p99_ms": 279.332,
+            "min_ms": 84.047,
+            "max_ms": 322.468
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 3.409,
+            "median_ms": 2.764,
+            "p95_ms": 5.768,
+            "p99_ms": 11.093,
+            "min_ms": 2.08,
+            "max_ms": 13.179
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 4.297,
+            "median_ms": 2.93,
+            "p95_ms": 8.278,
+            "p99_ms": 12.855,
+            "min_ms": 0.321,
+            "max_ms": 67.951
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 124.937,
+            "median_ms": 114.788,
+            "p95_ms": 179.351,
+            "p99_ms": 322.016,
+            "min_ms": 92.83,
+            "max_ms": 338.089
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.543,
+            "median_ms": 1.176,
+            "p95_ms": 3.371,
+            "p99_ms": 8.804,
+            "min_ms": 0.955,
+            "max_ms": 11.395
+          }
+        }
+      },
+      "round": 2
+    },
+    {
+      "profile": "performance",
+      "model": "qorgau_v2_2_416",
+      "input_size": [
+        416,
+        416
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 213.27,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 18.934,
+        "measured_seconds": 6.338,
+        "active_tracks": 8,
+        "total_tracks_created": 27,
+        "ram_rss_mb": 104.6,
+        "cpu_percent": 69.8,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.476,
+            "median_ms": 0.531,
+            "p95_ms": 4.716,
+            "p99_ms": 11.6,
+            "min_ms": 0.428,
+            "max_ms": 12.032
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 1.943,
+            "median_ms": 1.525,
+            "p95_ms": 4.021,
+            "p99_ms": 11.296,
+            "min_ms": 1.199,
+            "max_ms": 11.682
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 41.825,
+            "median_ms": 38.674,
+            "p95_ms": 55.642,
+            "p99_ms": 148.816,
+            "min_ms": 26.2,
+            "max_ms": 184.333
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.32,
+            "median_ms": 1.811,
+            "p95_ms": 4.491,
+            "p99_ms": 12.72,
+            "min_ms": 1.385,
+            "max_ms": 15.322
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 3.048,
+            "median_ms": 2.404,
+            "p95_ms": 8.79,
+            "p99_ms": 12.526,
+            "min_ms": 0.292,
+            "max_ms": 13.263
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 51.305,
+            "median_ms": 47.608,
+            "p95_ms": 67.681,
+            "p99_ms": 157.804,
+            "min_ms": 34.701,
+            "max_ms": 243.028
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.848,
+            "median_ms": 1.154,
+            "p95_ms": 3.905,
+            "p99_ms": 4.156,
+            "min_ms": 0.95,
+            "max_ms": 50.723
+          }
+        }
+      },
+      "round": 2
+    },
+    {
+      "profile": "legacy",
+      "model": "yolox_nano",
+      "input_size": [
+        416,
+        416
+      ],
+      "architecture": "coco80_raw",
+      "load_ms": 105.55,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 18.697,
+        "measured_seconds": 6.418,
+        "active_tracks": 4,
+        "total_tracks_created": 8,
+        "ram_rss_mb": 104.4,
+        "cpu_percent": 69.4,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.129,
+            "median_ms": 0.625,
+            "p95_ms": 3.244,
+            "p99_ms": 4.55,
+            "min_ms": 0.433,
+            "max_ms": 8.223
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.262,
+            "median_ms": 1.612,
+            "p95_ms": 4.153,
+            "p99_ms": 12.357,
+            "min_ms": 1.249,
+            "max_ms": 15.108
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 44.692,
+            "median_ms": 40.606,
+            "p95_ms": 78.038,
+            "p99_ms": 138.591,
+            "min_ms": 27.549,
+            "max_ms": 167.987
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.206,
+            "median_ms": 1.592,
+            "p95_ms": 4.185,
+            "p99_ms": 11.018,
+            "min_ms": 1.196,
+            "max_ms": 11.86
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 1.527,
+            "median_ms": 1.15,
+            "p95_ms": 4.08,
+            "p99_ms": 8.341,
+            "min_ms": 0.035,
+            "max_ms": 8.872
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 52.347,
+            "median_ms": 48.169,
+            "p95_ms": 82.818,
+            "p99_ms": 145.534,
+            "min_ms": 35.75,
+            "max_ms": 173.251
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.348,
+            "median_ms": 1.173,
+            "p95_ms": 2.549,
+            "p99_ms": 4.423,
+            "min_ms": 0.948,
+            "max_ms": 6.999
+          }
+        }
+      },
+      "round": 2
+    },
+    {
+      "profile": "legacy",
+      "model": "yolox_nano",
+      "input_size": [
+        416,
+        416
+      ],
+      "architecture": "coco80_raw",
+      "load_ms": 123.55,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 18.49,
+        "measured_seconds": 6.49,
+        "active_tracks": 4,
+        "total_tracks_created": 8,
+        "ram_rss_mb": 104.0,
+        "cpu_percent": 65.4,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.087,
+            "median_ms": 0.566,
+            "p95_ms": 3.033,
+            "p99_ms": 3.931,
+            "min_ms": 0.434,
+            "max_ms": 8.657
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.362,
+            "median_ms": 1.665,
+            "p95_ms": 4.916,
+            "p99_ms": 12.051,
+            "min_ms": 1.432,
+            "max_ms": 13.289
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 44.904,
+            "median_ms": 38.741,
+            "p95_ms": 72.138,
+            "p99_ms": 174.478,
+            "min_ms": 27.366,
+            "max_ms": 205.462
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.209,
+            "median_ms": 1.56,
+            "p95_ms": 4.905,
+            "p99_ms": 12.08,
+            "min_ms": 1.178,
+            "max_ms": 12.413
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 1.259,
+            "median_ms": 1.087,
+            "p95_ms": 2.855,
+            "p99_ms": 4.022,
+            "min_ms": 0.036,
+            "max_ms": 4.304
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 52.951,
+            "median_ms": 47.131,
+            "p95_ms": 77.578,
+            "p99_ms": 185.549,
+            "min_ms": 34.245,
+            "max_ms": 213.344
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.89,
+            "median_ms": 1.199,
+            "p95_ms": 4.013,
+            "p99_ms": 7.79,
+            "min_ms": 0.94,
+            "max_ms": 41.603
+          }
+        }
+      },
+      "round": 3
+    },
+    {
+      "profile": "performance",
+      "model": "qorgau_v2_2_416",
+      "input_size": [
+        416,
+        416
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 152.91,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 16.423,
+        "measured_seconds": 7.307,
+        "active_tracks": 8,
+        "total_tracks_created": 27,
+        "ram_rss_mb": 104.9,
+        "cpu_percent": 66.0,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.33,
+            "median_ms": 0.573,
+            "p95_ms": 4.233,
+            "p99_ms": 10.933,
+            "min_ms": 0.427,
+            "max_ms": 11.814
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.175,
+            "median_ms": 1.542,
+            "p95_ms": 6.949,
+            "p99_ms": 11.138,
+            "min_ms": 1.255,
+            "max_ms": 11.871
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 49.022,
+            "median_ms": 44.056,
+            "p95_ms": 80.264,
+            "p99_ms": 132.416,
+            "min_ms": 27.919,
+            "max_ms": 161.767
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.633,
+            "median_ms": 1.897,
+            "p95_ms": 4.943,
+            "p99_ms": 12.644,
+            "min_ms": 1.395,
+            "max_ms": 19.401
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 3.951,
+            "median_ms": 2.517,
+            "p95_ms": 10.667,
+            "p99_ms": 14.931,
+            "min_ms": 0.251,
+            "max_ms": 52.738
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 59.518,
+            "median_ms": 55.125,
+            "p95_ms": 89.767,
+            "p99_ms": 160.384,
+            "min_ms": 34.867,
+            "max_ms": 203.381
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.517,
+            "median_ms": 1.162,
+            "p95_ms": 3.185,
+            "p99_ms": 6.472,
+            "min_ms": 0.956,
+            "max_ms": 10.121
+          }
+        }
+      },
+      "round": 3
+    },
+    {
+      "profile": "balanced",
+      "model": "qorgau_v2_2_640",
+      "input_size": [
+        640,
+        640
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 172.64,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 7.755,
+        "measured_seconds": 15.475,
+        "active_tracks": 8,
+        "total_tracks_created": 32,
+        "ram_rss_mb": 130.8,
+        "cpu_percent": 67.1,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.38,
+            "median_ms": 0.6,
+            "p95_ms": 1.971,
+            "p99_ms": 10.319,
+            "min_ms": 0.429,
+            "max_ms": 36.139
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 2.95,
+            "median_ms": 2.556,
+            "p95_ms": 5.151,
+            "p99_ms": 7.196,
+            "min_ms": 2.305,
+            "max_ms": 8.51
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 114.562,
+            "median_ms": 105.013,
+            "p95_ms": 150.169,
+            "p99_ms": 368.322,
+            "min_ms": 82.219,
+            "max_ms": 449.992
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 4.027,
+            "median_ms": 2.925,
+            "p95_ms": 9.808,
+            "p99_ms": 14.091,
+            "min_ms": 2.116,
+            "max_ms": 21.418
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 4.071,
+            "median_ms": 2.951,
+            "p95_ms": 12.036,
+            "p99_ms": 12.926,
+            "min_ms": 0.373,
+            "max_ms": 37.249
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 127.497,
+            "median_ms": 117.047,
+            "p95_ms": 162.015,
+            "p99_ms": 386.346,
+            "min_ms": 98.972,
+            "max_ms": 466.075
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.388,
+            "median_ms": 1.143,
+            "p95_ms": 2.191,
+            "p99_ms": 9.189,
+            "min_ms": 0.94,
+            "max_ms": 11.357
+          }
+        }
+      },
+      "round": 3
+    },
+    {
+      "profile": "precision",
+      "model": "qorgau_v2_3_768",
+      "input_size": [
+        768,
+        768
+      ],
+      "architecture": "qorgau4_decoded",
+      "load_ms": 150.79,
+      "metrics": {
+        "frames_read": 120,
+        "frames_processed": 120,
+        "frames_skipped": 0,
+        "frames_dropped": 0,
+        "frames_failed": 0,
+        "input_fps": 30.0,
+        "processed_fps": 4.55,
+        "measured_seconds": 26.374,
+        "active_tracks": 8,
+        "total_tracks_created": 21,
+        "ram_rss_mb": 145.8,
+        "cpu_percent": 65.6,
+        "latencies": {
+          "decode_ms": {
+            "count": 120,
+            "mean_ms": 1.247,
+            "median_ms": 0.55,
+            "p95_ms": 3.446,
+            "p99_ms": 10.653,
+            "min_ms": 0.429,
+            "max_ms": 12.094
+          },
+          "preprocess_ms": {
+            "count": 120,
+            "mean_ms": 8.174,
+            "median_ms": 6.224,
+            "p95_ms": 17.054,
+            "p99_ms": 22.102,
+            "min_ms": 4.826,
+            "max_ms": 42.094
+          },
+          "inference_ms": {
+            "count": 120,
+            "mean_ms": 200.37,
+            "median_ms": 181.884,
+            "p95_ms": 302.596,
+            "p99_ms": 491.929,
+            "min_ms": 140.921,
+            "max_ms": 569.777
+          },
+          "postprocess_ms": {
+            "count": 120,
+            "mean_ms": 4.629,
+            "median_ms": 3.176,
+            "p95_ms": 10.95,
+            "p99_ms": 14.207,
+            "min_ms": 2.373,
+            "max_ms": 31.945
+          },
+          "tracking_ms": {
+            "count": 120,
+            "mean_ms": 3.371,
+            "median_ms": 2.291,
+            "p95_ms": 7.888,
+            "p99_ms": 16.051,
+            "min_ms": 0.188,
+            "max_ms": 44.118
+          },
+          "encode_ms": {
+            "count": 0,
+            "mean_ms": 0.0,
+            "median_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": null,
+            "min_ms": 0.0,
+            "max_ms": 0.0
+          },
+          "frame_total_ms": {
+            "count": 120,
+            "mean_ms": 218.441,
+            "median_ms": 198.922,
+            "p95_ms": 321.415,
+            "p99_ms": 514.607,
+            "min_ms": 155.62,
+            "max_ms": 594.641
+          },
+          "quality_ms": {
+            "count": 120,
+            "mean_ms": 1.322,
+            "median_ms": 1.145,
+            "p95_ms": 2.426,
+            "p99_ms": 3.93,
+            "min_ms": 0.913,
+            "max_ms": 7.992
+          }
+        }
+      },
+      "round": 3
+    }
+  ],
+  "summary": {
+    "legacy": {
+      "model": "yolox_nano",
+      "input_size": [
+        416,
+        416
+      ],
+      "load_ms_median": 123.55,
+      "app_fps_median": 18.49,
+      "app_fps_runs": [
+        12.057,
+        18.697,
+        18.49
+      ],
+      "end_to_end_p50_ms_median": 48.169,
+      "end_to_end_p95_ms_median": 82.818,
+      "end_to_end_p99_ms_median": 185.549,
+      "preprocess_ms_median": 2.362,
+      "inference_ms_median": 44.904,
+      "postprocess_ms_median": 2.209,
+      "tracking_ms_median": 1.527,
+      "ram_rss_mb_median": 104.0,
+      "cpu_percent_median": 65.4,
+      "frames_per_run": 120,
+      "rounds": 3
+    },
+    "performance": {
+      "model": "qorgau_v2_2_416",
+      "input_size": [
+        416,
+        416
+      ],
+      "load_ms_median": 197.31,
+      "app_fps_median": 16.423,
+      "app_fps_runs": [
+        13.599,
+        18.934,
+        16.423
+      ],
+      "end_to_end_p50_ms_median": 55.125,
+      "end_to_end_p95_ms_median": 89.767,
+      "end_to_end_p99_ms_median": 160.384,
+      "preprocess_ms_median": 2.175,
+      "inference_ms_median": 49.022,
+      "postprocess_ms_median": 2.633,
+      "tracking_ms_median": 3.922,
+      "ram_rss_mb_median": 104.6,
+      "cpu_percent_median": 66.0,
+      "frames_per_run": 120,
+      "rounds": 3
+    },
+    "balanced": {
+      "model": "qorgau_v2_2_640",
+      "input_size": [
+        640,
+        640
+      ],
+      "load_ms_median": 172.64,
+      "app_fps_median": 7.755,
+      "app_fps_runs": [
+        5.765,
+        7.928,
+        7.755
+      ],
+      "end_to_end_p50_ms_median": 117.047,
+      "end_to_end_p95_ms_median": 179.351,
+      "end_to_end_p99_ms_median": 322.016,
+      "preprocess_ms_median": 4.009,
+      "inference_ms_median": 114.562,
+      "postprocess_ms_median": 4.027,
+      "tracking_ms_median": 4.071,
+      "ram_rss_mb_median": 130.2,
+      "cpu_percent_median": 67.1,
+      "frames_per_run": 120,
+      "rounds": 3
+    },
+    "precision": {
+      "model": "qorgau_v2_3_768",
+      "input_size": [
+        768,
+        768
+      ],
+      "load_ms_median": 165.71,
+      "app_fps_median": 4.865,
+      "app_fps_runs": [
+        4.865,
+        5.045,
+        4.55
+      ],
+      "end_to_end_p50_ms_median": 182.9,
+      "end_to_end_p95_ms_median": 317.152,
+      "end_to_end_p99_ms_median": 514.607,
+      "preprocess_ms_median": 8.097,
+      "inference_ms_median": 186.985,
+      "postprocess_ms_median": 4.162,
+      "tracking_ms_median": 2.963,
+      "ram_rss_mb_median": 145.1,
+      "cpu_percent_median": 65.6,
+      "frames_per_run": 120,
+      "rounds": 3
+    }
+  }
+}

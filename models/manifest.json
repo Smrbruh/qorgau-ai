@@ -13,11 +13,74 @@
       "sha256": "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d",
       "size_bytes": 3659407,
       "backend": "onnxruntime",
-      "input_size": [416, 416],
+      "input_size": [
+        416,
+        416
+      ],
       "class_mapping": "coco80-yolox",
       "source_project": "https://github.com/Megvii-BaseDetection/YOLOX",
       "checksum_provenance": "P5.1 downloaded the ONNX asset from Megvii's 0.1.1rc0 release and verified that its SHA-256 matches the bytes used in P5. A checkpoint rebuild is tracked in docs/model-selection.md.",
       "notes": "Official YOLOX-Nano COCO export, 416x416, raw head output (1, 3549, 85) with sigmoided objectness/class scores and tx/ty/tw/th regression."
+    },
+    {
+      "name": "qorgau_v2_2_416",
+      "version": "2.4-final",
+      "file": "models/profiles/v2_2_416.onnx",
+      "url": "",
+      "license": "Research use only; UVH-26 CC BY 4.0. Redistribution of weights requires rights confirmation.",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "6fa7b4d2f63a1342d4af8f58fd441ee63ab89e18e89c4e088f3a7ea3da9c4e85",
+      "size_bytes": 3756338,
+      "backend": "onnxruntime",
+      "input_size": [
+        416,
+        416
+      ],
+      "class_mapping": "qorgau4-decoded",
+      "source_project": "QORGAU V2.2/V2.3 local research (UVH-26)",
+      "provenance": "Produced by the V2.2/V2.3 YOLOX-Nano UVH-26 experiments; exported with decode_in_inference=True and archived with SHA-256. Not trained or modified during V2.4.",
+      "notes": "Decoded 1xNx9 output: cx,cy,w,h in input pixels (top-left letterbox), objectness, then 4 class probabilities in order car,motorcycle,bus,truck. BGR, float32 0..255. Use objectness*class probability.",
+      "checksum_provenance": "SHA-256 computed from the archived final_release ONNX before integration; archive hashes match the research artifacts."
+    },
+    {
+      "name": "qorgau_v2_2_640",
+      "version": "2.4-final",
+      "file": "models/profiles/v2_2_640.onnx",
+      "url": "",
+      "license": "Research use only; UVH-26 CC BY 4.0. Redistribution of weights requires rights confirmation.",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "d8ad08b0cb00c6579c1d0b1c8817e18b706e61c1486f116a27e8560367746360",
+      "size_bytes": 3873560,
+      "backend": "onnxruntime",
+      "input_size": [
+        640,
+        640
+      ],
+      "class_mapping": "qorgau4-decoded",
+      "source_project": "QORGAU V2.2/V2.3 local research (UVH-26)",
+      "provenance": "Produced by the V2.2/V2.3 YOLOX-Nano UVH-26 experiments; exported with decode_in_inference=True and archived with SHA-256. Not trained or modified during V2.4.",
+      "notes": "Decoded 1xNx9 output: cx,cy,w,h in input pixels (top-left letterbox), objectness, then 4 class probabilities in order car,motorcycle,bus,truck. BGR, float32 0..255. Use objectness*class probability.",
+      "checksum_provenance": "SHA-256 computed from the archived final_release ONNX before integration; archive hashes match the research artifacts."
+    },
+    {
+      "name": "qorgau_v2_3_768",
+      "version": "2.4-final",
+      "file": "models/profiles/v2_3_768.onnx",
+      "url": "",
+      "license": "Research use only; UVH-26 CC BY 4.0. Redistribution of weights requires rights confirmation.",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "d18861c1ed3b07e335b56380719d131ea78de5ddf34c3ffdc827129ea1c096c2",
+      "size_bytes": 3962712,
+      "backend": "onnxruntime",
+      "input_size": [
+        768,
+        768
+      ],
+      "class_mapping": "qorgau4-decoded",
+      "source_project": "QORGAU V2.2/V2.3 local research (UVH-26)",
+      "provenance": "Produced by the V2.2/V2.3 YOLOX-Nano UVH-26 experiments; exported with decode_in_inference=True and archived with SHA-256. Not trained or modified during V2.4.",
+      "notes": "Decoded 1xNx9 output: cx,cy,w,h in input pixels (top-left letterbox), objectness, then 4 class probabilities in order car,motorcycle,bus,truck. BGR, float32 0..255. Use objectness*class probability.",
+      "checksum_provenance": "SHA-256 computed from the archived final_release ONNX before integration; archive hashes match the research artifacts."
     }
   ]
 }

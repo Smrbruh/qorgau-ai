@@ -647,4 +647,13 @@ def create_detector(
     entry = entry_by_name(config.name, manifest_path or config.resolved_manifest_path())
     weights = config.resolved_path()
     verify_model_file(weights, entry)
+    if config.architecture == "qorgau4_decoded":
+        from .learned import QorgauLearnedDetector
+
+        return QorgauLearnedDetector(config, entry, weights_path=weights)
+    if config.architecture != "coco80_raw":
+        raise DetectorError(
+            f"unsupported model.architecture {config.architecture!r}; "
+            "expected 'coco80_raw' or 'qorgau4_decoded'"
+        )
     return YOLOXOnnxDetector(config, entry, weights_path=weights)
