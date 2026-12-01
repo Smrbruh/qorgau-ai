@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import threading
 import time
 from dataclasses import replace
@@ -28,7 +27,7 @@ import cv2
 import numpy as np
 import yaml
 
-from ..config import PROJECT_ROOT, load_config
+from ..config import PROJECT_ROOT, load_config, selected_config_path
 from ..contracts import FramePacket
 from ..intelligence.engine import ViolationEngine
 from ..intelligence.evaluation.harness import scenario_frames
@@ -266,7 +265,7 @@ class ProcessingManager:
                 intelligence_cfg["policy_path"] = str(self._default_policy_path)
             # Experimental opt-in only: a config path from the environment. The
             # production default remains load_config(None, overrides=...).
-            experimental_config = os.environ.get("QORGAU_CONFIG_PATH") or None
+            experimental_config = selected_config_path()
             config = load_config(
                 experimental_config,
                 overrides={"pipeline": pipeline_cfg, "intelligence": intelligence_cfg},

@@ -83,3 +83,6 @@ desktop.ini
 # pytest temporary directories (created inside the repo by --basetemp defaults)
 pytest-of-*/
 
+
+# V2.2/V2.3 research weights are local-only (see models/manifest.json)
+models/profiles/

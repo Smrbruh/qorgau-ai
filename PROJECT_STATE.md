@@ -346,3 +346,16 @@ tests/integration/test_api.py
 1. Review the P6 candidate and source attachment. Preserve the deployment backup.
 2. Obtain authorized annotated footage, measured geometry and pilot policy.
 3. Run the documented field evaluation and sustained pilot-hardware tests.
+
+## V2.4 competition finalization
+
+* Branch `feat/v2-4-competition-finalization` from `origin/main` `3e26152`.
+* Three opt-in decoded four-class profiles: `performance` (V2.2/416), `balanced`
+  (V2.2/640), `precision` (V2.3/768). Legacy `yolox_nano` remains the default/rollback.
+* Contract verified: BGR, 0–255, top-left pad 114, NCHW static, decoded cxcywh,
+  obj×class, no grid decode, runtime ids 2/3/5/7.
+* Edge application benchmark (120 frames, 3 rounds): legacy 18.49 FPS, performance
+  16.42, balanced 7.76, precision 4.87; recommended competition profile performance.
+* 337 backend tests (0 fail, 1 skip) + 8 real-model tests; frontend build passes.
+* Limitations: reused validation split, no independent test metrics, no field
+  deployment; PyTorch parity not re-run locally; weights research-only pending rights.

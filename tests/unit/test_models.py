@@ -92,7 +92,7 @@ def test_manifest_rejects_bad_checksum_format(tmp_path):
 
 
 def test_entry_by_name_reports_available_models():
-    with pytest.raises(ModelError, match="available: yolox_nano"):
+    with pytest.raises(ModelError, match="available: .*yolox_nano"):
         entry_by_name("does_not_exist")
 
 

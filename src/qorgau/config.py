@@ -33,11 +33,41 @@ __all__ = [
     "load_config",
     "resolve_project_path",
     "DEFAULT_CONFIG_PATH",
+    "selected_config_path",
 ]
 
 #: Repository root (the directory that contains ``src/`` and ``configs/``).
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "default.yaml"
+
+PROFILE_CONFIGS = {
+    "performance": PROJECT_ROOT / "configs" / "profiles" / "performance.yaml",
+    "balanced": PROJECT_ROOT / "configs" / "profiles" / "balanced.yaml",
+    "precision": PROJECT_ROOT / "configs" / "profiles" / "precision.yaml",
+}
+
+
+def selected_config_path() -> Path | None:
+    """Resolve the opt-in runtime profile, or ``None`` for the production default.
+
+    ``QORGAU_CONFIG_PATH`` keeps precedence for an arbitrary config. Unknown profile
+    names fail closed. Switching profiles requires a process restart, which rebuilds
+    every source pipeline/tracker; no tracking state crosses a model switch.
+    """
+    explicit = os.environ.get("QORGAU_CONFIG_PATH")
+    if explicit:
+        return Path(explicit)
+    profile = (os.environ.get("QORGAU_PROFILE") or "").strip().lower()
+    if not profile or profile == "legacy":
+        return None
+    path = PROFILE_CONFIGS.get(profile)
+    if path is None or not path.is_file():
+        raise ConfigError(
+            f"unknown QORGAU_PROFILE {profile!r}; expected one of "
+            f"{sorted(PROFILE_CONFIGS)} or legacy"
+        )
+    return path
+
 
 VALID_DEVICES = ("cpu", "auto")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
@@ -75,6 +105,9 @@ class ModelConfig:
     letterbox_value: int = 114
     # Experimental preprocessing switch (default preserves production RGB input).
     input_color: str = "rgb"
+    # "coco80_raw" = legacy raw COCO head; "qorgau4_decoded" = V2.2/V2.3 decoded
+    # four-class head (1,N,9). Keep the production default unchanged.
+    architecture: str = "coco80_raw"
     min_box_size: float = 2.0
     # Optional region of interest, normalised (x, y, w, h) in [0, 1]. Full-frame
     # inference stays the default; ROI crop inference is an opt-in trade-off.
@@ -350,12 +383,20 @@ def _build_model(raw: Any) -> ModelConfig:
         input_color=(
             _as_str(data, "input_color", "model", ModelConfig.input_color) or "rgb"
         ).lower(),
+        architecture=(
+            _as_str(data, "architecture", "model", ModelConfig.architecture) or "coco80_raw"
+        ).lower(),
         min_box_size=_as_float(data, "min_box_size", "model", ModelConfig.min_box_size),
         inference_roi=_parse_roi(data.get("inference_roi"), "model.inference_roi"),
     )
 
     if cfg.input_color not in ("rgb", "bgr"):
         raise _err("model.input_color", f"must be 'rgb' or 'bgr', got {cfg.input_color!r}")
+    if cfg.architecture not in ("coco80_raw", "qorgau4_decoded"):
+        raise _err(
+            "model.architecture",
+            f"must be 'coco80_raw' or 'qorgau4_decoded', got {cfg.architecture!r}",
+        )
     if cfg.device not in VALID_DEVICES:
         raise _err(
             "model.device",

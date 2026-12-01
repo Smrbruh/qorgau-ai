@@ -133,6 +133,17 @@ remains opt-in. Field accuracy, event metrics and legal-violation accuracy remai
 [release notes](docs/releases/v0.2.0.md), [demo runbook](docs/demo-runbook.md),
 [defense notes](docs/defense-notes.md) and [pitch outline](docs/pitch-outline.md).
 
+V2.4 integrates the locally trained UVH-26 four-class YOLOX models as **opt-in**
+profiles: `performance` (V2.2 @416), `balanced` (V2.2 @640) and `precision`
+(V2.3 @768). They use decoded `1×N×9` outputs, BGR/top-left-114 preprocessing and the
+trained class order car/motorcycle/bus/truck; the legacy COCO model remains the
+production default and rollback. Measured application throughput on the N100:
+legacy 18.5 FPS, performance 16.4 FPS, balanced 7.8 FPS, precision 4.9 FPS. Recommended
+competition profile: **performance**; enable with `QORGAU_PROFILE=performance`, roll
+back with `legacy`. Validation used a repeatedly reused split and is **not** an
+independent field accuracy claim. See the
+[V2.4 readiness report](reports/v2_4-competition-readiness.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)

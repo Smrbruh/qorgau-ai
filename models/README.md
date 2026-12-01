@@ -50,3 +50,20 @@ discarded and nothing is installed. Re-downloading requires `--force`.
 3. Add a class-mapping note if the model is not COCO-80.
 4. Only then teach the detector to load it (one detector implementation per
    model family; no silent fallbacks).
+
+## V2.4 learned profiles
+
+Three research profiles are now registered in `models/manifest.json`; weights are
+git-ignored and were produced by the UVH-26 experiments:
+
+| Profile | Manifest name | Input | Output | SHA-256 |
+| --- | --- | --- | --- | --- |
+| performance | `qorgau_v2_2_416` | 416 | 1?3549?9 | `6fa7b4d2…4e85` |
+| balanced | `qorgau_v2_2_640` | 640 | 1?8400?9 | `d8ad08b0…6360` |
+| precision | `qorgau_v2_3_768` | 768 | 1?12096?9 | `d18861c1…96c2` |
+
+Select with `QORGAU_PROFILE=performance` (Control Center) or `--config
+configs/profiles/performance.yaml` (CLI). Unset or `legacy` restores the production
+`yolox_nano` model. These weights are **research-use only** until UVH-26 underlying
+image rights and weight redistribution are confirmed. See
+`docs/model-selection.md` and `reports/v2_4-competition-readiness.md`.

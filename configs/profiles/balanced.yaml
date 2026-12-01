@@ -1,0 +1,14 @@
+﻿# V2.4 Balanced profile: V2.2 @640, BGR decoded four-class.
+model:
+  name: qorgau_v2_2_640
+  path: models/profiles/v2_2_640.onnx
+  manifest_path: models/manifest.json
+  architecture: qorgau4_decoded
+  input_size: [640, 640]
+  input_color: bgr
+  confidence_threshold: 0.25
+  low_confidence_threshold: 0.10
+  nms_threshold: 0.65
+  class_filter: [2, 3, 5, 7]
+  letterbox_value: 114
+  min_box_size: 2.0
