@@ -73,6 +73,16 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   Brev GPU runbook were delivered. Accuracy targets remain blocked (no annotated
   evaluation data); no GPU was provisioned.
   [V1.3 report](reports/v1_3-training-foundation.md)
+* **V1.3.1 pre-training audit complete.** The fresh MobileNetV3 head is not ready for
+  GPU spend: our trainer cannot load the official YOLOX-Nano checkpoint, assignment
+  dropped overlaps, model selection used loss and no detection mAP existed. Fixed
+  overlap handling, added tested mAP50/mAP50-95/P/R/size-stratified metrics, switched
+  checkpoint selection to held-out mAP, and verified resume. Untrained ONNX comparison:
+  YOLOX-Nano 3.66 MB/0.90 M params/20–45 ms; QORGAU stride-16 w64 4.28 MB/23.9 ms;
+  stride-8 is slower. Recommendation: fine-tune official YOLOX-Nano; fresh head is a
+  fallback. Dataset planner enforces license limits (Open Images is not per-image
+  verified and not scene-disjoint). No GPU provisioned; accuracy blocked.
+  [V1.3.1 audit](reports/v1_3_1-training-audit.md)
 
 ## Verified commands
 

@@ -108,7 +108,94 @@ projections; replace them with the measured GPU epoch duration before spending.*
   `reports/v1_3-training-foundation.md`.
 * If the instance exceeds the agreed budget, stop it and report; do not continue.
 
-## 5. Reproduction on CPU (this repository)
+## 5. V1.3.1 GPU pilot (audited plan)
+
+**Primary experiment:** four-class fine-tune of the official YOLOX-Nano (Apache-2.0),
+initialised from `yolox_nano.pth`. **Fallback:** QORGAU-Vision-Nano stride-16/w64
+(fresh head) if YOLOX integration blocks progress. See
+`docs/decisions/0009-detector-architecture.md` and
+`docs/v1_3_1-training-config.md`.
+
+### Step 0 — no-cost pre-flight
+
+```bash
+# Local: the budget gate must pass before provisioning anything.
+python scripts/v1_3_1_budget.py --epoch-seconds <measured_gpu_epoch_s> \
+  --epochs 20 --hourly-rate <rate> --budget 3.00 --hard-stop 7.00
+```
+
+If `<measured_gpu_epoch_s>` is unknown, run the one-epoch GPU smoke first (step 2)
+and re-run the gate. No instance may run without a passing gate.
+
+### Step 1 — provision (owner approval, once)
+
+```bash
+brev create qorgau-v1-3-1-pilot --type g6.xlarge,g5.xlarge --min-disk 100 \
+  --startup-script @scripts/v1_3_brev_setup.sh
+brev shell qorgau-v1-3-1-pilot
+```
+
+Budget rule: L4/A10G only, no multi-GPU, no >$7 without written owner approval.
+Record `date -u`, instance type and hourly rate in the report.
+
+### Step 2 — measure one GPU epoch, then gate
+
+```bash
+cd ~/qorgau
+# YOLOX (primary)
+git clone --depth 1 --branch v0.3.0 https://github.com/Megvii-BaseDetection/YOLOX.git third_party/yolox
+python -m pip install -r third_party/yolox/requirements.txt
+python -m pip install -e third_party/yolox
+# Prepare a 4-class YOLOX exp and dataset from the audited manifest (do not download
+# non-commercial data). One epoch only:
+python -m yolox.tools.train -f <exp.py> -d 1 -b 16 --fp16 -o \
+  -c artifacts/v1_3_1/yolox_nano.pth --epochs 1
+# Record seconds/epoch, then gate:
+python scripts/v1_3_1_budget.py --epoch-seconds <epoch_s> --epochs 20 \
+  --hourly-rate <rate> --budget 3.00
+```
+
+### Step 3 — run and persist checkpoints
+
+```bash
+python -m yolox.tools.train -f <exp.py> -d 1 -b 16 --fp16 -o \
+  -c artifacts/v1_3_1/yolox_nano.pth --epochs 20
+sha256sum YOLOX_outputs/<exp>/last_epoch_ckpt.pth YOLOX_outputs/<exp>/best_ckpt.pth
+```
+
+Checkpoint rules: keep `last` and `best`; model selection uses held-out detection
+mAP50/mAP50-95 (`src/qorgau/training/metrics.py`), never training loss. Copy the two
+checkpoints and the metrics JSON off-instance before deletion.
+
+Fallback fresh-head run (checkpoint/resume already verified on CPU):
+
+```bash
+python scripts/v1_3_train.py --manifest datasets/vehicles/dataset_manifest.json \
+  --epochs 20 --batch 16 --amp --device cuda --workers 8 --stride 16 \
+  --resume auto --patience 5 --export artifacts/v1_3_train/vision_nano.onnx
+sha256sum artifacts/v1_3_train/last.pt artifacts/v1_3_train/best.pt
+```
+
+Resume check (must start at epoch N and restore best mAP):
+
+```bash
+python scripts/v1_3_train.py ... --resume auto --epochs 21
+```
+
+### Step 4 — stop and report
+
+```bash
+brev stop qorgau-v1-3-1-pilot
+# after copying artifacts:
+brev delete qorgau-v1-3-1-pilot
+```
+
+Report: measured epoch seconds, total instance hours, actual cost, mAP50/mAP50-95,
+precision/recall, size-stratified recall, checkpoint hashes and any stop-rule trigger.
+Accuracy claims require a physical-scene-disjoint annotated evaluation set; generic
+Open Images plans are image-level only.
+
+## 6. Reproduction on CPU (this repository)
 
 The training entry point is backend-agnostic (`--device cpu|cuda`), checkpointing and
 early stopping work identically. Data preparation:
