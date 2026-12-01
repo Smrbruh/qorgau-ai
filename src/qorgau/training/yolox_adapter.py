@@ -57,7 +57,13 @@ def decoded_to_detections(
     rows = np.asarray(output, dtype=np.float64).reshape(-1, np.asarray(output).shape[-1])
     if rows.shape[0] > max_rows:
         rows = rows[np.argsort(rows[:, 4:].max(axis=1))[-max_rows:]]
-    boxes = rows[:, :4]
+    # Upstream decode_outputs leaves centre/width/height (cx, cy, w, h): it adds the
+    # grid and exponentiates w/h but does not convert to xyxy. Convert explicitly.
+    cx, cy, width, height = rows[:, 0], rows[:, 1], rows[:, 2], rows[:, 3]
+    boxes = np.stack(
+        [cx - width / 2.0, cy - height / 2.0, cx + width / 2.0, cy + height / 2.0],
+        axis=1,
+    )
     class_scores = rows[:, 5:9]
     scores = class_scores.max(axis=1)
     class_indices = class_scores.argmax(axis=1)

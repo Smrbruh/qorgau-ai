@@ -27,15 +27,18 @@ def test_class_mapping_matches_runtime_coco_ids():
 
 def test_decoded_adapter_filters_nms_and_maps_classes():
     rows = np.zeros((5, 9), dtype=np.float32)
-    rows[0] = [10, 10, 50, 50, 0.9, 0.1, 0.9, 0.05, 0.02]  # motorcycle (index 1)
-    rows[1] = [12, 12, 52, 52, 0.9, 0.1, 0.8, 0.05, 0.02]  # duplicate, suppressed
-    rows[2] = [100, 100, 140, 140, 0.8, 0.85, 0.1, 0.02, 0.01]  # car (index 0)
-    rows[3] = [200, 200, 240, 240, 0.7, 0.1, 0.1, 0.1, 0.9]  # truck (index 3)
+    # Decoded YOLOX output is centre/width/height, not xyxy.
+    rows[0] = [30, 30, 40, 40, 0.9, 0.1, 0.9, 0.05, 0.02]  # motorcycle (index 1)
+    rows[1] = [32, 32, 40, 40, 0.9, 0.1, 0.8, 0.05, 0.02]  # duplicate, suppressed
+    rows[2] = [120, 120, 40, 40, 0.8, 0.85, 0.1, 0.02, 0.01]  # car (index 0)
+    rows[3] = [220, 220, 40, 40, 0.7, 0.1, 0.1, 0.1, 0.9]  # truck (index 3)
     detections = decoded_to_detections(rows, threshold=0.25, iou=0.45)
     ids = sorted(item["runtime_class_id"] for item in detections)
     assert 3 in ids and 2 in ids
     assert all(item["class_index"] in (0, 1, 2, 3) for item in detections)
     assert len(detections) == 3  # overlapping duplicate suppressed
+    car = next(item for item in detections if item["class_index"] == 0)
+    assert car["box"] == pytest.approx([100.0, 100.0, 140.0, 140.0])
 
 
 def test_adapter_returns_empty_for_low_scores():
