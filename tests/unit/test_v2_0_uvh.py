@@ -9,8 +9,20 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "v2_0_convert_uvh.py"
 NAMES = [
-    "Hatchback", "Sedan", "SUV", "MUV", "Bus", "Truck", "Three-wheeler",
-    "Two-wheeler", "LCV", "Mini-bus", "Tempo-traveller", "Bicycle", "Van", "Other",
+    "Hatchback",
+    "Sedan",
+    "SUV",
+    "MUV",
+    "Bus",
+    "Truck",
+    "Three-wheeler",
+    "Two-wheeler",
+    "LCV",
+    "Mini-bus",
+    "Tempo-traveller",
+    "Bicycle",
+    "Van",
+    "Other",
 ]
 
 
@@ -21,8 +33,14 @@ def build(tmp_path: Path) -> Path:
         ],
         "categories": [{"id": i + 1, "name": name} for i, name in enumerate(NAMES)],
         "annotations": [
-            {"id": index + 1, "image_id": 1, "category_id": index + 1,
-             "bbox": [10, 10, 30, 30], "area": 900, "iscrowd": 0}
+            {
+                "id": index + 1,
+                "image_id": 1,
+                "category_id": index + 1,
+                "bbox": [10, 10, 30, 30],
+                "area": 900,
+                "iscrowd": 0,
+            }
             for index in range(len(NAMES))
         ],
     }
@@ -34,33 +52,54 @@ def build(tmp_path: Path) -> Path:
 def test_conversion_maps_14_classes_to_4_and_excludes_bicycle(tmp_path):
     coco = build(tmp_path)
     result = subprocess.run(
-        [sys.executable, str(SCRIPT), "--coco", str(coco), "--output-dir",
-         str(tmp_path / "out"), "--data-root", "UVH-26-Val/data"],
-        capture_output=True, text=True, check=False,
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--coco",
+            str(coco),
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--data-root",
+            "UVH-26-Val/data",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     converted = json.loads((tmp_path / "out" / "annotations_val.json").read_text())
     manifest = json.loads((tmp_path / "out" / "uvh26_manifest.json").read_text())
     assert [category["name"] for category in converted["categories"]] == [
-        "car", "motorcycle", "bus", "truck"
+        "car",
+        "motorcycle",
+        "bus",
+        "truck",
     ]
     # 15 mapped annotations; bicycle excluded.
     assert len(converted["annotations"]) == 13
     assert manifest["camera_disjoint"] is False
     assert manifest["camera_metadata_present"] is False
     stats = manifest["splits"]["val"]
-    assert stats["class_counts"] == {
-        "car": 5, "motorcycle": 2, "bus": 3, "truck": 3
-    }
+    assert stats["class_counts"] == {"car": 5, "motorcycle": 2, "bus": 3, "truck": 3}
     assert stats["excluded_bicycle_or_unknown"] == 1
 
 
 def test_conversion_copies_license_and_image_path(tmp_path):
     coco = build(tmp_path)
     subprocess.run(
-        [sys.executable, str(SCRIPT), "--coco", str(coco), "--output-dir",
-         str(tmp_path / "out"), "--data-root", "UVH-26-Val/data"],
-        capture_output=True, text=True, check=False,
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--coco",
+            str(coco),
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--data-root",
+            "UVH-26-Val/data",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     converted = json.loads((tmp_path / "out" / "annotations_val.json").read_text())
     assert converted["licenses"][0]["name"] == "CC BY 4.0"
