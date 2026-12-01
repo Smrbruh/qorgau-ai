@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import random
 import sys
@@ -120,46 +119,24 @@ def collate(batch):
 
 
 # -------------------------------------------------------------------------- loss
-def build_targets(boxes, labels, height: int, width: int, stride: int, num_classes: int):
-    import torch
-
-    objectness = torch.zeros((height, width), dtype=torch.float32)
-    ltrb = torch.zeros((4, height, width), dtype=torch.float32)
-    classes = torch.zeros((num_classes, height, width), dtype=torch.float32)
-    positive = torch.zeros((height, width), dtype=torch.bool)
-    for box, label in zip(boxes.tolist(), labels.tolist(), strict=False):
-        x1, y1, x2, y2 = box
-        cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
-        col, row = int(cx // stride), int(cy // stride)
-        if not (0 <= row < height and 0 <= col < width):
-            continue
-        if positive[row, col]:
-            continue
-        positive[row, col] = True
-        objectness[row, col] = 1.0
-        px, py = (col + 0.5) * stride, (row + 0.5) * stride
-        ltrb[0, row, col] = max(0.0, (px - x1) / stride)
-        ltrb[1, row, col] = max(0.0, (py - y1) / stride)
-        ltrb[2, row, col] = max(0.0, (x2 - px) / stride)
-        ltrb[3, row, col] = max(0.0, (y2 - py) / stride)
-        classes[int(label), row, col] = 1.0
-    return objectness, ltrb, classes, positive
-
-
 def compute_loss(output, targets, num_classes: int, stride: int):
     import torch
+
+    from qorgau.training.assignment import assign_targets
 
     batch, _channels, height, width = output.shape
     obj_loss = output.new_tensor(0.0)
     box_loss = output.new_tensor(0.0)
     cls_loss = output.new_tensor(0.0)
     positives = 0
+    collisions = 0
     bce = torch.nn.functional.binary_cross_entropy_with_logits
     smooth = torch.nn.functional.smooth_l1_loss
     for index, target in enumerate(targets):
-        objectness, ltrb, classes, positive = build_targets(
+        objectness, ltrb, classes, positive, stats = assign_targets(
             target["boxes"], target["labels"], height, width, stride, num_classes
         )
+        collisions += stats["collisions"]
         objectness = objectness.to(output.device)
         ltrb = ltrb.to(output.device)
         classes = classes.to(output.device)
@@ -183,6 +160,7 @@ def compute_loss(output, targets, num_classes: int, stride: int):
         "box": float(box_loss.detach()) / normaliser,
         "cls": float(cls_loss.detach()) / normaliser,
         "positives": positives,
+        "collisions": collisions,
     }
 
 
@@ -233,6 +211,71 @@ def synthetic_manifest(tmp: Path, count: int, seed: int = 0) -> dict:
     return manifest
 
 
+def evaluate_model(model, loader, device, stride: int, max_images: int = 50) -> dict:
+    """Detection mAP/P/R on the validation split (loss is diagnostic only)."""
+    import torch
+
+    from qorgau.training.metrics import Detection, GroundTruth, evaluate_detections
+    from qorgau.training.model import NanoConfig, raw_to_detections
+
+    predictions: list[list[Detection]] = []
+    ground_truth: list[list[GroundTruth]] = []
+    seen = 0
+    model.eval()
+    with torch.no_grad():
+        for images, targets in loader:
+            outputs = model(images.to(device)).detach().cpu()
+            decoded = raw_to_detections(
+                outputs,
+                NanoConfig(input_size=INPUT, num_classes=4, stride=stride),
+                threshold=0.05,
+                iou_threshold=0.5,
+            )
+            for detections, target in zip(decoded, targets, strict=True):
+                scale = float(target["scale"])
+                dx, dy = target["offset"]
+
+                def to_original(box, scale=scale, dx=dx, dy=dy):
+                    return (
+                        (box[0] - dx) / scale,
+                        (box[1] - dy) / scale,
+                        (box[2] - dx) / scale,
+                        (box[3] - dy) / scale,
+                    )
+
+                predictions.append(
+                    [
+                        Detection(
+                            box=to_original(item["box"]),
+                            score=item["score"],
+                            class_id=item["class_id"],
+                        )
+                        for item in detections
+                    ]
+                )
+                ground_truth.append(
+                    [
+                        GroundTruth(box=to_original(box.tolist()), class_id=int(label))
+                        for box, label in zip(target["boxes"], target["labels"], strict=True)
+                    ]
+                )
+            seen += len(images)
+            if seen >= max_images:
+                break
+    if not ground_truth:
+        return {
+            "map50": 0.0,
+            "map50_95": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "recall_by_size": {},
+            "images": 0,
+        }
+    result = evaluate_detections(predictions, ground_truth, score_threshold=0.25).to_dict()
+    result["images"] = len(ground_truth)
+    return result
+
+
 def train(args: argparse.Namespace) -> int:
     torch, _torchvision = require_torch()
     from qorgau.training.model import build_model
@@ -248,13 +291,13 @@ def train(args: argparse.Namespace) -> int:
         torch.backends.cuda.matmul.allow_tf32 = True
 
     if args.synthetic_smoke:
-        manifest = synthetic_manifest(ROOT / "artifacts" / "v1_3_smoke_data", args.smoke_images)
-        output_dir = ROOT / "artifacts" / "v1_3_smoke"
+        output_dir = Path(args.output_dir) if args.output_dir else ROOT / "artifacts" / "v1_3_smoke"
+        manifest = synthetic_manifest(output_dir / "data", args.smoke_images)
     else:
         if not args.manifest:
             raise SystemExit("--manifest is required unless --synthetic-smoke is used")
         manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
-        output_dir = Path(args.output_dir)
+        output_dir = Path(args.output_dir or "artifacts/v1_3_train")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     augment = AugmentConfig()
@@ -290,14 +333,19 @@ def train(args: argparse.Namespace) -> int:
         collate_fn=collate,
     )
     model = build_model(
-        NanoConfig(input_size=INPUT, num_classes=4, pretrained_backbone=not args.no_pretrained)
+        NanoConfig(
+            input_size=INPUT,
+            num_classes=4,
+            stride=args.stride,
+            pretrained_backbone=not args.no_pretrained,
+        )
     ).to(device)
     parameters = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(parameters, lr=args.lr, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, args.epochs))
     scaler = torch.amp.GradScaler("cuda", enabled=args.amp and device.type == "cuda")
 
-    start_epoch, best = 0, math.inf
+    start_epoch, best_map = 0, -1.0
     resume_path = None
     if args.resume and args.resume != "auto":
         resume_path = Path(args.resume)
@@ -305,20 +353,20 @@ def train(args: argparse.Namespace) -> int:
         candidate = output_dir / "last.pt"
         resume_path = candidate if candidate.is_file() else None
     if resume_path and resume_path.is_file():
-        checkpoint = torch.load(resume_path, map_location=device)
+        checkpoint = torch.load(resume_path, map_location=device, weights_only=False)
         model.load_state_dict(checkpoint["model"])
         optimizer.load_state_dict(checkpoint["optimizer"])
         scheduler.load_state_dict(checkpoint["scheduler"])
         start_epoch = int(checkpoint["epoch"]) + 1
-        best = float(checkpoint["best"])
-        print(f"resumed {resume_path} at epoch {start_epoch}")
+        best_map = float(checkpoint.get("best_map", -1.0))
+        print(f"resumed {resume_path} at epoch {start_epoch} (best mAP50 {best_map:.4f})")
 
     history = []
     stale = 0
     for epoch in range(start_epoch, args.epochs):
         started = time.perf_counter()
         model.train()
-        totals = {"loss": 0.0, "obj": 0.0, "box": 0.0, "cls": 0.0, "positives": 0}
+        totals = {"loss": 0.0, "obj": 0.0, "box": 0.0, "cls": 0.0, "positives": 0, "collisions": 0}
         for images, targets in train_loader:
             images = images.to(device, non_blocking=True)
             optimizer.zero_grad(set_to_none=True)
@@ -328,7 +376,7 @@ def train(args: argparse.Namespace) -> int:
                 enabled=args.amp and device.type == "cuda",
             ):
                 output = model(images)
-                losses = compute_loss(output, targets, 4, INPUT // 16)
+                losses = compute_loss(output, targets, 4, INPUT // args.stride)
             if scaler.is_enabled():
                 scaler.scale(losses["loss"]).backward()
                 scaler.unscale_(optimizer)
@@ -339,7 +387,7 @@ def train(args: argparse.Namespace) -> int:
                 losses["loss"].backward()
                 torch.nn.utils.clip_grad_norm_(parameters, 5.0)
                 optimizer.step()
-            for key in ("loss", "obj", "box", "cls", "positives"):
+            for key in ("loss", "obj", "box", "cls", "positives", "collisions"):
                 totals[key] += losses[key]
         scheduler.step()
         steps = max(1, len(train_loader))
@@ -349,15 +397,24 @@ def train(args: argparse.Namespace) -> int:
             for images, targets in val_loader:
                 images = images.to(device)
                 output = model(images)
-                val_total += float(compute_loss(output, targets, 4, INPUT // 16)["loss"])
+                val_total += float(compute_loss(output, targets, 4, INPUT // args.stride)["loss"])
                 val_steps += 1
+        metrics = evaluate_model(
+            model, val_loader, device, args.stride, max_images=args.val_eval_images
+        )
         record = {
             "epoch": epoch,
             "train_loss": float(totals["loss"]) / steps,
             "val_loss": float(val_total) / max(1, val_steps),
+            "map50": metrics.get("map50", 0.0),
+            "map50_95": metrics.get("map50_95", 0.0),
+            "precision": metrics.get("precision", 0.0),
+            "recall": metrics.get("recall", 0.0),
+            "recall_by_size": metrics.get("recall_by_size", {}),
             "seconds": round(time.perf_counter() - started, 2),
             "images": len(train_dataset),
             "positives": int(totals["positives"]),
+            "assignment_collisions": int(totals["collisions"]),
             "lr": float(optimizer.param_groups[0]["lr"]),
         }
         history.append(record)
@@ -367,16 +424,24 @@ def train(args: argparse.Namespace) -> int:
             "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(),
             "epoch": epoch,
-            "best": best,
+            "best_map": best_map,
             "config": {
                 "input": INPUT,
                 "num_classes": 4,
+                "stride": args.stride,
                 "classes": manifest.get("class_names", []),
             },
         }
         torch.save(checkpoint, output_dir / "last.pt")
-        if record["val_loss"] < best - 1e-5:
-            best = record["val_loss"]
+        # Selection is by held-out detection mAP; training loss can never promote a
+        # checkpoint. mAP50 is primary, mAP50-95 breaks ties.
+        improved = record["map50"] > best_map + 1e-6 or (
+            abs(record["map50"] - best_map) <= 1e-6
+            and record["map50_95"] > (history[-2]["map50_95"] if len(history) > 1 else -1.0)
+        )
+        if improved:
+            best_map = record["map50"]
+            checkpoint["best_map"] = best_map
             torch.save(checkpoint, output_dir / "best.pt")
             stale = 0
         else:
@@ -390,7 +455,9 @@ def train(args: argparse.Namespace) -> int:
     summary = {
         "epochs_run": len(history),
         "history": history,
-        "best_val_loss": best,
+        "best_map50": best_map,
+        "selection_metric": "validation mAP50 (mAP50-95 tie-break); loss is diagnostic",
+        "stride": args.stride,
         "synthetic_smoke": bool(args.synthetic_smoke),
         "device": str(device),
         "amp": bool(args.amp and device.type == "cuda"),
@@ -442,7 +509,7 @@ def export_parity(model, export_path: Path, device, report_path: Path | None = N
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", default=None)
-    parser.add_argument("--output-dir", default="artifacts/v1_3_train")
+    parser.add_argument("--output-dir", default=None)
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--lr", type=float, default=3e-4)
@@ -455,6 +522,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=20261201)
     parser.add_argument("--export", default=None)
     parser.add_argument("--no-pretrained", action="store_true")
+    parser.add_argument("--stride", type=int, choices=(8, 16, 32), default=16)
+    parser.add_argument(
+        "--val-eval-images", type=int, default=50, help="cap validation images used for mAP"
+    )
     parser.add_argument("--synthetic-smoke", action="store_true")
     parser.add_argument("--smoke", action="store_true", help="stop after one epoch")
     parser.add_argument("--smoke-images", type=int, default=6)

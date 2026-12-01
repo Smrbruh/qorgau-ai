@@ -84,6 +84,14 @@ reached (median 23.77). See the [V1.3 report](reports/v1_3-training-foundation.m
 [dataset/license inventory](docs/v1_3-dataset-inventory.md) and
 [GPU runbook](docs/v1_3-gpu-runbook.md). Cloud training was not provisioned.
 
+V1.3.1 audits that foundation before GPU spend: detection mAP50/mAP50-95/P/R and
+size-stratified recall, overlap-safe target assignment, mAP-based checkpoint
+selection, verified resume and pretrained-weight loading, an Open Images acquisition
+planner with explicit license/scene limits, and an architecture decision favouring a
+four-class fine-tune of pretrained YOLOX-Nano over the fresh stride-16 head. See the
+[V1.3.1 audit](reports/v1_3_1-training-audit.md) and
+[ADR 0009](docs/decisions/0009-detector-architecture.md). No GPU was provisioned.
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)
