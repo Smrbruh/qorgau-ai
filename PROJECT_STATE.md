@@ -102,6 +102,13 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   decoded export is **cxcywh**; the adapter was fixed and tested. Small recall
   remains ≈0–0.4 %. No untouched evaluation scene was accessed.
   [V1.3.3 report](reports/v1_3_3-preprocessing.md)
+* **V1.3.4 validation gate: PARTIAL.** Protocol frozen before fresh access. On exposed
+  development scenes the frozen candidate is BGR+centered, score 0.30, persistent
+  recovery (dev F1 .639, IDF1 .419 vs .352). On the single V1.2 held-out scene it
+  improves mAP50 .643→.761, IDF1 .543→.745 and stationary coverage .375→.750, with
+  precision .761 and F1 .761 vs .783. Control Center: 16.4–16.6 FPS, API p95 29–33 ms,
+  128 MiB, preview OK. Production defaults retained; candidate is opt-in only.
+  [V1.3.4 report](reports/v1_3_4-validation-gate.md)
 
 ## Verified commands
 

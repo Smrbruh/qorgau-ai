@@ -107,6 +107,13 @@ Production defaults are unchanged. The production ONNX graph emits raw centre/lo
 (requires grid+exp decoding); the V1.3.2 decoded export is cxcywh, and its adapter was
 corrected. See the [V1.3.3 report](reports/v1_3_3-preprocessing.md).
 
+V1.3.4 freezes a validation protocol, selects BGR+centered (score 0.30) with
+persistent-recovery tracking on exposed scenes, and evaluates it once on the V1.2
+held-out scene: mAP50 .643→.761, IDF1 .543→.745, stationary coverage .375→.750,
+precision .761, F1 .761 vs .783. Decision: **PARTIAL** — candidate is opt-in, production
+defaults retained. Control Center measured 16.4–16.6 FPS, API p95 29–33 ms, 128 MiB.
+See the [V1.3.4 report](reports/v1_3_4-validation-gate.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)

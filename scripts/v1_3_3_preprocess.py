@@ -104,7 +104,14 @@ def load_scene(scene_dir: Path) -> dict:
 
 
 def detect_frame(
-    session, tensor, transform, variant_color, frame_id, source_id, timestamp_s
+    session,
+    tensor,
+    transform,
+    variant_color,
+    frame_id,
+    source_id,
+    timestamp_s,
+    score_threshold: float = 0.25,
 ) -> list[Detection]:
     name = session.get_inputs()[0].name
     raw = session.run(None, {name: tensor})[0]
@@ -115,7 +122,7 @@ def detect_frame(
     for index in range(len(boxes)):
         class_id = int(np.argmax(scores[index]))
         score = float(scores[index][class_id])
-        if score < 0.25 or class_id not in VEHICLE_NAMES:
+        if score < score_threshold or class_id not in VEHICLE_NAMES:
             continue
         keep.append((index, class_id, score))
     if not keep:
