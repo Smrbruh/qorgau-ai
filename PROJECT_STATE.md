@@ -150,6 +150,13 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   claim. `max_epoch` is env-controlled; YOLOX selects checkpoints by AP50-95. No weights
   or pilot metrics exist.
   [V2.1 report](reports/v2_1-gpu-training-pilot.md)
+* **V2.1.1 executable pilot prepared: READY, not executed.** Cloud training is
+  authorized by the competition organizers; the exact L40S 48 GB / $1.18/h workflow is
+  in `scripts/v2_1_1_run_pilot.sh`: CUDA check, isolated cu121 env, checkpoint transfer,
+  GPU-side 1,200/300 data prep with reserved 200-image final set, one-epoch budget gate,
+  20-epoch AMP fine-tune, ONNX export, pycocotools evaluation and artifact packaging.
+  Budget cap $5 (≈4.2 h). No instance was provisioned; no weights/metrics exist.
+  [V2.1.1 report](reports/v2_1_1-executable-pilot.md)
 
 ## Verified commands
 

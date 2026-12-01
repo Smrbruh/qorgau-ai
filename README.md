@@ -148,6 +148,14 @@ dHash dedup and a reserved 200-image final set, verified official trainer semant
 explicit owner approval and cloud-training compliance**; no GPU, weights or metrics
 exist. See the [V2.1 report](reports/v2_1-gpu-training-pilot.md).
 
+V2.1.1 turns that plan into one executable L40S workflow
+(`scripts/v2_1_1_run_pilot.sh`): CUDA check, isolated environment, checkpoint transfer,
+GPU-side 1,200/300 image preparation with a reserved 200-image final set, one-epoch
+budget gate, 20-epoch AMP fine-tune, ONNX export, pycocotools evaluation and packaged
+artifacts, capped at $5. Cloud training is authorized; **provisioning and execution
+remain pending owner action** — no weights or metrics are claimed. See the
+[V2.1.1 report](reports/v2_1_1-executable-pilot.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)
