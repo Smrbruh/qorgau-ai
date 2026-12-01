@@ -49,6 +49,11 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   offline frontend, README and publication artwork. Edge recaptured seven
   views using the authorized demo. The browser validator passed at 1920 × 1080
   and 1366 × 768. [Brand assets](docs/repository-settings.md#social-preview)
+* **V1 independent SVMOT research subset measured.** Evaluation covered 240
+  frames from two held-out physical scenes. Detection precision/recall were
+  .739/.393 and IDF1 was .391. Both engines missed all 14 labelled stationary
+  occupancy targets. Municipal accuracy and pilot deployment remain blocked.
+  [V1 evaluation](reports/v1-real-world-validation.md)
 
 ## Verified commands
 
