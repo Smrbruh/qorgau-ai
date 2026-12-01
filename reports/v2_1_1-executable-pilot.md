@@ -101,3 +101,23 @@ the GPU instance's latency is not a substitute.
 
 No result is fabricated. The next action is owner provisioning, then the exact commands
 above; report back the one-epoch time and final metrics for review.
+
+## 8. Patch audit (pre-execution hardening)
+
+| Item | Resolution |
+| --- | --- |
+| Pinned submodules | `git submodule update --init --recursive` before installs; aborts if `third_party/yolox/yolox` is absent |
+| CUDA checks | moved after the isolated cu121 install; host `nvidia-smi` remains only a preflight |
+| Directories / baseline | creates `artifacts/{v1_3_1,v1_3_2,v2_1_1}`, `YOLOX_outputs`, `datasets`; provisions `models/yolox_nano.onnx` via the verified manifest download |
+| Time limits | every long phase wrapped in `timeout`; deadline uses `RENTAL_START_EPOCH`, the $5/1.18 h budget and a 15 min transfer reserve; aborts with <300 s left |
+| Timing contamination | timing run uses `-expn qorgau_uvh26_timing`; the real run uses its own output namespace and clears stale full-run state |
+| Ignored objects | `iscrowd` annotations dropped; excluded classes counted; regression test added |
+| Cross-split dedup | one global dHash list across train and val; near-duplicates (Hamming ≤4) dropped and recorded; per-split hashes stored |
+| Final-set isolation | 200 final IDs disjoint from train/val/diagnostic; final images downloaded only at evaluation and rejected if near-duplicates of train/val |
+| ONNX parity | `scripts/v2_1_1_verify_parity.py` compares PyTorch vs ONNX decoded outputs; fails on abs >0.1 px or relative >1e-3 |
+| Packaging | tar runs under `set -e`; no `|| true`; SHA-256 written |
+| CLI verification | flags checked against the pinned implementations: YOLOX `-f/-d/-b/--fp16/-o/-c/-expn`; export `--output-name/--opset/--decode_in_inference/--no-onnxsim`; budget/prep/eval/download scripts |
+
+Focused tests: 4 data-prep tests pass; full regression **335 selected, 0 failed,
+1 skipped**, real-model **5 passed**; Git-Bash `bash -n` clean. No instance, weights or
+metrics exist; execution remains owner-provisioned.

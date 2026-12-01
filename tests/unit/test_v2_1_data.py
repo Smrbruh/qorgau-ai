@@ -133,3 +133,15 @@ def test_plan_only_writes_disjoint_conservative_splits(tmp_path):
     ]
     mapped = {0, 1, 2, 3}
     assert {annotation["category_id"] for annotation in train_ann["annotations"]} <= mapped
+
+
+def test_build_coco_ignores_crowd_and_excluded_classes(tmp_path):
+    from v2_1_prepare_data import build_coco
+
+    coco = make_coco(4)
+    coco["annotations"][0]["iscrowd"] = 1
+    coco["annotations"][1]["category_id"] = 14  # Bicycle
+    payload, stats = build_coco(coco, {1, 2, 3, 4}, tmp_path, "train", "train")
+    assert stats["images"] == 4
+    assert stats["annotations"] == 2
+    assert stats["excluded"] >= 1

@@ -40,7 +40,13 @@ from qorgau.training.metrics import (  # noqa: E402
 )
 from qorgau.training.yolox_adapter import decoded_to_detections  # noqa: E402
 from qorgau.vision.detector import YOLOXOnnxDetector  # noqa: E402
-from v2_1_prepare_data import build_coco, download_image, to_jpeg  # noqa: E402
+from v2_1_prepare_data import (  # noqa: E402
+    build_coco,
+    dhash,
+    download_image,
+    hamming,
+    to_jpeg,
+)
 
 HF = "https://huggingface.co/datasets/iisc-aim/UVH-26/resolve/main"
 BASELINE_MAP = {2: 0, 3: 1, 5: 2, 7: 3}
@@ -62,6 +68,14 @@ def prepare_final(work: Path, manifest_path: Path, val_json: Path) -> Path:
         download_image(entry["id"], entry["file_name"], "val", raw)
         to_jpeg(raw, target)
         raw.unlink(missing_ok=True)
+        digest = dhash(cv2.imread(str(target)))
+        training_hashes = (manifest.get("train", {}).get("dhash", [])
+                           + manifest.get("val", {}).get("dhash", []))
+        if any(hamming(digest, prior) <= 4 for prior in training_hashes):
+            raise SystemExit(
+                f"ABORT: final image {entry['id']} is a near-duplicate of train/val; "
+                "final evaluation set is contaminated."
+            )
     payload, stats = build_coco(val, {entry["id"] for entry in entries}, work, "final", "final")
     annotation = work / "annotations" / "annotations_final.json"
     annotation.write_text(json.dumps(payload) + "\n", encoding="utf-8")

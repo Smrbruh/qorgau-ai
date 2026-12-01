@@ -213,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
         "near_duplicates_removed": [],
     }
 
+    split_hashes: dict[str, list[int]] = {"train": [], "val": []}
+    global_hashes: list[int] = []
     for split, ids, source in (("train", train_ids, train_source), ("val", val_ids, val_source)):
         payload, stats = build_coco(source, set(ids), work, split, split)
         (annotations_dir / f"annotations_{split}.json").write_text(
@@ -224,7 +226,6 @@ def main(argv: list[str] | None = None) -> int:
         target_dir = work / f"{split}2017"
         target_dir.mkdir(parents=True, exist_ok=True)
         by_id = {image["id"]: image for image in source["images"]}
-        hashes: list[int] = []
         kept = 0
         kept_ids: set[int] = set()
         for image_id in ids:
@@ -238,18 +239,22 @@ def main(argv: list[str] | None = None) -> int:
                     raw.unlink(missing_ok=True)
                     continue
                 digest = dhash(image)
-                if any(hamming(digest, prior) <= 4 for prior in hashes):
-                    manifest["near_duplicates_removed"].append(image_id)
+                if any(hamming(digest, prior) <= 4 for prior in global_hashes):
+                    manifest["near_duplicates_removed"].append(
+                        {"image_id": image_id, "split": split}
+                    )
                     raw.unlink(missing_ok=True)
                     continue
-                hashes.append(digest)
+                global_hashes.append(digest)
+                split_hashes[split].append(digest)
                 to_jpeg(raw, target)
                 raw.unlink(missing_ok=True)
             kept += 1
             kept_ids.add(image_id)
         manifest[split]["images_kept"] = kept
         payload, stats = build_coco(source, kept_ids, work, split, split)
-        manifest[split] = {**stats, "images_kept": kept}
+        manifest[split] = {**stats, "images_kept": kept,
+                          "dhash": split_hashes[split]}
         (annotations_dir / f"annotations_{split}.json").write_text(
             json.dumps(payload) + "\n", encoding="utf-8"
         )
