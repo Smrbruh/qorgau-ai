@@ -54,6 +54,11 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   .739/.393 and IDF1 was .391. Both engines missed all 14 labelled stationary
   occupancy targets. Municipal accuracy and pilot deployment remain blocked.
   [V1 evaluation](reports/v1-real-world-validation.md)
+* **V1.1 research diagnosis.** The four-second V1 windows prevented the dwell
+  gate even with publisher identities. In an eight-second diagnostic, both
+  engines matched 1 of 4 targets with predicted inputs and 4 of 4 with
+  oracle boxes. Configuration comparisons used separate development scenes.
+  [Root-cause report](reports/v1_1-root-cause.md)
 
 ## Verified commands
 
