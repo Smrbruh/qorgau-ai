@@ -141,6 +141,13 @@ mAP50 **0.220**, mAP50-95 **0.116**, small recall 0/10. DAMO-YOLO-T is PyTorch-o
 fine-tune YOLOX-Nano first; no GPU was provisioned. See the
 [V2.0 data-readiness report](reports/v2_0-data-readiness.md).
 
+V2.1 prepares, but does not execute, the first UVH-26 YOLOX-Nano GPU pilot: conservative
+4-class mapping (ambiguous classes excluded), GPU-side 1,500/300 image preparation with
+dHash dedup and a reserved 200-image final set, verified official trainer semantics
+(AP50-95 checkpoint selection, env-controlled epochs). **Execution is BLOCKED pending
+explicit owner approval and cloud-training compliance**; no GPU, weights or metrics
+exist. See the [V2.1 report](reports/v2_1-gpu-training-pilot.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)

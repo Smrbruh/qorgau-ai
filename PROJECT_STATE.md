@@ -141,6 +141,15 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   prepared (62,746 boxes mapped; camera metadata absent → image-level splits only).
   No GPU, no training, no bulk download.
   [V2.0 report](reports/v2_0-data-readiness.md)
+* **V2.1 GPU pilot readiness: BLOCKED at execution gate.** Data prep, conservative
+  class audit and official YOLOX trainer config are ready, but no GPU was provisioned:
+  explicit owner approval and cloud-training compliance confirmation are still
+  required. Conservative mapping keeps 51,944 UVH boxes and excludes 11,553 ambiguous
+  ones (Three-wheeler, Tempo-traveller, Others, Bicycle). GPU-side script prepares
+  1,500/300 images plus a reserved 200-image final set, dHash dedup, no camera-disjoint
+  claim. `max_epoch` is env-controlled; YOLOX selects checkpoints by AP50-95. No weights
+  or pilot metrics exist.
+  [V2.1 report](reports/v2_1-gpu-training-pilot.md)
 
 ## Verified commands
 
