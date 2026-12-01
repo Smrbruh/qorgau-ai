@@ -195,7 +195,78 @@ precision/recall, size-stratified recall, checkpoint hashes and any stop-rule tr
 Accuracy claims require a physical-scene-disjoint annotated evaluation set; generic
 Open Images plans are image-level only.
 
-## 6. Reproduction on CPU (this repository)
+## 7. V1.3.2 official YOLOX execution plan
+
+Pinned upstream: `third_party/yolox` submodule at YOLOX `0.3.0`, commit
+`419778480ab6ec0590e5d3831b3afb3b46ab2aa3` (Apache-2.0). The 4-class experiment is
+`training/yolox_exp/qorgau_nano_4cls.py`. GPU readiness: **PARTIAL** — integration,
+CPU smoke and export verified locally; no GPU and no independent traffic-camera
+validation set exist.
+
+```bash
+# 0. Local, no cost: prepare the re-headed init checkpoint and verify transfer.
+python scripts/v1_3_2_yolox.py transfer
+python scripts/v1_3_2_yolox.py smoke          # CPU loss step, reload, export, parity
+python scripts/v1_3_1_budget.py --epoch-seconds 999 --epochs 1 --hourly-rate 0.85 \
+  --budget 3.00                                  # placeholder until the GPU epoch is measured
+
+# 1. Provision only after owner approval and hackathon-compliance confirmation.
+brev create qorgau-v1-3-2-yolox --type g6.xlarge,g5.xlarge --min-disk 100 \
+  --startup-script @scripts/v1_3_brev_setup.sh
+brev shell qorgau-v1-3-2-yolox
+cd ~/qorgau
+
+# 2. Isolated training environment + pinned upstream.
+python3.11 -m venv .venv-yolox
+.venv-yolox/bin/pip install --upgrade pip wheel
+.venv-yolox/bin/pip install -r requirements-training-cu121.txt
+.venv-yolox/bin/pip install -e third_party/yolox --no-deps
+nvidia-smi
+
+# 3. Dataset (must be legally usable; Open Images is a supplement only).
+python scripts/v1_3_2_prepare_yolox.py --manifest <dataset_manifest.json> \
+  --output datasets/vehicles_yolox
+export QORGAU_DATA_DIR=datasets/vehicles_yolox
+# Expected: datasets/vehicles_yolox/annotations_{train,val}.json + coco_report.json
+
+# 4. Measure exactly one GPU epoch, then gate.
+.venv-yolox/bin/python -m yolox.tools.train -f training/yolox_exp/qorgau_nano_4cls.py \
+  -d 1 -b 16 --fp16 -o -c artifacts/v1_3_2/yolox_nano_4cls_init.pth --epochs 1
+python scripts/v1_3_1_budget.py --epoch-seconds <measured> --epochs 20 \
+  --hourly-rate <rate> --budget 3.00
+# REFUSED output means: stop and report; do not continue.
+
+# 5. Full run (20 epochs, early stopping handled by the trainer's best checkpoint).
+.venv-yolox/bin/python -m yolox.tools.train -f training/yolox_exp/qorgau_nano_4cls.py \
+  -d 1 -b 16 --fp16 -o -c artifacts/v1_3_2/yolox_nano_4cls_init.pth --epochs 20
+sha256sum YOLOX_outputs/qorgau_nano_4cls/best_ckpt.pth \
+          YOLOX_outputs/qorgau_nano_4cls/last_epoch_ckpt.pth
+
+# 6. Export (the export graph includes YOLOX's decoded output).
+.venv-yolox/bin/python third_party/yolox/tools/export_onnx.py \
+  -f training/yolox_exp/qorgau_nano_4cls.py \
+  -c YOLOX_outputs/qorgau_nano_4cls/best_ckpt.pth \
+  --output-name artifacts/v1_3_2/yolox_nano_4cls.onnx --opset 17
+# Parity/contract check on the CPU box: run scripts/v1_3_2_yolox.py smoke before
+# training, and keep the ONNX hash in the report; do not trust an unverified export.
+
+# 7. Download artifacts (from the local machine; address from `brev ls`).
+#    scp <user>@<host>:~/qorgau/artifacts/v1_3_2/yolox_nano_4cls.onnx .
+#    scp <user>@<host>:~/qorgau/YOLOX_outputs/qorgau_nano_4cls/best_ckpt.pth .
+#    scp <user>@<host>:~/qorgau/YOLOX_outputs/qorgau_nano_4cls/*.json .
+
+# 8. Stop billing immediately; delete after copying artifacts.
+brev stop qorgau-v1-3-2-yolox
+brev delete qorgau-v1-3-2-yolox
+```
+
+Stop rules: budget gate refuses; validation mAP stays 0 after 2 epochs; checkpoint
+cannot resume; dataset license/scene isolation unverifiable; any security control
+bypass. Record instance type, hourly rate, start/stop time, measured epoch seconds and
+actual cost in the report. Accuracy requires the independent traffic-camera
+evaluation set, which is currently BLOCKED (`docs/v1_3_2-data-readiness.md`).
+
+## 8. Reproduction on CPU (this repository)
 
 The training entry point is backend-agnostic (`--device cpu|cuda`), checkpointing and
 early stopping work identically. Data preparation:

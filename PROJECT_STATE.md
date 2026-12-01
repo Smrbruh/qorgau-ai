@@ -83,6 +83,15 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   fallback. Dataset planner enforces license limits (Open Images is not per-image
   verified and not scene-disjoint). No GPU provisioned; accuracy blocked.
   [V1.3.1 audit](reports/v1_3_1-training-audit.md)
+* **V1.3.2 official YOLOX integration: PARTIAL GPU readiness.** Pinned Apache-2.0
+  YOLOX 0.3.0 as a submodule, built the 4-class Nano architecture, transferred
+  **636/642** tensors (only the six 80-class classification outputs reinitialized),
+  and verified one official-loss CPU step, checkpoint reload, ONNX export
+  (1×3549×9) and pixel-level parity (0.074 px). Preprocessing differs from the
+  production detector (official BGR/top-left vs production RGB/centered); an exact
+  adapter exists, production defaults unchanged. Independent traffic-camera
+  validation is **BLOCKED** on licensing. No GPU was provisioned or executed.
+  [V1.3.2 report](reports/v1_3_2-yolox-training.md)
 
 ## Verified commands
 
