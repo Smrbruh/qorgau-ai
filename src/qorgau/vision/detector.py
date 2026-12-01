@@ -219,11 +219,17 @@ def preprocess(
     pad_value: int = 114,
     center: bool = False,
     canvas: np.ndarray | None = None,
+    color: str = "rgb",
 ) -> tuple[np.ndarray, LetterboxTransform]:
     """Full detector preprocessing: letterbox + BGR->RGB + CHW float32 tensor."""
     canvas, transform = letterbox(image, input_size, pad_value=pad_value, center=center)
-    rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
-    tensor = np.ascontiguousarray(rgb.transpose(2, 0, 1)[None], dtype=np.float32)
+    if color == "bgr":
+        tensor = np.ascontiguousarray(canvas.transpose(2, 0, 1)[None], dtype=np.float32)
+    elif color == "rgb":
+        rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
+        tensor = np.ascontiguousarray(rgb.transpose(2, 0, 1)[None], dtype=np.float32)
+    else:
+        raise DetectorError(f"unsupported input_color {color!r}; expected 'rgb' or 'bgr'")
     return tensor, transform
 
 
@@ -544,6 +550,7 @@ class YOLOXOnnxDetector:
             self._config.input_size,
             pad_value=self._config.letterbox_value,
             canvas=self._canvas,
+            color=self._config.input_color,
         )
         after_preprocess = time.perf_counter()
         try:
