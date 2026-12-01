@@ -180,20 +180,23 @@ def evaluate_detections(
                     scores_cat.append(scores)
                     flags_cat.append(flags)
             if not scores_cat:
+                # A class with ground truth but no predictions scores AP=0 at this
+                # IoU; omitting it would inflate mAP by averaging only predicted
+                # classes.
+                aps.append(0.0)
                 continue
             scores = np.concatenate(scores_cat)
             flags = np.concatenate(flags_cat)
             order = np.argsort(scores)[::-1]
             aps.append(_ap(scores[order], flags[order], n_gt))
-        valid = [value for value in aps if not np.isnan(value)]
-        if not valid:
-            continue
-        ap50 = valid[0]
-        aps_all.extend(valid)
+        if not aps:
+            aps = [0.0] * len(iou_thresholds)
+        ap50 = float(aps[0])  # iou_thresholds starts at 0.5
+        aps_all.extend(aps)
         aps50.append(ap50)
         per_class[class_id] = {
-            "ap50": round(float(ap50), 6),
-            "ap": round(float(np.mean(valid)), 6),
+            "ap50": round(ap50, 6),
+            "ap": round(float(np.mean(aps)), 6),
             "n_gt": n_gt,
             "tp": class_tp,
             "fp": class_fp,

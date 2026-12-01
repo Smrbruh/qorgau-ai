@@ -73,6 +73,8 @@ class ModelConfig:
     class_filter: tuple[int, ...] = (2, 3, 5, 7)  # car, motorcycle, bus, truck
     num_threads: int = 0  # 0 => auto (min(4, cpu_count))
     letterbox_value: int = 114
+    # Experimental preprocessing switch (default preserves production RGB input).
+    input_color: str = "rgb"
     min_box_size: float = 2.0
     # Optional region of interest, normalised (x, y, w, h) in [0, 1]. Full-frame
     # inference stays the default; ROI crop inference is an opt-in trade-off.
@@ -345,10 +347,15 @@ def _build_model(raw: Any) -> ModelConfig:
         ),
         num_threads=_as_int(data, "num_threads", "model", ModelConfig.num_threads),
         letterbox_value=_as_int(data, "letterbox_value", "model", ModelConfig.letterbox_value),
+        input_color=(
+            _as_str(data, "input_color", "model", ModelConfig.input_color) or "rgb"
+        ).lower(),
         min_box_size=_as_float(data, "min_box_size", "model", ModelConfig.min_box_size),
         inference_roi=_parse_roi(data.get("inference_roi"), "model.inference_roi"),
     )
 
+    if cfg.input_color not in ("rgb", "bgr"):
+        raise _err("model.input_color", f"must be 'rgb' or 'bgr', got {cfg.input_color!r}")
     if cfg.device not in VALID_DEVICES:
         raise _err(
             "model.device",

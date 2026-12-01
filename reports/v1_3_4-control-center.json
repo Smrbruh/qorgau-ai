@@ -1,0 +1,32 @@
+[
+  {
+    "run": 1,
+    "startup_s": 3.32,
+    "state": "completed",
+    "frames": 120,
+    "worker_fps": 16.58,
+    "events": 0,
+    "wall_s": 8.13,
+    "api_p50_ms": 9.75,
+    "api_p95_ms": 29.55,
+    "rss_peak_mib": 128.2,
+    "preview_status": 200,
+    "preview_bytes": 46973,
+    "host_condition": "Edge/OneDrive/other apps running; not an isolated host"
+  },
+  {
+    "run": 2,
+    "startup_s": 3.32,
+    "state": "completed",
+    "frames": 120,
+    "worker_fps": 16.42,
+    "events": 0,
+    "wall_s": 8.38,
+    "api_p50_ms": 8.42,
+    "api_p95_ms": 32.74,
+    "rss_peak_mib": 128.2,
+    "preview_status": 200,
+    "preview_bytes": 46989,
+    "host_condition": "Edge/OneDrive/other apps running; not an isolated host"
+  }
+]

@@ -1,0 +1,16 @@
+# EXPERIMENTAL — V1.3.4 frozen diagnostic candidate. NOT a production default.
+#
+# BGR input + score 0.30 + persistent-recovery ByteTrack. Selected on previously
+# exposed development scenes and evaluated once on a previously exposed held-out
+# scene. Use only via QORGAU_CONFIG_PATH for experiments; do not ship as default
+# without independent validation.
+model:
+  input_color: bgr
+  confidence_threshold: 0.30
+tracker:
+  track_thresh: 0.30
+  new_track_thresh: 0.35
+  min_hits: 3
+  match_thresh: 0.85
+  max_lost_seconds: 2.5
+  max_lost_frames: 75

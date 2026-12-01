@@ -1,0 +1,39 @@
+{
+  "protocol": "V1.3.4 validation gate",
+  "frozen_utc": "2026-12-01T18:05:00Z",
+  "status": "frozen before fresh scene pixels or annotations were read",
+  "development_scenes": [
+    "seq_01_evening",
+    "seq_02_morning",
+    "seq_20_morning",
+    "seq_25_evening"
+  ],
+  "development_source": "previously exposed V1.2 dev + V1 private scenes",
+  "fresh_scene": "seq_13_evening (V1.2 frozen scene, 192 frames; first 45 pre-roll excluded, 147 scored)",
+  "fresh_access": "single evaluation after candidate freeze; no tuning or threshold changes",
+  "preprocessing": {
+    "production": "RGB + centered letterbox",
+    "candidate": "BGR + centered letterbox"
+  },
+  "score_threshold_grid": [0.20, 0.25, 0.30, 0.35, 0.40, 0.45],
+  "threshold_selection": "maximise development detection F1 at IoU 0.5 subject to precision >= 0.55; tie-break mAP50",
+  "tracker_candidates": {
+    "default": {"track_thresh": 0.5, "new_track_thresh": 0.6, "min_hits": 2, "max_lost_seconds": null},
+    "persistent_recovery": {"track_thresh": 0.30, "new_track_thresh": 0.35, "min_hits": 3, "match_thresh": 0.85, "max_lost_seconds": 2.5, "max_lost_frames": 75}
+  },
+  "tracker_selection": "maximise development global-assignment IDF1 at the frozen threshold; tie-break stationary coverage",
+  "metrics": {
+    "detection": ["precision", "recall", "f1", "map50", "map50_95", "small_recall", "occluded_recall"],
+    "tracking": ["idf1_global_assignment", "stationary_coverage_heuristic"],
+    "not_measured": ["event_f1", "legal_violation_accuracy"],
+    "reason": "SVMOT provides tracks but no zone/event annotations"
+  },
+  "definitions": {
+    "match_iou": 0.5,
+    "small_object": "min(width,height) < 32 px",
+    "occluded": "annotated occlusion fraction >= 0.3",
+    "stationary": "GT centre moved < 8 px over the previous 20 frames",
+    "idf1": "global Hungarian assignment over GT/predicted trajectory co-occurrence counts"
+  },
+  "promotion_rule": "promote only if fresh mAP50 and IDF1 improve with precision >= 0.55 and no >20% application throughput regression; otherwise retain experimental config"
+}

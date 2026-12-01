@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/brand/banner.webp" width="100%" alt="QORGAU AI Competition Edition v0.1.0. Local traffic analytics and human review.">
+  <img src="docs/assets/brand/banner.webp" width="100%" alt="QORGAU AI Competition Edition v0.2.0 candidate. Local traffic analytics and human review.">
 </p>
 
 <p align="center">
@@ -100,6 +100,39 @@ exists (licensing **BLOCKED**). See the
 [V1.3.2 report](reports/v1_3_2-yolox-training.md) and
 [data readiness](docs/v1_3_2-data-readiness.md).
 
+V1.3.3 measures the preprocessing mismatch on 624 previously exposed diagnostic frames:
+BGR + centered padding improves mAP50 .383→.567, F1 .521→.624 and occluded recall
+.065→.276 over the production RGB path, while padding alone changes almost nothing.
+Production defaults are unchanged. The production ONNX graph emits raw centre/log-wh
+(requires grid+exp decoding); the V1.3.2 decoded export is cxcywh, and its adapter was
+corrected. See the [V1.3.3 report](reports/v1_3_3-preprocessing.md).
+
+V1.3.4 freezes a validation protocol, selects BGR+centered (score 0.30) with
+persistent-recovery tracking on exposed scenes, and re-evaluates once on the
+**previously V1.2-evaluated** scene (diagnostic, not independent): mAP50 .643→.761,
+IDF1 .543→.745, stationary coverage .375→.750, precision .761, F1 .761 vs .783.
+Decision: **PARTIAL** — candidate is opt-in, production defaults retained. Control
+Center measured 16.4–16.6 FPS, API p95 29–33 ms, 128 MiB.
+See the [V1.3.4 report](reports/v1_3_4-validation-gate.md).
+
+V1.3.5 closes the research line: V1.3.4 is reclassified as a **frozen diagnostic
+re-evaluation** (the scene was already evaluated in V1.2), the candidate is exposed only
+through `configs/experimental_v1_3_4.yaml` plus opt-in `QORGAU_CONFIG_PATH`, and a
+P-C-C-P Control Center benchmark measures production 16.74 FPS vs candidate 15.57 FPS
+(−7 %, 129 MiB). AP mAP aggregation and IDF1/coverage definitions were audited and the
+AP omission bug fixed. Remaining blockers: no independent scene and no event
+annotations. See the [V1.3.5 report](reports/v1_3_5-research-closure.md).
+
+V1.4 finalizes the **v0.2.0 competition candidate** (not tagged; v0.1.0 remains the
+released edition). It adds no features or models: it fixes mAP aggregation, audits the
+metric definitions, rebuilds the offline frontend, and re-verifies the candidate in
+Edge, offline inference, authentication, evidence integrity and the full regression
+suite. Production defaults are unchanged; the experimental preprocessing candidate
+remains opt-in. Field accuracy, event metrics and legal-violation accuracy remain
+**BLOCKED**. See the [V1.4 readiness report](reports/v1_4-competition-readiness.md),
+[release notes](docs/releases/v0.2.0.md), [demo runbook](docs/demo-runbook.md),
+[defense notes](docs/defense-notes.md) and [pitch outline](docs/pitch-outline.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)
@@ -131,7 +164,7 @@ admin Security Center reports actual verification results. [Security and recover
 
 ## Documentation, limitations and citation
 
-[Documentation index](docs/README.md) · [Competition Edition notes](docs/releases/v0.1.0.md) · [Changelog](CHANGELOG.md) · [Citation metadata](CITATION.cff)
+[Documentation index](docs/README.md) · [v0.2.0 candidate notes](docs/releases/v0.2.0.md) · [v0.1.0 released edition](docs/releases/v0.1.0.md) · [Changelog](CHANGELOG.md) · [Citation metadata](CITATION.cff)
 
 Municipal evaluation needs authorized and independently annotated footage,
 measured geometry and an approved operational policy. The validated setup uses

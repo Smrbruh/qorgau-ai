@@ -92,6 +92,45 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   adapter exists, production defaults unchanged. Independent traffic-camera
   validation is **BLOCKED** on licensing. No GPU was provisioned or executed.
   [V1.3.2 report](reports/v1_3_2-yolox-training.md)
+* **V1.3.3 preprocessing experiment complete (diagnostic).** Four paired
+  preprocessing configurations on 624 previously exposed frames show colour order,
+  not padding, drives the gap: BGR+centered improves mAP50 .383→.567, F1 .521→.624,
+  occluded recall .065→.276, IDF1 .304→.386 and stationary coverage .398→.627 versus
+  the production RGB+centered path. Padding alone changes almost nothing; official
+  BGR+top-left is between. Production defaults unchanged. ONNX contract verified:
+  production output is raw centre/log-wh (requires grid+exp), while the V1.3.2
+  decoded export is **cxcywh**; the adapter was fixed and tested. Small recall
+  remains ≈0–0.4 %. No untouched evaluation scene was accessed.
+  [V1.3.3 report](reports/v1_3_3-preprocessing.md)
+* **V1.3.4 validation gate: PARTIAL.** Protocol frozen before fresh access. On exposed
+  development scenes the frozen candidate is BGR+centered, score 0.30, persistent
+  recovery (dev F1 .639, IDF1 .419 vs .352). On the **previously V1.2-evaluated**
+  scene it improves mAP50 .643→.761, IDF1 .543→.745 and stationary coverage
+  .375→.750, with precision .761 and F1 .761 vs .783. This is a frozen diagnostic
+  re-evaluation, **not independent validation**. Control Center: 16.4–16.6 FPS, API
+  p95 29–33 ms, 128 MiB, preview OK. Production defaults retained; candidate is
+  opt-in only.
+  [V1.3.4 report](reports/v1_3_4-validation-gate.md)
+* **V1.3.5 research closure: PARTIAL.** Corrected the independence claim (V1.3.4 is a
+  frozen diagnostic re-evaluation of a V1.2-evaluated scene, not independent).
+  Exposed the candidate only via `configs/experimental_v1_3_4.yaml` and the opt-in
+  `QORGAU_CONFIG_PATH`; production defaults unchanged. Interleaved Control Center
+  benchmark: production 16.74 FPS vs candidate 15.57 FPS (−7 %), RSS ≈129 MiB.
+  Fixed the AP bug that omitted classes with GT but no predictions; global IDF1 and
+  heuristic coverage definitions documented. `origin/main` (`610569e`) merge-tree is
+  conflict-free; release tag `v0.1.0` untouched. Remaining blockers: no independent
+  scene, no event annotations.
+  [V1.3.5 report](reports/v1_3_5-research-closure.md)
+* **V1.4 competition finalization: PASS as a competition candidate, BLOCKED for
+  field/pilot.** Version 0.2.0 candidate (v0.1.0 tag untouched). No new features,
+  models, training or downloads. Full regression 334 tests (329 + 5 real-model), lint
+  clean, frontend rebuilt; Edge workflows passed (two viewports, security/inference/
+  crash recovery); offline inference and model checksum verified. Control Center
+  production defaults: 16.74 FPS, API p95 30–58 ms, ≈128 MiB; experimental candidate
+  15.57 FPS and opt-in only. `origin/main` `610569e` merge-tree conflict-free.
+  Remaining blockers: no independent annotated traffic-camera scene, no event
+  annotations, small-object/night recall weak.
+  [V1.4 report](reports/v1_4-competition-readiness.md)
 
 ## Verified commands
 

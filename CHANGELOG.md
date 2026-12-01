@@ -12,6 +12,25 @@
   diagrams, evidence charts and citation metadata.
 - Prepared the release covers and owner checklist for repository presentation.
 
+## 0.2.0 — Competition candidate (unreleased)
+
+Candidate prepared 2026-12-01; **not tagged or released**. v0.1.0 remains the released
+edition. No new model, architecture, training, dataset or GPU work.
+
+- Fixed mAP aggregation for classes with ground truth but no predictions (now AP=0 at
+  every IoU instead of being omitted); added regression coverage.
+- Added global-assignment IDF1 for evaluation and documented heuristic stationary
+  coverage as a non-event metric.
+- Exposed the V1.3.4 frozen preprocessing candidate only as
+  `configs/experimental_v1_3_4.yaml` via opt-in `QORGAU_CONFIG_PATH`; production
+  defaults (RGB, 0.35, default tracker) unchanged.
+- Added `model.input_color` (default `rgb`) and validation for the experimental path.
+- Verified compatibility with `origin/main` (`610569e`) by conflict-free merge-tree.
+- Rebuilt the offline frontend and passed Edge browser workflows (two viewports,
+  security center, inference, crash recovery) and the full regression suite.
+- Added release notes, demo runbook, technical defense notes, pitch outline and the
+  V1.4 readiness report; corrected the V1.3.4 independence claim.
+
 ## 0.1.0 — Competition Edition
 
 Prepared 2026-12-01. Publication requires owner approval.

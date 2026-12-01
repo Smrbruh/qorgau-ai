@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import threading
 import time
 from dataclasses import replace
@@ -263,8 +264,12 @@ class ProcessingManager:
             if zones_path is not None:
                 pipeline_cfg["zones_path"] = str(zones_path)
                 intelligence_cfg["policy_path"] = str(self._default_policy_path)
+            # Experimental opt-in only: a config path from the environment. The
+            # production default remains load_config(None, overrides=...).
+            experimental_config = os.environ.get("QORGAU_CONFIG_PATH") or None
             config = load_config(
-                overrides={"pipeline": pipeline_cfg, "intelligence": intelligence_cfg}
+                experimental_config,
+                overrides={"pipeline": pipeline_cfg, "intelligence": intelligence_cfg},
             )
             self._set_state(state="running")
             self._db.execute(

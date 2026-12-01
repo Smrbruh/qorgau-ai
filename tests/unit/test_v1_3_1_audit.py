@@ -66,6 +66,13 @@ class TestMap:
         assert result.map50 == pytest.approx(1.0)
         assert result.map50_95 < 1.0
 
+    def test_class_with_gt_but_no_predictions_scores_zero(self):
+        gt = [[GroundTruth((0, 0, 40, 40), 0), GroundTruth((100, 0, 140, 40), 1)]]
+        preds = [[Detection((0, 0, 40, 40), 0.9, 0)]]
+        result = evaluate_detections(preds, gt)
+        assert result.map50 == pytest.approx(0.5)
+        assert result.per_class[1]["ap50"] == 0.0
+
     def test_size_stratified_recall(self):
         small = (0, 0, 20, 20)
         large = (100, 100, 300, 300)
