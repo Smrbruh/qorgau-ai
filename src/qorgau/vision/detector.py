@@ -214,7 +214,11 @@ def letterbox(
 
 
 def preprocess(
-    image: np.ndarray, input_size: tuple[int, int], pad_value: int = 114, center: bool = False
+    image: np.ndarray,
+    input_size: tuple[int, int],
+    pad_value: int = 114,
+    center: bool = False,
+    canvas: np.ndarray | None = None,
 ) -> tuple[np.ndarray, LetterboxTransform]:
     """Full detector preprocessing: letterbox + BGR->RGB + CHW float32 tensor."""
     canvas, transform = letterbox(image, input_size, pad_value=pad_value, center=center)
@@ -228,9 +232,16 @@ def restore_boxes(boxes_xyxy: np.ndarray, transform: LetterboxTransform) -> np.n
     return transform.to_source(boxes_xyxy)
 
 
+_GRID_CACHE: dict[tuple[tuple[int, int], tuple[int, ...]], tuple[np.ndarray, ...]] = {}
+
+
 def _grid_for(
     input_size: tuple[int, int], strides: Sequence[int]
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    key = (tuple(input_size), tuple(strides))
+    cached = _GRID_CACHE.get(key)
+    if cached is not None:
+        return cached  # type: ignore[return-value]
     width, height = input_size
     xs: list[np.ndarray] = []
     ys: list[np.ndarray] = []
@@ -241,11 +252,14 @@ def _grid_for(
         xs.append(grid_x.reshape(-1))
         ys.append(grid_y.reshape(-1))
         stride_per_anchor.append(np.full(hs * ws, stride))
-    return (
+    grid = (
         np.concatenate(xs).astype(np.float32),
         np.concatenate(ys).astype(np.float32),
         np.concatenate(stride_per_anchor).astype(np.float32),
     )
+    if len(_GRID_CACHE) < 8:
+        _GRID_CACHE[key] = grid
+    return grid
 
 
 def decode_yolox_output(
@@ -253,11 +267,16 @@ def decode_yolox_output(
     input_size: tuple[int, int],
     num_classes: int = 80,
     strides: Sequence[int] = DEFAULT_STRIDES,
+    score_floor: float = 0.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Decode raw YOLOX head output into boxes (model space) and per-class scores.
 
     Returns ``(boxes_xyxy (N,4) float64, scores (N,num_classes) float64)`` where
     scores are ``obj * cls`` as required by the YOLOX reference decoding.
+
+    ``score_floor`` drops rows whose best class score cannot reach the configured
+    low-confidence floor *before* decoding. This is output-equivalent for emitted
+    detections and avoids decoding all anchors on the CPU.
     """
     preds = np.asarray(output, dtype=np.float32)
     if preds.ndim == 3:
@@ -275,6 +294,18 @@ def decode_yolox_output(
             f"output anchors ({preds.shape[0]}) do not match the {input_size} input grid "
             f"({grid_x.size}) for strides {tuple(strides)}"
         )
+    if score_floor > 0.0:
+        best_class = preds[:, 5:].max(axis=1)
+        keep_rows = (preds[:, 4] * best_class) > score_floor
+        if not keep_rows.any():
+            return (
+                np.zeros((0, 4), dtype=np.float32),
+                np.zeros((0, num_classes), dtype=np.float32),
+            )
+        preds = preds[keep_rows]
+        grid_x = grid_x[keep_rows]
+        grid_y = grid_y[keep_rows]
+        stride_vec = stride_vec[keep_rows]
 
     cx = (preds[:, 0] + grid_x) * stride_vec
     cy = (preds[:, 1] + grid_y) * stride_vec
@@ -365,6 +396,8 @@ class YOLOXOnnxDetector:
         }
         self.inference_count = 0
         self.roi_crops = 0
+        # Reused letterbox canvas; allocation per frame was a measurable cost.
+        self._canvas: np.ndarray | None = None
 
     # -- ROI ---------------------------------------------------------------
     def _roi_pixels(self, frame: FramePacket) -> tuple[int, int, int, int] | None:
@@ -503,10 +536,14 @@ class YOLOXOnnxDetector:
             offset_x, offset_y, roi_x1, roi_y1 = roi
             image = image[offset_y:roi_y1, offset_x:roi_x1]
             self.roi_crops += 1
+        if self._canvas is None:
+            width, height = self._config.input_size
+            self._canvas = np.full((height, width, 3), self._config.letterbox_value, dtype=np.uint8)
         tensor, transform = preprocess(
             image,
             self._config.input_size,
             pad_value=self._config.letterbox_value,
+            canvas=self._canvas,
         )
         after_preprocess = time.perf_counter()
         try:
@@ -520,6 +557,7 @@ class YOLOXOnnxDetector:
             self._config.input_size,
             num_classes=len(COCO80_CLASSES),
             strides=self._strides,
+            score_floor=self._config.low_confidence_threshold,
         )
         detections = self._postprocess(boxes, scores, transform, frame, offset=(offset_x, offset_y))
 

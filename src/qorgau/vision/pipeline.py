@@ -211,6 +211,8 @@ class VisionPipeline:
             degraded_contrast=config.quality.degraded_contrast,
         )
         self._closed = False
+        if config.pipeline.opencv_threads > 0:
+            cv2.setNumThreads(config.pipeline.opencv_threads)
         self.frame_sink = None
         # Optional readiness callback. It runs on every processed frame before drawing.
         self.frame_sink_ready = None

@@ -59,6 +59,20 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   engines matched 1 of 4 targets with predicted inputs and 4 of 4 with
   oracle boxes. Configuration comparisons used separate development scenes.
   [Root-cause report](reports/v1_1-root-cause.md)
+* **V1.2 vision recovery research.** The frozen candidate improved IDF1
+  .539 → .682 and stationary event F1 .545 → .800 on one fresh physical scene.
+  End-to-end FPS missed the minimum in both timing runs. The research
+  candidate has no production promotion.
+  [V1.2 report](reports/v1_2-vision-recovery.md)
+* **V1.3 specialized vision training foundation.** Detector decode prefilter, cached
+  anchor grid and reusable canvas cut post-processing from 5.2–7.6 ms to 2.0–2.5 ms;
+  interleaved benchmark median 23.77 FPS (target 25 missed, minimum 15 passed, RSS
+  105.8 MiB). Tracker-only recovery retains more observed tracks (18 vs 16) without
+  an IDF1 claim. Dataset license gate + scene-disjoint conversion, MobileNetV3-Small
+  training foundation, CPU smoke 1.09 s/epoch, ONNX parity 4.29e-06, and a pinned
+  Brev GPU runbook were delivered. Accuracy targets remain blocked (no annotated
+  evaluation data); no GPU was provisioned.
+  [V1.3 report](reports/v1_3-training-foundation.md)
 
 ## Verified commands
 
@@ -67,7 +81,7 @@ python -m qorgau serve --port 8080          # control center + API + UI
 python scripts/validate_p5_browser.py --video artifacts/p5/parking.webm --output artifacts/p5/demo
 python scripts/validate_p53_browser.py --video artifacts/p5/parking.webm --output artifacts/p53/screens
 python benchmarks/scientific_p52.py --output reports/p5_2-results.json
-python -m pytest -q                         # 265 passed, including real-model tests
+python -m pytest -q                         # 293 tests; 288 selected without weights
 ruff check src tests scripts benchmarks     # clean
 cd frontend && npm run build                # TypeScript strict + Vite bundle
 ```

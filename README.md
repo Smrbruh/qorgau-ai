@@ -71,6 +71,19 @@ the generated `admin` bootstrap password private and change it after signing in.
 The runbook covers the unsigned PowerShell wrapper, the authorized demo clip
 and running offline after provisioning. [Windows and offline runbook](docs/control-center.md)
 
+## V1.3 research: specialized vision foundation
+
+The V1.3 branch adds measured detector runtime optimizations (decode prefilter, cached
+anchor grid, reusable letterbox canvas; post-processing 5.2–7.6 ms → 2.0–2.5 ms),
+tracker-only recovery experiments, a license-gated dataset converter with
+physical-scene-disjoint splits, and a QORGAU-Vision-Nano training foundation
+(MobileNetV3-Small backbone, augmentation suite, AMP/checkpoint/early-stop, ONNX export
+with numerical parity). Local CPU smoke: 1.09 s/epoch on 5 images, parity 4.29e-06.
+Accuracy targets remain **blocked** without annotated evaluation data; 25 FPS was not
+reached (median 23.77). See the [V1.3 report](reports/v1_3-training-foundation.md),
+[dataset/license inventory](docs/v1_3-dataset-inventory.md) and
+[GPU runbook](docs/v1_3-gpu-runbook.md). Cloud training was not provisioned.
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)

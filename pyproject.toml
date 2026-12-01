@@ -52,6 +52,7 @@ addopts = "-q"
 markers = [
   "real_model: requires the real YOLOX-Nano ONNX weights (excluded from CI)",
   "slow: longer-running integration test",
+  "training: requires optional PyTorch/training dependencies",
 ]
 filterwarnings = ["error::DeprecationWarning:qorgau.*"]
 

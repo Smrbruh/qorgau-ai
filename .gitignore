@@ -36,6 +36,11 @@ models/*.torchscript
 models/*.part
 models/.cache/
 
+# --- Datasets and training outputs ------------------------------------------
+datasets/
+checkpoints/
+*.pt
+
 # --- Video / data -----------------------------------------------------------
 # No surveillance footage, private recordings or downloaded test clips in git.
 data/*
