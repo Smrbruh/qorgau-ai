@@ -1,0 +1,11 @@
+# CPU training dependency set (development smoke tests only).
+# Install: python -m pip install -r requirements-training.txt
+torch==2.5.1+cpu; sys_platform == "win32"
+torchvision==0.20.1+cpu; sys_platform == "win32"
+torch==2.5.1; sys_platform != "win32"
+torchvision==0.20.1; sys_platform != "win32"
+onnx==1.17.0
+onnxruntime==1.20.1
+numpy>=2.0,<3
+opencv-python-headless>=4.10,<5
+PyYAML>=6.0,<7

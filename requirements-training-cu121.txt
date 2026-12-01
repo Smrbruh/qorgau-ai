@@ -1,0 +1,10 @@
+# Pinned GPU training dependencies for NVIDIA Brev (CUDA 12.1).
+# Python 3.11, PyTorch 2.5.1 cu121.
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch==2.5.1+cu121
+torchvision==0.20.1+cu121
+onnx==1.17.0
+onnxruntime-gpu==1.20.1
+numpy>=2.0,<3
+opencv-python-headless>=4.10,<5
+PyYAML>=6.0,<7

@@ -145,6 +145,9 @@ class PipelineConfig:
     # Bounded latency-sample buffer (0 = unlimited). Prevents unbounded memory
     # growth on multi-hour runs.
     metrics_max_samples: int = 20000
+    # OpenCV worker threads. 0 keeps OpenCV's default. Setting 1 avoids contention
+    # with ONNX Runtime's intra-op pool on small CPUs (measured on the N100).
+    opencv_threads: int = 0
     reconnect_attempts: int = 5
     reconnect_backoff_s: float = 2.0
     max_consecutive_read_failures: int = 30
@@ -435,6 +438,7 @@ def _build_pipeline(raw: Any) -> PipelineConfig:
         metrics_max_samples=_as_int(
             data, "metrics_max_samples", "pipeline", PipelineConfig.metrics_max_samples
         ),
+        opencv_threads=_as_int(data, "opencv_threads", "pipeline", PipelineConfig.opencv_threads),
         reconnect_attempts=_as_int(
             data, "reconnect_attempts", "pipeline", PipelineConfig.reconnect_attempts
         ),
