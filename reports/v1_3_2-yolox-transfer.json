@@ -1,0 +1,117 @@
+{
+  "checkpoint": "C:\\Users\\sayni\\Documents\\Codex\\2026-11-29\\you-are-a-senior-ml-research\\outputs\\KSBC-RAG\\qorgau-ai\\artifacts\\v1_3_1\\yolox_nano.pth",
+  "checkpoint_sha256": "cd28f55fbbc1829f99d9ac9b38a16d259a22889739c8728ea877610201feff7b",
+  "upstream_commit": "419778480ab6ec0590e5d3831b3afb3b46ab2aa3",
+  "num_classes": 4,
+  "tensors_source": 642,
+  "tensors_matched": 636,
+  "tensors_skipped": 6,
+  "skipped": [
+    [
+      "head.cls_preds.0.bias",
+      "shape (80,) vs (4,)"
+    ],
+    [
+      "head.cls_preds.0.weight",
+      "shape (80, 64, 1, 1) vs (4, 64, 1, 1)"
+    ],
+    [
+      "head.cls_preds.1.bias",
+      "shape (80,) vs (4,)"
+    ],
+    [
+      "head.cls_preds.1.weight",
+      "shape (80, 64, 1, 1) vs (4, 64, 1, 1)"
+    ],
+    [
+      "head.cls_preds.2.bias",
+      "shape (80,) vs (4,)"
+    ],
+    [
+      "head.cls_preds.2.weight",
+      "shape (80, 64, 1, 1) vs (4, 64, 1, 1)"
+    ]
+  ],
+  "missing_after_load": [
+    "head.cls_preds.0.weight",
+    "head.cls_preds.0.bias",
+    "head.cls_preds.1.weight",
+    "head.cls_preds.1.bias",
+    "head.cls_preds.2.weight",
+    "head.cls_preds.2.bias"
+  ],
+  "matched_parameters": 912055,
+  "model_parameters": 912835,
+  "coverage_fraction": 0.999146,
+  "reinitialized": {
+    "tensors": [
+      "head.cls_preds.0.weight",
+      "head.cls_preds.0.bias",
+      "head.cls_preds.1.weight",
+      "head.cls_preds.1.bias",
+      "head.cls_preds.2.weight",
+      "head.cls_preds.2.bias"
+    ],
+    "reason": "4-class head outputs (cls_preds) have different shapes; they are freshly initialized and must be trained"
+  },
+  "smoke": {
+    "step_seconds_cpu": 0.812,
+    "loss": 13.489337921142578,
+    "loss_finite": true,
+    "num_fg": 5.0,
+    "batch": 2,
+    "input": [
+      1,
+      3,
+      416,
+      416
+    ]
+  },
+  "reload": {
+    "checkpoint": "C:\\Users\\sayni\\Documents\\Codex\\2026-11-29\\you-are-a-senior-ml-research\\outputs\\KSBC-RAG\\qorgau-ai\\artifacts\\v1_3_2\\yolox_nano_4cls_smoke.pth",
+    "sha256": "35fae99429f677e267f29038fd8f58130c98938cbb6b07e53d02e9ff85750ab2",
+    "tensors": 642,
+    "weights_equal": true
+  },
+  "onnx": {
+    "path": "C:\\Users\\sayni\\Documents\\Codex\\2026-11-29\\you-are-a-senior-ml-research\\outputs\\KSBC-RAG\\qorgau-ai\\artifacts\\v1_3_2\\yolox_nano_4cls_smoke.onnx",
+    "size_bytes": 3756338,
+    "output_shape": [
+      1,
+      3549,
+      9
+    ],
+    "max_abs_diff": 0.0735931396484375,
+    "max_relative_diff": 0.0005979806883260608,
+    "parity_ok": true,
+    "contract": "YOLOX decoded output: [x1,y1,x2,y2,obj,class_scores(4)]; boxes in input pixels, class scores already objectness-multiplied",
+    "decoded_rows": 3498,
+    "nms_kept": 50,
+    "class_indices_seen": [
+      1,
+      2
+    ],
+    "all_classes_valid": true,
+    "class_mapping": {
+      "model_index_to_runtime_coco_id": {
+        "0": 2,
+        "1": 3,
+        "2": 5,
+        "3": 7
+      },
+      "names": [
+        "car",
+        "motorcycle",
+        "bus",
+        "truck"
+      ]
+    },
+    "note": "Numerical parity and plumbing only; accuracy is not measured."
+  },
+  "preprocessing": {
+    "official_yolox": "BGR kept, top-left letterbox, 0-255, CHW",
+    "production_qorgau_detector": "BGR\u2192RGB, centered letterbox, CHW",
+    "match": false,
+    "consequence": "The 4-class model must use preprocess_yolox (verified equal to official preproc). Production defaults are unchanged; switching requires a separate validated change."
+  }
+}

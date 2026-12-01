@@ -92,6 +92,14 @@ four-class fine-tune of pretrained YOLOX-Nano over the fresh stride-16 head. See
 [V1.3.1 audit](reports/v1_3_1-training-audit.md) and
 [ADR 0009](docs/decisions/0009-detector-architecture.md). No GPU was provisioned.
 
+V1.3.2 integrates the pinned Apache-2.0 YOLOX 0.3.0 trainer as a submodule, transfers
+the official Nano checkpoint into a 4-class (car/motorcycle/bus/truck) head, and
+verifies a CPU loss step, checkpoint reload, ONNX export and pixel-level parity. GPU
+readiness is **PARTIAL**: no GPU run and no independent traffic-camera validation set
+exists (licensing **BLOCKED**). See the
+[V1.3.2 report](reports/v1_3_2-yolox-training.md) and
+[data readiness](docs/v1_3_2-data-readiness.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)
