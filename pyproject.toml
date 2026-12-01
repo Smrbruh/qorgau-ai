@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qorgau-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "QORGAU AI - local traffic analytics and human-review control center"
 readme = "README.md"
 requires-python = ">=3.11"
