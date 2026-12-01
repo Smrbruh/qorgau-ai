@@ -54,7 +54,7 @@ def main():
     budget = (
         (255_000_000 if args.reuse_development else 300_000_000)
         if args.split == "development"
-        else 170_000_000
+        else 195_000_000
     )
     remote = RemoteZip(protocol["archive_bytes"], budget)
     with zipfile.ZipFile(remote) as archive:

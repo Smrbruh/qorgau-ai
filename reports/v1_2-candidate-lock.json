@@ -31,7 +31,7 @@
   "source_hashes": {
     "scripts/vision_v1_2.py": "a9c225465b05aec0fc1a00c4c5cc2d62650784c037d2942bc26b67233765bf66",
     "scripts/v1_2_detectors.py": "0adc266bed0561b988dfc077205da00788ed50aaca7e0e0535fa3d88466393f5",
-    "scripts/fetch_v1_2_svmot.py": "c1ffcf75432111b7bd20b3045bb97e73741a51f9188bea67a19bea245ec31731",
+    "scripts/fetch_v1_2_svmot.py": "f2dc9310854a865334aa27a4017af951d942f7df8f69fe1dc75ec974b7e2ad9d",
     "scripts/bench_v1_2_api.py": "fc5d127c7a091dfde7e3b8bf0c27f33e9713e9dde500b6926511d46382442e80",
     "reports/v1_2-models.json": "184ddd462fa36b715e67c7f7b0e8c8379bad20a9e8b59867dfe6df6f0b744306",
     "configs/default.yaml": "58a5a9b5fe3e5790ef6608a8a46c9f1d195116b1f515dbb32d8b09e8b1130657",
