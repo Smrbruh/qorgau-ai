@@ -121,6 +121,16 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   conflict-free; release tag `v0.1.0` untouched. Remaining blockers: no independent
   scene, no event annotations.
   [V1.3.5 report](reports/v1_3_5-research-closure.md)
+* **V1.4 competition finalization: PASS as a competition candidate, BLOCKED for
+  field/pilot.** Version 0.2.0 candidate (v0.1.0 tag untouched). No new features,
+  models, training or downloads. Full regression 334 tests (329 + 5 real-model), lint
+  clean, frontend rebuilt; Edge workflows passed (two viewports, security/inference/
+  crash recovery); offline inference and model checksum verified. Control Center
+  production defaults: 16.74 FPS, API p95 30–58 ms, ≈128 MiB; experimental candidate
+  15.57 FPS and opt-in only. `origin/main` `610569e` merge-tree conflict-free.
+  Remaining blockers: no independent annotated traffic-camera scene, no event
+  annotations, small-object/night recall weak.
+  [V1.4 report](reports/v1_4-competition-readiness.md)
 
 ## Verified commands
 

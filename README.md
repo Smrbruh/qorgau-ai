@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/brand/banner.webp" width="100%" alt="QORGAU AI Competition Edition v0.1.0. Local traffic analytics and human review.">
+  <img src="docs/assets/brand/banner.webp" width="100%" alt="QORGAU AI Competition Edition v0.2.0 candidate. Local traffic analytics and human review.">
 </p>
 
 <p align="center">
@@ -123,6 +123,16 @@ P-C-C-P Control Center benchmark measures production 16.74 FPS vs candidate 15.5
 AP omission bug fixed. Remaining blockers: no independent scene and no event
 annotations. See the [V1.3.5 report](reports/v1_3_5-research-closure.md).
 
+V1.4 finalizes the **v0.2.0 competition candidate** (not tagged; v0.1.0 remains the
+released edition). It adds no features or models: it fixes mAP aggregation, audits the
+metric definitions, rebuilds the offline frontend, and re-verifies the candidate in
+Edge, offline inference, authentication, evidence integrity and the full regression
+suite. Production defaults are unchanged; the experimental preprocessing candidate
+remains opt-in. Field accuracy, event metrics and legal-violation accuracy remain
+**BLOCKED**. See the [V1.4 readiness report](reports/v1_4-competition-readiness.md),
+[release notes](docs/releases/v0.2.0.md), [demo runbook](docs/demo-runbook.md),
+[defense notes](docs/defense-notes.md) and [pitch outline](docs/pitch-outline.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)
@@ -154,7 +164,7 @@ admin Security Center reports actual verification results. [Security and recover
 
 ## Documentation, limitations and citation
 
-[Documentation index](docs/README.md) · [Competition Edition notes](docs/releases/v0.1.0.md) · [Changelog](CHANGELOG.md) · [Citation metadata](CITATION.cff)
+[Documentation index](docs/README.md) · [v0.2.0 candidate notes](docs/releases/v0.2.0.md) · [v0.1.0 released edition](docs/releases/v0.1.0.md) · [Changelog](CHANGELOG.md) · [Citation metadata](CITATION.cff)
 
 Municipal evaluation needs authorized and independently annotated footage,
 measured geometry and an approved operational policy. The validated setup uses
