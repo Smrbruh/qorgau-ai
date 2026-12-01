@@ -1,0 +1,693 @@
+{
+  "status": "measured_public_research_subset",
+  "protocol_sha256": "b4557fb1bcbda0ff63dd82240876ba74ad6959a00405104c57a30bfc0373e954",
+  "private_subset_manifest_sha256": "052387589c99108f0f3d97f8b18ea8d53f078d3d8f27af847670e4f8c0480f9b",
+  "dataset_member_sha256": {
+    "classes.txt": "6388085f8ef446f9ba4764526e5ebb7e7a6ad2f147857ec6c8187c8904125d14",
+    "data/seq_22_morning/gt/gt.txt": "bc3f2a814e1705110418744124892346ccf6374ad8692bf26669bdce6c397a25",
+    "data/seq_22_morning/img/0001.jpg": "91d5167e1606877f03dc6cd94570a4fec78c0d10e3f11eebade97daa95e9105b",
+    "data/seq_22_morning/img/0002.jpg": "39ff5bbaa5d40615989a231ee40a1af2214bbecad5ea5291c6a77a76e0e6f501",
+    "data/seq_22_morning/img/0003.jpg": "162234901a5a20a53cb3929f37c35be778ff9acfe07bab56b018ab87fe95b50a",
+    "data/seq_22_morning/img/0004.jpg": "209879f85edcbcceed12fac6dc9bbf7215d6fecff91428d9b537595544385b30",
+    "data/seq_22_morning/img/0005.jpg": "aafc299578eca9106fe2a7ab361269dccfd02b85eb24a3d9a4167a99de7d4017",
+    "data/seq_22_morning/img/0006.jpg": "4014c016f68f5b88614e10b5e535d5c43513ec5a471f9bc89c9e65361e5be945",
+    "data/seq_22_morning/img/0007.jpg": "8c89b4c07d405d5ef3530adbb36545ce9f5654845ee79a6a1da4b8124e320c2a",
+    "data/seq_22_morning/img/0008.jpg": "3d318bcdd3b8d5206b9d947700f9cdbfd8db7d4f3ae621ce4220fb87859de80b",
+    "data/seq_22_morning/img/0009.jpg": "61260eded87748710ec42d0938df78b63d2a549ef5d26fdf8217aaa6bfb90e6e",
+    "data/seq_22_morning/img/0010.jpg": "bb680f57521e927c5446393a6e88a60ced20ebe15bb9ee83e253d32ae64f91ec",
+    "data/seq_22_morning/img/0011.jpg": "6c74c94c80ab332ce9e0f9a23c87f59bdb4eddd5a2d91acdfb8f347ccf9cab71",
+    "data/seq_22_morning/img/0012.jpg": "b2277ddf2b1e4470da4b23af4a2302ada1233f3ef43f3c1b7b10eaf1d7b23647",
+    "data/seq_22_morning/img/0013.jpg": "db6bec8c7e7c99bab2f16e670cc2bf647c7de17d07ce1281060997258feac945",
+    "data/seq_22_morning/img/0014.jpg": "519e79475b75548e96abc56a4fe34a479cac2be956debed78e1eab5493df14bc",
+    "data/seq_22_morning/img/0015.jpg": "bc35235959f6b525fbd16e72b3fc2075ddbf98bb71bbd951ca390799ca6e61c2",
+    "data/seq_22_morning/img/0016.jpg": "86edc7e8d5e91ffb263b4ca5bc1fc9c9ea3811350a5e6d59f31c0a4621b24dd9",
+    "data/seq_22_morning/img/0017.jpg": "c3075e5231f0154489c52a3ea233554b4c32eb7df7723f6d39a8bca36ac4ad7b",
+    "data/seq_22_morning/img/0018.jpg": "3cc4a59b029c74a9c3151bf3c05a05330190346731397bef94d288d332024007",
+    "data/seq_22_morning/img/0019.jpg": "41e91c137bf77ac6bffb6701cdbe4c18afe0ee564e2a44d9649f2f06d5f167f9",
+    "data/seq_22_morning/img/0020.jpg": "8cdfaee65b3570c0c6f87050bc405c4e179d667d21db725a83adfd1e91fffec2",
+    "data/seq_22_morning/img/0021.jpg": "1c5e98b09a481cbf51da0d86201b74961092ef394272949f31b4de5f5a3f1696",
+    "data/seq_22_morning/img/0022.jpg": "4b8945710826959bcf077d98aedfa401e5f9fbc178f02f509b99f9c7e48813f6",
+    "data/seq_22_morning/img/0023.jpg": "293f2bcf2be658613a8a765dd483d2112679a04b5b31368c86e13273d9fc1ec7",
+    "data/seq_22_morning/img/0024.jpg": "7d550f3a5edefbc5d51078a018df815ca3a1e243e2393f52f4b1fad3b25cffdc",
+    "data/seq_22_morning/img/0025.jpg": "758aa4dd6d53d9e7bdfa98dab942021117ca2e3e7328233514421b2ff433c4b1",
+    "data/seq_22_morning/img/0026.jpg": "978fab1ef193ba2591403274f5e0b83553c34bc271db13e8997a3cc0be9ebd01",
+    "data/seq_22_morning/img/0027.jpg": "245eb0eb598ee2ad5e712f6f8b381af168aab4a512e94e5732bde106bfeac511",
+    "data/seq_22_morning/img/0028.jpg": "ed0f598e651f51137b65e66b77d49d62fadac0a5985c03840ef317dba94962eb",
+    "data/seq_22_morning/img/0029.jpg": "c9ab959b82bee3787af98198e98d51c087084d26cb11c610fcd198ddf2d8e0f5",
+    "data/seq_22_morning/img/0030.jpg": "2962e09a685bc69f119e22c77d6e5e965fe08ea888320b8ca09f5d21db0c763e",
+    "data/seq_22_morning/img/0031.jpg": "7a1187b88e91cf5498794fcc60b5f0454d085813055f3bb34647f8e321095b8d",
+    "data/seq_22_morning/img/0032.jpg": "6534c69405dc81055baa4f8da5bdfa44577cb3b3b81b27a82538d9666581fa3e",
+    "data/seq_22_morning/img/0033.jpg": "06897c780fb7a3e535ce3ac057d57bde95f9a89575d80c395388e5add956b824",
+    "data/seq_22_morning/img/0034.jpg": "e98e18dca8ccd9a4c97fc12fd098477ec917333b124355ff6b6706fe42ddd856",
+    "data/seq_22_morning/img/0035.jpg": "ae3e37e428885dd50cbdbca45a5c251ce97055df1a67e06f07b982d9136fed3c",
+    "data/seq_22_morning/img/0036.jpg": "2df941393a5809355263a46a5bc64b047fc4036d6d64e91db9d66b06976d88f5",
+    "data/seq_22_morning/img/0037.jpg": "4c501de15143175265b677b4a05bf92ec1fe88a4451ac03244a2f6a09e100b28",
+    "data/seq_22_morning/img/0038.jpg": "1e841d6d37d090eb872dbb5b7ecde49dccd18e5f355f53fcb54f280574993966",
+    "data/seq_22_morning/img/0039.jpg": "b90ad6b6c718222fe78a9370d348be01cb862fd60a7225a05dbe2a648d650bc2",
+    "data/seq_22_morning/img/0040.jpg": "2512e881c80146cbc461dac32c71ac9e9240c77b941454c4557a363c0c18de7b",
+    "data/seq_22_morning/img/0041.jpg": "a24d1be7b520ea737be6d08fdc2fac815cbb1b3a2ef349a22a25c9af3fa789eb",
+    "data/seq_22_morning/img/0042.jpg": "d217ab33e1be0d37c9701e3cff2328e449c31c4b57b943512d53798272f80779",
+    "data/seq_22_morning/img/0043.jpg": "4ee46ac2ec01a5be3fb29c315aca757e7baeb8949a9ed4591f7c25bb6864729b",
+    "data/seq_22_morning/img/0044.jpg": "0f6d62991cc0979455dc8d2e8675453c0e85aaef3a59d2bdbfd2e16a33fc27ca",
+    "data/seq_22_morning/img/0045.jpg": "cbb5461a4fe9a7b888227f20fde2ca2483fe3200e5e5f6875c99a3ccfd542580",
+    "data/seq_22_morning/img/0046.jpg": "bfd611d8b9dcfd03096aef0a8722629fca33234e7df2c5585d979888afe5471a",
+    "data/seq_22_morning/img/0047.jpg": "c08888d91bafdda617aceae2bd621898f1e22893bda6a4965a0c35c5804bb819",
+    "data/seq_22_morning/img/0048.jpg": "66560c70f33fb8d62e6b83566161a1c736f4f707a5a86d88ab19dda5b3e69576",
+    "data/seq_22_morning/img/0049.jpg": "d6dd9801646e21e11e26708bda613aa847b8e14d8ee5d1fcf8e8229e5a7bfb51",
+    "data/seq_22_morning/img/0050.jpg": "168c76c8a1cc9f7e5f9649c604581a7b95b4725676a21771297c7bdb46e115d6",
+    "data/seq_22_morning/img/0051.jpg": "b3e5f1fb240baebc4bb3f5506bdfd472135cc534c7492291a3e93d936af8d319",
+    "data/seq_22_morning/img/0052.jpg": "a04d4aca143c006a46b53480826567005e400854e47b1616000485f3e4f9e39b",
+    "data/seq_22_morning/img/0053.jpg": "89c1e0e22d13258b25f04b6668ed03ea478e23a7793e2e2be075bd68891b2aaf",
+    "data/seq_22_morning/img/0054.jpg": "6dea6ebc2c416e5f455a6c8b94a369e06394ec429d75a5796cdeca2df13fba2f",
+    "data/seq_22_morning/img/0055.jpg": "3c39f1244097c73923d0fe1147f76c2b0a3d6ac5f7e2ce712d88b5f964882737",
+    "data/seq_22_morning/img/0056.jpg": "c6f1b17741e60285896336e0cc79060840c5eed770dccaa6d5862e1463552452",
+    "data/seq_22_morning/img/0057.jpg": "0f4f611cc6f328fa38368d19f42add1504901878b203e28f53ecbb0807a942e7",
+    "data/seq_22_morning/img/0058.jpg": "924f8b5d3aa2b6021d110cb71676a96cb8abd70ed9c10d7d72e2f802b1dba646",
+    "data/seq_22_morning/img/0059.jpg": "7b40bdc806283bbbafa7b254fcff8d3b9733d36e30ba6afd73daf5b110bdf673",
+    "data/seq_22_morning/img/0060.jpg": "e88682a82363062c95c8e0d7f1adb62ac526b674c071381eec30d7248f8e73cf",
+    "data/seq_22_morning/img/0061.jpg": "e3db33e0c70f237c108bdf5828a63e94c872cb2bece958e7e605a8b78230f4ed",
+    "data/seq_22_morning/img/0062.jpg": "954ac66ca137a694b0ab3ae787863c4c81662c32f19142ed21a3acf7a5fdaeea",
+    "data/seq_22_morning/img/0063.jpg": "63cd55f68ad0468149704c9295c0f0935dbccb4d35e0cd6bb792515aa894c15c",
+    "data/seq_22_morning/img/0064.jpg": "d725d055f4ef36e0ea1c7165df00e8f551762cfe39d9d6837908615cc7d76804",
+    "data/seq_22_morning/img/0065.jpg": "c60192129ace2c30d6c5eab77c14706979773d5d95dabf05702aedbba333c4bd",
+    "data/seq_22_morning/img/0066.jpg": "63a6c2255c16f641812a18c31a90bb05418272f3e54c75fab60d659c4b727f3a",
+    "data/seq_22_morning/img/0067.jpg": "c39b2dbd433d6a9d55dbcf728057df9885eb4748695de52165565da0859cf387",
+    "data/seq_22_morning/img/0068.jpg": "58f692e61c40bb8dafaffdbbb1885b7a0d46df426e2c6a96423fcde7bc428ea1",
+    "data/seq_22_morning/img/0069.jpg": "36e3e72084813d5d334286a6ec011d8ff4bb3da3581353a4bf8205eae9868000",
+    "data/seq_22_morning/img/0070.jpg": "88e890c166381f6cd544fa13ff6f5ab5fd5c71242b8e55e80de5cfcab11c28f2",
+    "data/seq_22_morning/img/0071.jpg": "a3ba004ce16a9fb256696acc48da6d13074d87f47e3039f45cd92a6b8c3fad38",
+    "data/seq_22_morning/img/0072.jpg": "c42887bfd404e25b452c3c0cd247e957644c8c4fcb1b2a8be2e370384e94d8fe",
+    "data/seq_22_morning/img/0073.jpg": "5b711463bb5f5587ede85555fa4fcf6dacce2638ebfbdcecb7c7518370353f9a",
+    "data/seq_22_morning/img/0074.jpg": "7fe1d90d9d395d67e7d4ce0286b2db5bfca5378863643d3a9bbec28bbd433e45",
+    "data/seq_22_morning/img/0075.jpg": "f873c07ebd47baded15045cedcac5699676c8c5bb0062519c8f6b256e074c746",
+    "data/seq_22_morning/img/0076.jpg": "5c3237c2327a177cacbb8e834d7ee1eda88ee5955dfb88d36622a08105380fc8",
+    "data/seq_22_morning/img/0077.jpg": "7126fea03ba1820242d35f941663acabeef4e4afcd316a5b626ac699927be294",
+    "data/seq_22_morning/img/0078.jpg": "ebba9318931110d17225ee56d84f5bd97d3f3039a841e6238a7cd3ca0698afef",
+    "data/seq_22_morning/img/0079.jpg": "9618865e5bb9690a31979dc81e064d11038e418df7d2e38b7983abcdca5edaa2",
+    "data/seq_22_morning/img/0080.jpg": "9f559fa0cb96f21165dfe81c207ee82b0778384d15ee855f7c577a97c46f30a3",
+    "data/seq_22_morning/img/0081.jpg": "b377c6d09c4fff5b63342f9c4a2a19fa403c157d05c8890831d40b6afd272bda",
+    "data/seq_22_morning/img/0082.jpg": "d7ab70507495b8099d240fb9a2126d976dbbe31ace6aa20336c7505963b29476",
+    "data/seq_22_morning/img/0083.jpg": "e3ccdc95db47deeb468e7461bf1e17e7add441f7a20012ecf2920f29e3e15bd5",
+    "data/seq_22_morning/img/0084.jpg": "8e93f317db40c2d5e37916e4721b36c03675250b701f81f9d8a14afaf73a60ef",
+    "data/seq_22_morning/img/0085.jpg": "76e3bccf5ea2c272c7948046ff53078316bad780aa70ce7d61d18dc8eb49c8bd",
+    "data/seq_22_morning/img/0086.jpg": "431efb8ccf5f3c7b9162269d315ac3b4daea3cb7c3c98113f2bc13d04ece25d7",
+    "data/seq_22_morning/img/0087.jpg": "fe31210893d8055383099420e34fa59e6561a479d65b09adf00095ed4ff1b005",
+    "data/seq_22_morning/img/0088.jpg": "5073166386b2071804af94ee99f61b17e19e431b3201a351fb8c884dc9e67c8d",
+    "data/seq_22_morning/img/0089.jpg": "c91816fd55165d82ac04674fcab4c5270993d64bac008b02051e9d09c9457357",
+    "data/seq_22_morning/img/0090.jpg": "b71a3f07c49d466b6ab7863da205089a1020bb5bbea463ff3861fbabf1aeada4",
+    "data/seq_22_morning/img/0091.jpg": "a58c0eda4a4ae3de830d3b4a62ab6347ff3d147b5963cb454fcd023296138ed8",
+    "data/seq_22_morning/img/0092.jpg": "026974bcd0f8ceae8b2def7b78ed28f7383e272830330105acf79c4b793b4733",
+    "data/seq_22_morning/img/0093.jpg": "d30e8e48c0b07c58caa2448a234c91eb46178f49f510a59214654c9246c3ae6d",
+    "data/seq_22_morning/img/0094.jpg": "5307d9c2714b28dcad2ffc0df6585d12a01357c99f9faeb4b07439d77088698a",
+    "data/seq_22_morning/img/0095.jpg": "519b00aa51a23f97bde2c95f3306f52314621bb62a970624187903c25c665b31",
+    "data/seq_22_morning/img/0096.jpg": "c8c0f9edea5109ca47a4c42e9e06cb71da1436ffc137426715d079e06139b32a",
+    "data/seq_22_morning/img/0097.jpg": "9edddec7df4a352450f57c6de8aee6bb4c3d6fd25f671abaa2c230a9fd3d23e0",
+    "data/seq_22_morning/img/0098.jpg": "02b360ca6cbaa16e1380a6c9a1402075a898b2c4162f30ecd45253327789484e",
+    "data/seq_22_morning/img/0099.jpg": "df163bf921548905d73a41bcd58041d57be367391a8c8273510d848cddcbe163",
+    "data/seq_22_morning/img/0100.jpg": "30b25186f9c7b67203963e2a4c0ad347b0e614655f97fd942e42815e18617cda",
+    "data/seq_22_morning/img/0101.jpg": "e5d2095a54daddb95cdf8792754f57a84ac80f63d07211d895d8e44c79a18b06",
+    "data/seq_22_morning/img/0102.jpg": "ed78b059315b30675c594c075ec96779f296f19ecc5a3c6e939992d642725d00",
+    "data/seq_22_morning/img/0103.jpg": "2b07bbc149569bb39f7ddca302029421fbb39d4b11b59c3e668db82b01ac08e3",
+    "data/seq_22_morning/img/0104.jpg": "61f727f808b8ce1215a19dfbdb2d81828762cbe5013de4a30e7e391c998a790d",
+    "data/seq_22_morning/img/0105.jpg": "c3a87d1e5480eab1d605f726dd01a8142adf4c8922504d2453ceb641ccd87091",
+    "data/seq_22_morning/img/0106.jpg": "c85e1770360b513f02f8f7a49bd42829bf3484f1bfde1714c3460e7127d3d054",
+    "data/seq_22_morning/img/0107.jpg": "8b28e6dab77fc2e8e74aaed6a4549029152815b956ed30d58a1a937922d9f46a",
+    "data/seq_22_morning/img/0108.jpg": "40031debe6e249b35b6fc319014e7c7fd4762036eaf4640d75042f471abb50de",
+    "data/seq_22_morning/img/0109.jpg": "c343da03246258b10fa88759db46cbe3dede876e660df25cd3ecef468cb64c8e",
+    "data/seq_22_morning/img/0110.jpg": "e564553059272a10ee3687fb910d80d99d385ac9bb5bd4619ac5643f55098e65",
+    "data/seq_22_morning/img/0111.jpg": "279effa6e5c91b55103453947d813ef969887c5c3a77bf17cd573b6062496bb5",
+    "data/seq_22_morning/img/0112.jpg": "7cfe6de4637a31621fffc0137c3eea3d9d199a377fb7f97f555eaf97d9f4c5af",
+    "data/seq_22_morning/img/0113.jpg": "6709cc8c1c50693315d28c7da96bb8ed1b39a828b30ab7809ad348b523535ef8",
+    "data/seq_22_morning/img/0114.jpg": "bd77c990222684740038558587298d18a018b536cfc5292924e26c565098bb6b",
+    "data/seq_22_morning/img/0115.jpg": "6a9b1a36a2737104f17fbb6004dce9a47399d4cd81d10f65847bc6966c2859e2",
+    "data/seq_22_morning/img/0116.jpg": "52c1be86a28db182917e22a78d1d32f3a0821b5c136d2c7357e6993fca56fce3",
+    "data/seq_22_morning/img/0117.jpg": "21d3acf23eef3272c12342a8e159d579120d752cfbc395a01f0370da84ac03bf",
+    "data/seq_22_morning/img/0118.jpg": "3a871d77394e09c171730b38948cbd2b44609182fddc4bd7044426d5132f185f",
+    "data/seq_22_morning/img/0119.jpg": "5b5412bb3304db617a800fe3b51546f73d1c9b79f502f54ad6562d31160389dc",
+    "data/seq_22_morning/img/0120.jpg": "7c7ec0f81c5b0c7b25d452a349ce2d93b294349b69f547d72395ccae2f55e148",
+    "data/seq_22_morning/occlusion.json": "6effe674b253ab0f68125f983e41db14184365f536a7b5a7dc455952000bfc45",
+    "data/seq_22_morning/roi_mask.png": "e5cabeb839f9872384a87e3190ebccea19895d626aa3ec680d991775354f9dd3",
+    "data/seq_22_morning/seqinfo.ini": "cfc7fa7dc8ab2271ed064982641d65ff3e2a13c02783bc7a77c7624e614681e7",
+    "data/seq_26_evening/gt/gt.txt": "33ebb2c8b552ed88c54cf2feaa51d1be4881b62d201825b902e55b1858360f60",
+    "data/seq_26_evening/img/0001.jpg": "71cd49a45054059df60195c20da4cad9ccb7950eb79b8dd164293651f85b1151",
+    "data/seq_26_evening/img/0002.jpg": "46917c846d6d3c014a4225485e9b2fe962d40d747bdfa7e948c0e84e32f8baae",
+    "data/seq_26_evening/img/0003.jpg": "cd4956e72479ec65c1650628d772a960e02552722f5e08319edef888f6d1cbb5",
+    "data/seq_26_evening/img/0004.jpg": "82204234c022d3c674a321e2e0c586c693a61f2b15f9d1e398a9a0e75bf7d33e",
+    "data/seq_26_evening/img/0005.jpg": "15206ca510b46ca05a3fdf3bc7470b6537c98eccd70dd39da548b29cf4e1768a",
+    "data/seq_26_evening/img/0006.jpg": "ffe83089f1e67925712206fa26cd7a1a6cb8fb00e058f41f1d8e84d41eebbb21",
+    "data/seq_26_evening/img/0007.jpg": "9fa6e5e99e542b081d216b3be29af8705f87b3dfc33122d16cb2557f4794e9f3",
+    "data/seq_26_evening/img/0008.jpg": "c076f3a6d735dd83e4a5820ad4735b35fe9398ac5b6845deb61349125ef08704",
+    "data/seq_26_evening/img/0009.jpg": "25ffa9154d53ca954ae0157adc86d2f09f8a98e24d87249fc030e0635a2520b2",
+    "data/seq_26_evening/img/0010.jpg": "5931d449db82e831db0da19505949f39470440d1eaabfdeb8ac32cd4d57e2a9d",
+    "data/seq_26_evening/img/0011.jpg": "360bb4389712dc8efa0438f6560d593edeb5896f98cce77b9c58368e64aff052",
+    "data/seq_26_evening/img/0012.jpg": "22ba57b9cc99c909fded1b64f75a14d8fe08d4ad370fc6dc0c42237d973dca68",
+    "data/seq_26_evening/img/0013.jpg": "20cf6735306fbe7b0eed2323ac9c2d382f23248d89c4ff1bdb7831958050b555",
+    "data/seq_26_evening/img/0014.jpg": "003061c08e071bb4baa7c36725371101a3b485a2afbb1e367461147167a56022",
+    "data/seq_26_evening/img/0015.jpg": "88b19dee9a9480c5f59df248f706dfec190fd5d3c6797922b750c08ecccd516d",
+    "data/seq_26_evening/img/0016.jpg": "d8702c6d7c1eadd43d94a80f8802b275bc96dc0fac0b9da75424eb58fe7b25b7",
+    "data/seq_26_evening/img/0017.jpg": "3ddbd874f0eb7a6a00fb3f57d64433bc382ce29815ac054f93a7a09a7b2d57c5",
+    "data/seq_26_evening/img/0018.jpg": "14cfd7525999aaefcd304aa54679401608de878a19e1967a00e728f692348c60",
+    "data/seq_26_evening/img/0019.jpg": "04e11e1b4c86d46500fa1212ef1067f296138685346ceded0b8e2d130bc02173",
+    "data/seq_26_evening/img/0020.jpg": "e2716c1d13e0261983d682e7bac2297b52f35f7438abc262ba19d61ebff2ea5e",
+    "data/seq_26_evening/img/0021.jpg": "e69854831ab9c21cfc790852bc43264e9c168fb330d31f49b962d2c4aad89feb",
+    "data/seq_26_evening/img/0022.jpg": "c406b9c1b2d9ffeef4e59b10139e05316ef0cf41131e9807d393071dc9fdea9b",
+    "data/seq_26_evening/img/0023.jpg": "ef8a64b8d970575aef1aa8508c351b37193ce30f9d9d443ec0ccd35c95f8274d",
+    "data/seq_26_evening/img/0024.jpg": "b5f4b8861d667b5cefb91b5e70ba8232522c71b66ce841ac5504fc235518a086",
+    "data/seq_26_evening/img/0025.jpg": "4300c12f4b7cc0504756efac2591db66bb002cef827da9b4a6c0b2d416fab5e1",
+    "data/seq_26_evening/img/0026.jpg": "96746545291b88b2809e737aa6a964aa4ae81baae661f2aa19501b9198d60501",
+    "data/seq_26_evening/img/0027.jpg": "46b2336393d830b20156a461286090ac237dba7cbac5328ed3473cba0656c3fe",
+    "data/seq_26_evening/img/0028.jpg": "413e9cc9ca062937d4abc369b8e02087e42742b9489e2b8b4ebfe7e3833040c7",
+    "data/seq_26_evening/img/0029.jpg": "68f483e081b8630da07401806ccd68fcc018d8f00f464667c0cb987ad9867384",
+    "data/seq_26_evening/img/0030.jpg": "09cdee9c790496479bb4f5e3a4b4aa5cbad479d937f95ff46c591acc55abba84",
+    "data/seq_26_evening/img/0031.jpg": "5324512b4f0b56e88d8730415497ffe0ffcbc23dc93ce6e81f3cea9b68b2f329",
+    "data/seq_26_evening/img/0032.jpg": "45d05124c3c6b0ba0f0ab2ad640a72b4ea0e0475d9748ae0290dd6328285e8fd",
+    "data/seq_26_evening/img/0033.jpg": "cdabca6d2978dcef30c66464d471bfa1ad1c798f7916302a6ea3f051c6d218b8",
+    "data/seq_26_evening/img/0034.jpg": "4fdcddf676acc479cdea670ace29cf3386d262ff24263ad8ff18d638c8f2bf60",
+    "data/seq_26_evening/img/0035.jpg": "ba34e6ae47cf69ea278d2e9be339f4c9eb5411143b98d95449107eba7bc7d7bf",
+    "data/seq_26_evening/img/0036.jpg": "c43d61095dd397a60c8213ac93159b5107d5d58a8ec4288cc01ebfb1e301aa2e",
+    "data/seq_26_evening/img/0037.jpg": "aab73c5fcc753eee72fb7a94cb862fb687bb90ef47090b69cc065025c75ad0b8",
+    "data/seq_26_evening/img/0038.jpg": "ed79d495a0d3d84f66b8260faffc1360dc623261a01b8a6347ff11793eec1df8",
+    "data/seq_26_evening/img/0039.jpg": "45d99d6cc0e1622ecf10f04c30a45447ad8e4dc1b99cd7ecde66829ae77cc5ca",
+    "data/seq_26_evening/img/0040.jpg": "fa2c091aa9e23bacb9f278e6db8d58050b8a39c77e213e347317dcd1b2921843",
+    "data/seq_26_evening/img/0041.jpg": "36dea29c81c019c9e938f96fca42c4befbce7573cb76610ca01a91bc138a9304",
+    "data/seq_26_evening/img/0042.jpg": "d906282bc942a94204e665d627dd5e29c29206c146e042222fec05c81ef9eb0c",
+    "data/seq_26_evening/img/0043.jpg": "bfe80d579ba93556f5e61c86189e1ea63dbe1bf4fdae30315f364cf075ae760e",
+    "data/seq_26_evening/img/0044.jpg": "44dd2d679a4cdc2dde073d34be1e6ad4388613164720e983b95d29487065646a",
+    "data/seq_26_evening/img/0045.jpg": "0c098f5bb65240564a37a1ebf56f5170ae2b377da27812b28fba901f80aa4c95",
+    "data/seq_26_evening/img/0046.jpg": "e115f1626b93a5d19718830b814f7bdddeb5c93e73527ec089ce71e62a910bdf",
+    "data/seq_26_evening/img/0047.jpg": "7ebe671408b345511fab342b52d19dc7922ea234a207eb50687dcc6666d2cd2d",
+    "data/seq_26_evening/img/0048.jpg": "49c7ee2bb5eb494d87556674508dae102a31f69a09c4d501a595ddd7a1c7b3b3",
+    "data/seq_26_evening/img/0049.jpg": "0a474600e500598220a184cdbe8f4a56e7615de462e38b6e6af97e686fa12618",
+    "data/seq_26_evening/img/0050.jpg": "786620d42fe78070c7a18a2745629ac47e3f961c0711771e2980b2ebdf7623d3",
+    "data/seq_26_evening/img/0051.jpg": "a21c99f7fa65011db1cef4802080069fd6a5f7b1318e91c30ea1dbe04cf0375f",
+    "data/seq_26_evening/img/0052.jpg": "fbdf4d16d013d1f43d4f68b553e434ceb305c303fde67217c1c3c041b849f160",
+    "data/seq_26_evening/img/0053.jpg": "ce2239500cde0f7b4c60085af62a7eed6b79c8df06a0ce82c7d5957db4824eff",
+    "data/seq_26_evening/img/0054.jpg": "ae17d25ec89241e2e9fbfbe27d438142d8dc75d3e3a507c51a526e9b5a30bda4",
+    "data/seq_26_evening/img/0055.jpg": "ac967d196213db51e37adf522cf4e13eeeb104675a979ea5ecc94c6aaa583e0c",
+    "data/seq_26_evening/img/0056.jpg": "5c3429c1d0aac8e96ad241812cefd2000b44cded6aaf00529e260a62ea9ec472",
+    "data/seq_26_evening/img/0057.jpg": "d351de4d883f38342e575846b305324a383fb6d8fd792bdb32c66727bdda5b66",
+    "data/seq_26_evening/img/0058.jpg": "736403586aa1e60c019ba8308e2bed0f26c0d1ecaf5c9728fd6c4dede43c1d52",
+    "data/seq_26_evening/img/0059.jpg": "0396ff40e00142eb678dedb1d8a18d94edddcbaeb6f9d6a90ce43b94b76b24d6",
+    "data/seq_26_evening/img/0060.jpg": "cb1497a8a832052fb501385d494067263126602f2ee8159dd193b001f638caaf",
+    "data/seq_26_evening/img/0061.jpg": "4c234ca78b80df4361834acb4b5c1190fcc6320b914f3a1bb78d770bfee1a384",
+    "data/seq_26_evening/img/0062.jpg": "4342965b3c0733d8ff434210b34c7d3ae6e6e3acd4924c7a22c48b71c46d2e30",
+    "data/seq_26_evening/img/0063.jpg": "ed6c6bb044eea3aaa6bec65ead6180ee64ab99080a3b61096dbd62899163b096",
+    "data/seq_26_evening/img/0064.jpg": "deb731e2ea7925394c9d4c56d46c0cf0a181060ab06cb417a1312b856025c150",
+    "data/seq_26_evening/img/0065.jpg": "cbdcf464ea53d36749bddccb8c18bdc15d66086ce74807f46ca1eab1db369b7c",
+    "data/seq_26_evening/img/0066.jpg": "e300ab560f4c745f16ae2670acfe9049f9ba06ae4c96730269516b3e852fa168",
+    "data/seq_26_evening/img/0067.jpg": "8e49a7f14338c09c6c920bc837ab97300a62f19119e4db6cbff2daf807de7c4f",
+    "data/seq_26_evening/img/0068.jpg": "82b074a8ced018428105caa5b1e6c4e63c3e368a83925090d277c04e8377513b",
+    "data/seq_26_evening/img/0069.jpg": "c6c2d8570a984af1712e0b0db209dcbacefeec78e289d60c1be07c5951caec52",
+    "data/seq_26_evening/img/0070.jpg": "2fbd7f013ac1543bbd1e309889f0d7f2459957358c32cbd14d7431e7ef7a05a9",
+    "data/seq_26_evening/img/0071.jpg": "7ddb00f76de7893daac8ea8fdb48f63808fe6b9c78837decb1e069e49fc768c7",
+    "data/seq_26_evening/img/0072.jpg": "966c10b7738562af02b2440fd801927cd0650bfc818b6b7e16bed73fa02c8e7b",
+    "data/seq_26_evening/img/0073.jpg": "e0a7ede9d7819c00017f72190fa86113b6cc6c7b4708bb53e14255b5b612246a",
+    "data/seq_26_evening/img/0074.jpg": "11809b60e4b3e4e9f29afd49d2f82920406c4a51f8516306cc10021e2c428585",
+    "data/seq_26_evening/img/0075.jpg": "f06aae4506612c4d7f77efa797eab737ef0249c6bc7c53491505dc957221c2ba",
+    "data/seq_26_evening/img/0076.jpg": "29b41b87182e08311d1b6b942e2969ffdd8713ef465893999765ae93bee7aa06",
+    "data/seq_26_evening/img/0077.jpg": "c1b306b5bc12f51e9c5b9b261be1229ad02482a6628549b60053ee000e63009d",
+    "data/seq_26_evening/img/0078.jpg": "05634555333b75ec617666f0acf30a97db0f0935976b91c239239f7d97d6e366",
+    "data/seq_26_evening/img/0079.jpg": "2be66321129f126f1f6b4d3d35838346e52f3615c3e4f10828adfae698c7a7b6",
+    "data/seq_26_evening/img/0080.jpg": "9fe9f16a0956bf72ea8bc4723e515f2f23a2598d4c1a1272f9306f681bf97739",
+    "data/seq_26_evening/img/0081.jpg": "741e60216683def5ea4a3196e5045df5bb2ec6f756bddf43f93db8663e799d63",
+    "data/seq_26_evening/img/0082.jpg": "48d8e44d591b4014408ee43722b3ce3271e1671093546fc767ed86c99cee0826",
+    "data/seq_26_evening/img/0083.jpg": "488d6a65247b5c2baa67e7cc7046bd5a956069c629a188a0d9d06fe3906b04af",
+    "data/seq_26_evening/img/0084.jpg": "3018600313030bb5c8ddc16280e6f512cbc145572965dc626fd35b53ec803c70",
+    "data/seq_26_evening/img/0085.jpg": "066a36885bbece378f8857aa01a19b5c9a6ca2827291d36805027ee7efa32a8b",
+    "data/seq_26_evening/img/0086.jpg": "cf0423d0a7b24c7a57dab4f4fd0d6a17bbbc715a56fa11e2d22ea7c29a1d58a9",
+    "data/seq_26_evening/img/0087.jpg": "8b4bef70efb16db1c97056ddaee4a35ecd44a618aef6d2a977475be5d98e8dc3",
+    "data/seq_26_evening/img/0088.jpg": "a4ee7d59ccbe1e4c6de831a94a69000b56717386170c7fbc63138471b1361706",
+    "data/seq_26_evening/img/0089.jpg": "067ab817da8c523471c0443eff815dcbac41c80ebb6e66f7960592c185c55062",
+    "data/seq_26_evening/img/0090.jpg": "3264bc89d217f93c12b0befc42b6893df946d34777dc64228235ad325ea2a6c8",
+    "data/seq_26_evening/img/0091.jpg": "bbdfa927392bb91f9150918097a5ab1a0b96fdfb6714acdb815019942eb5def7",
+    "data/seq_26_evening/img/0092.jpg": "1cd87d906d23329ff6e83ece9576ffbb7f46384ef5409687354df3f33d7c0c27",
+    "data/seq_26_evening/img/0093.jpg": "0769c10c1609516e614d32d3f1d7b1f357c84cea90cc0b6fa6f25d75a1eba828",
+    "data/seq_26_evening/img/0094.jpg": "210a3cb2cfc94b701563d31e05abdea19a85e580f09e6f2c0ecb3d18efdb197a",
+    "data/seq_26_evening/img/0095.jpg": "37473b806c767cf88bb91ff274e52996cec2ee9fb14f308caab5a984c2bb4b00",
+    "data/seq_26_evening/img/0096.jpg": "f58f41832e62cdff9ed951e746be7c79bc0fab39240832f6f9dc629bc5324a9b",
+    "data/seq_26_evening/img/0097.jpg": "4709da3cfd9ddc7a28a067bca184dbc47c8b3017b26d99ae517741af3496b82c",
+    "data/seq_26_evening/img/0098.jpg": "2d4714786194ef28d85413070504b6dd66a04e32b5fc5d8dfb0dc0ed4fad37a6",
+    "data/seq_26_evening/img/0099.jpg": "5f0f49454ad7ab758c47923ce8a8863521f1f745ee907de964a245fa158595c3",
+    "data/seq_26_evening/img/0100.jpg": "4d3567b978ca30eb4ed08e3806fc45182198fb2c2aef665eea25e45d527ac87f",
+    "data/seq_26_evening/img/0101.jpg": "fd393620cf42fb6072fb75e7463eab9a092e60f88c08065261cb906432455272",
+    "data/seq_26_evening/img/0102.jpg": "b46d977221f05d80297e653550a6fa8683ddd10bd5fe49de3b25a1877ffa221d",
+    "data/seq_26_evening/img/0103.jpg": "7bd49d8023e3d7002586f8e6bee56ba6064e881157f16546c1722ef1a1da8333",
+    "data/seq_26_evening/img/0104.jpg": "75cba802ab58483e8473cd2b48ba6931a06e66a98288f34b8cc841c9dd6f72f8",
+    "data/seq_26_evening/img/0105.jpg": "8ade8abb20409b3cb0e3ade5cc5304faeb0b7e054256b81ef902aa1cbeb3005d",
+    "data/seq_26_evening/img/0106.jpg": "718b68206bb01ca7efb5785dfc3f3d66a62cea498c21d96a1cf7af8a1350df7c",
+    "data/seq_26_evening/img/0107.jpg": "4f225be3720ec0c044e0b36514595f015137adb6f8dbb6371e4e4b5fdc463be9",
+    "data/seq_26_evening/img/0108.jpg": "56f67e99596d112fbd6a7736fdafb5a2c91899596d9966c9265521f798e06e9b",
+    "data/seq_26_evening/img/0109.jpg": "f7e6f255619d794b3062bbf1ec578b1abbafda67e4bced55e72a5edbb6d4fd2a",
+    "data/seq_26_evening/img/0110.jpg": "14b104f0b13be0bd229e9ef48db1cdea73946ba6fc08bd88ef518129a81aa69f",
+    "data/seq_26_evening/img/0111.jpg": "d15df90110083e76f3c8f8f46f2972a32c3555441349f2786ea26bf0261bc092",
+    "data/seq_26_evening/img/0112.jpg": "aaad0a4a744d005cbffe63c2d2606d6a29d0d7366b63e3b474b87a5f116d0fa2",
+    "data/seq_26_evening/img/0113.jpg": "ead1614a7dd80de7c8dc3144d4c6ce741a4a77a29a2493c6adc14690d3724a0c",
+    "data/seq_26_evening/img/0114.jpg": "38dc2276ac37a683c8aeab1753676a87aa1d04a22cf8da051e831dce22ec9d34",
+    "data/seq_26_evening/img/0115.jpg": "eeb1da56d8a63701e3d6514f44590ef3a1e92262d00b89cb305b923aec4974ad",
+    "data/seq_26_evening/img/0116.jpg": "0703134aa9dccb4c8bb751b3db299026508a1db8bcbea2c68bb5b9807898eb9b",
+    "data/seq_26_evening/img/0117.jpg": "9cc2db97cf88422f3287c51c5ef62d6c879cc7815ca7455f82832e208e627133",
+    "data/seq_26_evening/img/0118.jpg": "806b436b637d1838de917aecb95d20e1a3da077bcab1aab44dcbae379c57f56a",
+    "data/seq_26_evening/img/0119.jpg": "2615fe2693e036a08aa3eda490ca8c64682fd6364e06f9fbd83e7cfad7ec436a",
+    "data/seq_26_evening/img/0120.jpg": "0a4de37fa53759f6934a35df17b8dc18692d7706f024354cac5d3826243a847c",
+    "data/seq_26_evening/occlusion.json": "07bb48cd88eadbd3b45da9af55aa61953f8e590136c86875789bc071a6f0def2",
+    "data/seq_26_evening/roi_mask.png": "d75a1be06f853dd57fc731522d1cba63cbb9b19b5faae020c66a391137f1eed4",
+    "data/seq_26_evening/seqinfo.ini": "788917dbc57d420db004023f95d9f26ab21ed6eae7950631ed84e3a9e2c1ea12"
+  },
+  "selected_archive_bytes": 160908630,
+  "environment": {
+    "platform": "Windows",
+    "python": "3.11.9",
+    "opencv": "4.14.0"
+  },
+  "configuration": {
+    "config": "58a5a9b5fe3e5790ef6608a8a46c9f1d195116b1f515dbb32d8b09e8b1130657",
+    "policy": "ad0d39c28f2348be65ea62efc59c13b218f65d434338cb94cf7f32e8c3c883d4"
+  },
+  "model_sha256": "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d",
+  "scenes": {
+    "scene_05": {
+      "publisher_seqinfo_name": "seq_20_morning",
+      "frames": 120,
+      "gt_outside_roi": 0,
+      "detection": {
+        "tp": 326,
+        "fp": 29,
+        "fn": 966,
+        "precision": 0.9183098591549296,
+        "recall": 0.25232198142414863,
+        "f1": 0.3958712811171828
+      },
+      "identity": {
+        "tp": 162,
+        "fp": 0,
+        "fn": 1130,
+        "precision": 1.0,
+        "recall": 0.12538699690402477,
+        "f1": 0.22283356258596973
+      },
+      "pipeline_quality_detector_tracker_latency_ms": {
+        "p50": 29.648000000000003,
+        "p95": 48.561625
+      },
+      "paired_observations_sha256": "10a1346f8e812c44fa38b862122f211b83f6121710910b0c1f18877786381027",
+      "stationary_labels_complete": true,
+      "stationary_episodes": 10,
+      "arms": {
+        "B4": {
+          "event_count": 0,
+          "latency_ms": {
+            "p50": 0.23854999999999998,
+            "p95": 0.5834
+          },
+          "stationary": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 10,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "uncensored_onset_mae_s": null,
+            "uncensored_onset_n": 0,
+            "misses": [
+              {
+                "gt_id": 1,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 2,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 3,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 4,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 5,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 6,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 7,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 8,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 10,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 11,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              }
+            ],
+            "false_alarms": []
+          }
+        },
+        "experimental": {
+          "event_count": 0,
+          "latency_ms": {
+            "p50": 0.24655,
+            "p95": 0.59867
+          },
+          "stationary": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 10,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "uncensored_onset_mae_s": null,
+            "uncensored_onset_n": 0,
+            "misses": [
+              {
+                "gt_id": 1,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 2,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 3,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 4,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 5,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 6,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 7,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 8,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 10,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 11,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              }
+            ],
+            "false_alarms": []
+          }
+        }
+      },
+      "detection_worst_frames": [
+        {
+          "frame": 88,
+          "tp": 2,
+          "fp": 1,
+          "fn": 9
+        },
+        {
+          "frame": 89,
+          "tp": 2,
+          "fp": 1,
+          "fn": 9
+        },
+        {
+          "frame": 114,
+          "tp": 4,
+          "fp": 3,
+          "fn": 7
+        }
+      ]
+    },
+    "scene_06": {
+      "publisher_seqinfo_name": "seq_25_evening",
+      "frames": 120,
+      "gt_outside_roi": 0,
+      "detection": {
+        "tp": 465,
+        "fp": 251,
+        "fn": 257,
+        "precision": 0.6494413407821229,
+        "recall": 0.6440443213296398,
+        "f1": 0.6467315716272601
+      },
+      "identity": {
+        "tp": 335,
+        "fp": 33,
+        "fn": 387,
+        "precision": 0.9103260869565217,
+        "recall": 0.46398891966759004,
+        "f1": 0.6146788990825688
+      },
+      "pipeline_quality_detector_tracker_latency_ms": {
+        "p50": 32.36555,
+        "p95": 60.805259999999926
+      },
+      "paired_observations_sha256": "7837c62b55cfa08c8ce7214c114c577210603eb8b04ab49b8f098b6e4abc02db",
+      "stationary_labels_complete": true,
+      "stationary_episodes": 4,
+      "arms": {
+        "B4": {
+          "event_count": 0,
+          "latency_ms": {
+            "p50": 0.70105,
+            "p95": 1.15503
+          },
+          "stationary": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "uncensored_onset_mae_s": null,
+            "uncensored_onset_n": 0,
+            "misses": [
+              {
+                "gt_id": 2,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 3,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 5,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 6,
+                "start_s": 0.8,
+                "end_s": 4.0,
+                "left_censored": false,
+                "right_censored": true
+              }
+            ],
+            "false_alarms": []
+          }
+        },
+        "experimental": {
+          "event_count": 0,
+          "latency_ms": {
+            "p50": 0.71545,
+            "p95": 1.189395
+          },
+          "stationary": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "uncensored_onset_mae_s": null,
+            "uncensored_onset_n": 0,
+            "misses": [
+              {
+                "gt_id": 2,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 3,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 5,
+                "start_s": 0.0,
+                "end_s": 4.0,
+                "left_censored": true,
+                "right_censored": true
+              },
+              {
+                "gt_id": 6,
+                "start_s": 0.8,
+                "end_s": 4.0,
+                "left_censored": false,
+                "right_censored": true
+              }
+            ],
+            "false_alarms": []
+          }
+        }
+      },
+      "detection_worst_frames": [
+        {
+          "frame": 15,
+          "tp": 3,
+          "fp": 4,
+          "fn": 3
+        },
+        {
+          "frame": 22,
+          "tp": 3,
+          "fp": 4,
+          "fn": 3
+        },
+        {
+          "frame": 119,
+          "tp": 4,
+          "fp": 4,
+          "fn": 3
+        }
+      ]
+    }
+  },
+  "aggregate": {
+    "detection": {
+      "tp": 791,
+      "fp": 280,
+      "fn": 1223,
+      "precision": 0.738562091503268,
+      "recall": 0.3927507447864945,
+      "f1": 0.512803889789303
+    },
+    "detection_conditional_95_percent_interval": {
+      "precision": [
+        0.6965281356640435,
+        0.7813852813852814
+      ],
+      "recall": [
+        0.3518886679920477,
+        0.4324297953755449
+      ]
+    },
+    "identity": {
+      "tp": 497,
+      "fp": 33,
+      "fn": 1517,
+      "precision": 0.9377358490566038,
+      "recall": 0.24677259185700098,
+      "f1": 0.39072327044025157
+    },
+    "stationary": {
+      "B4": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 14,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "experimental": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 14,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    }
+  },
+  "hota": null,
+  "municipal_validation": "BLOCKED"
+}

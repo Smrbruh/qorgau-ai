@@ -14,6 +14,8 @@ import urllib.request
 import zipfile
 import zlib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +34,17 @@ class RemoteZip(io.RawIOBase):
         self.transferred = 0
         self.lock = threading.Lock()
         self.pos = 0
+        self.next_request = self.resume_at = 0.0
+
+    def pace(self) -> None:
+        while True:
+            with self.lock:
+                now = time.monotonic()
+                wait = max(self.next_request, self.resume_at) - now
+                if wait <= 0:
+                    self.next_request = now + 0.85
+                    return
+            time.sleep(wait)
 
     def tell(self) -> int:
         return self.pos
@@ -55,6 +68,7 @@ class RemoteZip(io.RawIOBase):
             ARCHIVE + "&span=" + span, headers={"Range": f"bytes={span}"}
         )
         for attempt in range(3):
+            self.pace()
             try:
                 with urllib.request.urlopen(request, timeout=30) as response:
                     if response.status != 206 or response.headers["Content-Range"] != (
@@ -69,7 +83,22 @@ class RemoteZip(io.RawIOBase):
                     if len(data) != length:
                         raise OSError("short archive range")
                     return data
-            except (OSError, urllib.error.URLError):
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429:
+                    retry = exc.headers.get("Retry-After", "")
+                    delay = float(retry) if retry.isdigit() else 60.0
+                    if retry and not retry.isdigit():
+                        with suppress(ValueError):
+                            delay = parsedate_to_datetime(retry).timestamp() - time.time()
+                    with self.lock:
+                        self.resume_at = max(self.resume_at, time.monotonic() + max(1, delay))
+                    if delay > 120 or attempt == 2:
+                        raise
+                elif exc.code < 500 or attempt == 2:
+                    raise
+                else:
+                    time.sleep(attempt + 1)
+            except OSError:
                 if attempt == 2:
                     raise
                 time.sleep(attempt + 1)
@@ -161,7 +190,7 @@ def fetch(root: Path, jobs: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--jobs", type=int, choices=range(1, 9), default=8)
+    parser.add_argument("--jobs", type=int, choices=range(1, 9), default=4)
     args = parser.parse_args()
     fetch(args.output, args.jobs)
 
