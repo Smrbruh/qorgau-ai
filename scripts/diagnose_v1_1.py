@@ -306,6 +306,7 @@ def frame_records(scene, cfg, detector, oracle):
         "detection": ratios(*np.sum(counts, axis=0)),
         "detector_tracker_ms": latency(elapsed),
         "detector_tracker_process_cpu_ms": latency(cpu),
+        "mean_process_cpu_ms_per_frame": float(np.mean(cpu)),
         "frame_quality": dict(quality_counts),
     }
     if oracle:
@@ -402,6 +403,9 @@ def trace_summary(engine, tracks, span, scene, policy):
         "gate_failure_frames": dict(Counter(f for r in rows for f in r[7])),
         "all_gates_passed": sum(r[8] for r in rows),
         "passed_without_event_state": sum(r[8] and r[0] != "POTENTIAL_EVENT" for r in rows),
+        "passing_gate_non_event_states": dict(
+            Counter(f"{r[0]} / {r[5]}" for r in rows if r[8] and r[0] != "POTENTIAL_EVENT")
+        ),
         "lowest_quality": min((r[9] for r in rows), default=None),
         "lowest_geometry": min((r[10] for r in rows), default=None),
     }
@@ -506,14 +510,22 @@ def development(root, protocol):
             costs[name] = (
                 total["f1"],
                 float(np.mean([s["detector_tracker_ms"]["p50"] for s in scenes])),
+                float(np.mean([s["mean_process_cpu_ms_per_frame"] for s in scenes])),
             )
-            result["aggregate"] = {"detection": total, "mean_scene_p50_ms": costs[name][1]}
-    for name, (f1, ms) in costs.items():
-        output[name]["pareto"] = not any(
-            f >= f1 and t <= ms and (f > f1 or t < ms)
-            for other, (f, t) in costs.items()
-            if name != other
-        )
+            result["aggregate"] = {
+                "detection": total,
+                "mean_scene_p50_ms": costs[name][1],
+                "mean_process_cpu_ms_per_frame": costs[name][2],
+            }
+    for name, candidate in costs.items():
+        for axis, label in ((1, "pareto_wall"), (2, "pareto_cpu")):
+            output[name][label] = not any(
+                values[0] >= candidate[0]
+                and values[axis] <= candidate[axis]
+                and (values[0] > candidate[0] or values[axis] < candidate[axis])
+                for other, values in costs.items()
+                if name != other
+            )
     return output
 
 
