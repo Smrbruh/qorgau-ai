@@ -204,6 +204,11 @@ def main(argv: list[str] | None = None) -> int:
         "counts": {"train": len(train_ids), "val": len(val_ids), "final_eval": len(final_eval_ids)},
         "diagnostic_excluded": len(diagnostic_ids),
         "final_eval_ids": sorted(final_eval_ids),
+        "final_eval": [
+            {"id": image["id"], "file_name": image["file_name"]}
+            for image in sorted(val_source["images"], key=lambda item: item["id"])
+            if image["id"] in final_eval_ids
+        ],
         "diagnostic_ids": sorted(diagnostic_ids),
         "near_duplicates_removed": [],
     }
