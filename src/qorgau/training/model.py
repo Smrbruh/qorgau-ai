@@ -11,6 +11,7 @@ factory raises a clear error if it is missing.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 __all__ = ["NanoConfig", "build_model", "raw_to_detections"]
@@ -20,7 +21,7 @@ __all__ = ["NanoConfig", "build_model", "raw_to_detections"]
 class NanoConfig:
     input_size: int = 416
     num_classes: int = 4
-    stride: int = 16
+    stride: int = 16  # 8, 16 or 32; smaller strides help small vehicles
     width: int = 128
     pretrained_backbone: bool = True
 
@@ -39,6 +40,14 @@ def _require_torch():
 
 def build_model(config: NanoConfig = NanoConfig()):
     """Create the model (ImageNet backbone + fresh detection head)."""
+    # Cache downloaded weights inside the repository: user-level caches are often
+    # read-only in sandboxes, and weights must stay out of Git (artifacts ignored).
+    os.environ.setdefault(
+        "TORCH_HOME",
+        str(
+            __import__("pathlib").Path(__file__).resolve().parents[3] / "artifacts" / "torch-cache"
+        ),
+    )
     torch, torchvision = _require_torch()
     nn = torch.nn
 
@@ -57,6 +66,17 @@ def build_model(config: NanoConfig = NanoConfig()):
                 nn.BatchNorm2d(config.width),
                 nn.Hardswish(inplace=True),
             )
+            self.upsamples = nn.ModuleList()
+            current_stride = 32
+            while current_stride > config.stride:
+                self.upsamples.append(
+                    nn.Sequential(
+                        nn.Conv2d(config.width, config.width, 3, padding=1, bias=False),
+                        nn.BatchNorm2d(config.width),
+                        nn.Hardswish(inplace=True),
+                    )
+                )
+                current_stride //= 2
             self.neck = nn.Sequential(
                 nn.Conv2d(config.width, config.width, 3, padding=1, bias=False),
                 nn.BatchNorm2d(config.width),
@@ -75,7 +95,9 @@ def build_model(config: NanoConfig = NanoConfig()):
         def forward(self, images):
             features = self.features(images)
             x = self.lateral(features)
-            x = nn.functional.interpolate(x, scale_factor=2.0, mode="nearest")
+            for block in self.upsamples:
+                x = nn.functional.interpolate(x, scale_factor=2.0, mode="nearest")
+                x = block(x)
             x = self.neck(x)
             return self.pred(x)
 
