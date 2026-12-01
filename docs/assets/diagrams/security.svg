@@ -1,1 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="394" viewBox="0 0 1140 394" role="img" aria-labelledby="title desc"><title id="title">Security architecture</title><desc id="desc">Loopback access, local integrity checks and separately held trust material</desc><rect width="1140" height="394" rx="6" fill="#101216"/><rect x=".5" y=".5" width="1139" height="393" rx="5.5" fill="none" stroke="#333942"/><g font-family="system-ui,Segoe UI,Arial,sans-serif"><text x="40" y="51" fill="#E6E8EB" font-size="28" font-weight="670">Security architecture</text><text x="40" y="82" fill="#ADB5C1" font-size="17" font-weight="400">Loopback access, local integrity checks and separately held trust material</text><rect x="41" y="120" width="310" height="100" rx="4" fill="#191C22" stroke="#333942"/><text x="61" y="152" fill="#E6E8EB" font-size="22" font-weight="650">Browser</text><text x="61" y="181" fill="#ADB5C1" font-size="16" font-weight="400">HttpOnly session cookie</text><text x="61" y="204" fill="#ADB5C1" font-size="16" font-weight="400">Same-origin mutation checks</text><path d="M361 170H411m-6-6 6 6-6 6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="423" y="120" width="308" height="100" rx="4" fill="#191C22" stroke="#333942"/><text x="443" y="152" fill="#D4B04C" font-size="22" font-weight="650">Local API</text><text x="443" y="181" fill="#ADB5C1" font-size="16" font-weight="400">Host, role and CSRF checks</text><text x="443" y="204" fill="#ADB5C1" font-size="16" font-weight="400">Bounded request handling</text><path d="M740 170H793m-6-6 6 6-6 6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="806" y="120" width="292" height="100" rx="4" fill="#191C22" stroke="#333942"/><text x="826" y="152" fill="#E6E8EB" font-size="22" font-weight="650">Protected local storage</text><text x="826" y="181" fill="#ADB5C1" font-size="16" font-weight="400">SQLite WAL and evidence</text><text x="826" y="204" fill="#ADB5C1" font-size="16" font-weight="400">SHA-256 chain and digests</text><path d="M575 225V248m-6-6 6 6 6-6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><path d="M951 225V248m-6-6 6 6 6-6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="423" y="259" width="308" height="82" rx="4" fill="#191C22" stroke="#333942"/><text x="443" y="291" fill="#E6E8EB" font-size="22" font-weight="650">Configuration baseline</text><text x="443" y="320" fill="#ADB5C1" font-size="16" font-weight="400">Independent expected hashes</text><rect x="806" y="259" width="292" height="82" rx="4" fill="#191C22" stroke="#333942"/><text x="826" y="291" fill="#E6E8EB" font-size="22" font-weight="650">Ed25519 checkpoint</text><text x="826" y="320" fill="#ADB5C1" font-size="16" font-weight="400">Optional offline key custody</text><text x="41" y="372" fill="#ADB5C1" font-size="16" font-weight="400">The administrative Security Center reports verification results and recent audit records.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="459" viewBox="0 0 960 459" role="img" aria-labelledby="title desc">
+  <title id="title">Local security architecture</title>
+  <desc id="desc">Authentication, roles and CSRF guard the local API. Local storage contains evidence, model and configuration files and the transactional audit chain. An optional Ed25519 checkpoint is kept separately.</desc>
+  <defs><marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l6 3.5L1 8" fill="none" stroke="#D4AD49" stroke-width="1.5"/></marker></defs>
+  <rect x="0.5" y="0.5" width="959" height="458" rx="5" fill="#0D1117" stroke="#30363D"/>
+  <g font-family="system-ui, Segoe UI, Arial, sans-serif">
+    <text x="32" y="46" font-size="29" font-weight="700" fill="#F0F3F6" text-anchor="start">Local security architecture</text>
+    <text x="32" y="75" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">Loopback web session · protected local state · separate checkpoint custody</text>
+    <rect x="32" y="111" width="244" height="76" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="140" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Browser session</text>
+    <text x="46" y="164" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Local HTTP by default</text>
+    <rect x="357" y="111" width="246" height="76" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="371" y="140" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">Authentication + roles</text>
+    <text x="371" y="164" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">HttpOnly session · CSRF</text>
+    <rect x="684" y="111" width="244" height="76" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="698" y="140" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Protected local API</text>
+    <text x="698" y="164" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Host and origin checks</text>
+    <path d="M284 149h65" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M611 149h65" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M807 191v24" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="684" y="220" width="244" height="76" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="698" y="249" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Evidence + audit</text>
+    <text x="698" y="273" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Managed files · SQLite WAL</text>
+    <rect x="357" y="220" width="246" height="76" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="371" y="249" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">Integrity checks</text>
+    <text x="371" y="273" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">SHA-256 · audit chaining</text>
+    <rect x="32" y="220" width="244" height="76" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="249" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Model and config</text>
+    <text x="46" y="273" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Manifest and optional baseline</text>
+    <path d="M677 258h-66" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M284 258h65" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M32 320H928" fill="none" stroke="#8FA4B5" stroke-dasharray="6 5"/>
+    <text x="32" y="345" font-size="14" font-weight="700" fill="#8FA4B5" text-anchor="start">SEPARATE CUSTODY</text>
+    <path d="M480 300v47" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="357" y="352" width="364" height="73" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="371" y="381" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Optional Ed25519 checkpoint</text>
+    <text x="371" y="405" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Trusted public key and signed audit prefix</text>
+    <text x="32" y="445" font-size="15" font-weight="400" fill="#A5B0BC" text-anchor="start">Digests verify stored bytes. Trust anchors depend on independent custody.</text>
+  </g>
+</svg>

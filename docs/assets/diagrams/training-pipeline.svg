@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="407" viewBox="0 0 960 407" role="img" aria-labelledby="title desc">
+  <title id="title">From dataset to deployment</title>
+  <desc id="desc">UVH-26 preparation and four-class mapping lead to GPU fine-tuning and validation. Deployment uses exported ONNX, SHA-256 verification and the local CPU provider.</desc>
+  <defs><marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l6 3.5L1 8" fill="none" stroke="#D4AD49" stroke-width="1.5"/></marker></defs>
+  <rect x="0.5" y="0.5" width="959" height="406" rx="5" fill="#0D1117" stroke="#30363D"/>
+  <g font-family="system-ui, Segoe UI, Arial, sans-serif">
+    <text x="32" y="46" font-size="29" font-weight="700" fill="#F0F3F6" text-anchor="start">From dataset to deployment</text>
+    <text x="32" y="75" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">Author-managed GPU research · offline CPU inference</text>
+    <text x="32" y="111" font-size="14" font-weight="700" fill="#D4AD49" text-anchor="start">RESEARCH ENVIRONMENT</text>
+    <rect x="32" y="124" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="153" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">UVH-26 subset</text>
+    <text x="46" y="177" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Filter and deduplicate</text>
+    <rect x="262" y="124" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="276" y="153" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Four-class mapping</text>
+    <text x="276" y="177" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Car, motorcycle, bus, truck</text>
+    <rect x="492" y="124" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="506" y="153" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">NVIDIA L4</text>
+    <text x="506" y="177" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Fine-tune YOLOX-Nano</text>
+    <rect x="722" y="124" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="736" y="153" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Model validation</text>
+    <text x="736" y="177" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Select checkpoint</text>
+    <path d="M241 162h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M471 162h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M701 162h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M32 234H928" fill="none" stroke="#8FA4B5" stroke-dasharray="5 5"/>
+    <path d="M825 204v14H135v47" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <text x="205" y="263" font-size="14" font-weight="700" fill="#8FA4B5" text-anchor="start">DEPLOYMENT ARTIFACT AND LOCAL HOST</text>
+    <rect x="32" y="276" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="305" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">ONNX export</text>
+    <text x="46" y="329" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Static decoded head</text>
+    <rect x="262" y="276" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="276" y="305" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">SHA-256 checks</text>
+    <text x="276" y="329" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Pin approved artifact</text>
+    <rect x="492" y="276" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="506" y="305" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">CPU provider</text>
+    <text x="506" y="329" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">ONNX Runtime</text>
+    <rect x="722" y="276" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="736" y="305" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Local application</text>
+    <text x="736" y="329" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">No training GPU needed</text>
+    <path d="M241 314h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M471 314h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M701 314h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <text x="32" y="381" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="start">Detector selection reused the validation split across the sweeps.</text>
+  </g>
+</svg>

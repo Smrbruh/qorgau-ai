@@ -1,53 +1,25 @@
-# Competition pitch outline (5 minutes)
+# Yellow Line Guard competition pitch
 
-## 0:00–0:40 — Problem
+[Competition candidate](releases/v2.4-candidate.md) · [Technical defense](defense-notes.md)
 
-Yellow-line stopping blocks traffic and is not monitored continuously. Cameras exist,
-but nobody watches every stream; cloud analytics are expensive and legally sensitive in
-a municipal context.
+## 0:00–0:40 — The problem
 
-## 0:40–1:30 — Proposal
+A vehicle within a yellow-line zone may be driving through, queueing or stopped. A presence alert gives an operator little basis for deciding which case warrants review.
 
-QORGAU AI is a **local, CPU-first** assistant: it detects and tracks vehicles, measures
-stationary time inside operator-drawn zones, and produces **potential events for human
-review**. It never fines, never makes a legal verdict, and never sends footage to a
-cloud. Municipal operators keep control.
+## 0:40–1:30 — The approach
 
-## 1:30–2:40 — Live demonstration
+QORGAU AI runs on a local CPU. A four-class detector and ByteTrack feed polygon, motion, dwell and context gates. Potential events carry evidence and an explanation for the operator. The system keeps inference local and assigns the review decision to a human. [Application architecture](assets/diagrams/architecture.svg)
 
-1. Open the Control Center (local URL).
-2. Add the authorized parking-lot clip; draw a `NO_STOPPING` zone.
-3. Start **REAL VIDEO**; show annotated preview, FPS and tracks.
-4. A vehicle stops; a potential event appears with explanation, duration, quality and
-   context.
-5. Review it: accept/reject with a reason; show the audit entry.
-6. Point out the **SYNTHETIC REPLAY** label: it is a labelled test mode, not footage.
+## 1:30–2:40 — The application
+
+1. Show the authorized recording and draw a demonstration zone. Select **Save all zones**, start a new **Real video** session and show tracks and telemetry.
+2. Run the separately labeled **Synthetic replay**. Open the generated event and compare evidence revisions.
+3. Record a review reason. Verify model, evidence and audit status in the administrative Security Center. [Demo runbook](demo-runbook.md)
 
 ## 2:40–3:40 — Engineering evidence
 
-* YOLOX-Nano ONNX + ByteTrack + AST-VDE, all on CPU; 16–17 FPS with preview on an Intel
-  N100, ≈128 MiB, API p95 ≈30 ms.
-* Human-review workflow, role-based access, loopback auth, chained audit, evidence
-  hashes, offline operation.
-* Honest evaluation: synthetic scenarios, previously exposed diagnostic scenes, one
-  re-evaluated held-out scene. 334 automated tests (329 + 5 real-model); Edge browser
-  workflows verified.
+Three NVIDIA L4 experiments fine-tuned YOLOX-Nano for the four vehicle classes. Precision reached 78.6% mAP@50 on the reused detector validation split. Separately, Performance measured 16.42 pipeline FPS on an Intel N100. The manual Full HD run completed 1,800 frames with zero potential events. [Research](competition-research.md) · [Validation](competition-validation.md)
 
-## 3:40–4:30 — What we learned / limits
+## 3:40–5:00 — Trust and readiness
 
-* Preprocessing mattered: BGR vs RGB changed mAP50 by +0.18 on diagnostic frames; it
-  remains an opt-in candidate because independent evidence is missing.
-* No independent annotated traffic-camera scene and no event labels → we do not claim
-  field or legal accuracy. Small-object and night recall are weak.
-* v0.2.0 is a verification/packaging candidate; v0.1.0 remains the released edition.
-
-## 4:30–5:00 — Ask / next step
-
-Authorized, annotated traffic-camera footage and the legal stopping policy. With them we
-can run the frozen evaluation protocol, close the accuracy gate, and decide on
-production promotion. Until then: deploy as decision support only.
-
-## Visuals to show
-
-Architecture diagram, Control Center live view, event explanation, audit log,
-synthetic-vs-real labels, benchmark table (16.7 FPS / 128 MiB), limitations slide.
+Show authenticated review, file digests, the transactional audit chain and the optional offline checkpoint trust boundary. The synthetic control verifies the application workflow. Municipal accuracy and pilot deployment remain blocked pending independent annotated site data, calibrated geometry and agreed operating controls. [Trust boundaries](assets/diagrams/security.svg) · [Readiness](competition-validation.md#readiness-boundaries)

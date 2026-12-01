@@ -1,1 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="266" viewBox="0 0 1140 266" role="img" aria-labelledby="title desc"><title id="title">Processing pipeline</title><desc id="desc">Local playback → potential event → operator decision</desc><rect width="1140" height="266" rx="6" fill="#101216"/><rect x=".5" y=".5" width="1139" height="265" rx="5.5" fill="none" stroke="#333942"/><g font-family="system-ui,Segoe UI,Arial,sans-serif"><text x="40" y="51" fill="#E6E8EB" font-size="28" font-weight="670">Processing pipeline</text><text x="40" y="82" fill="#ADB5C1" font-size="17" font-weight="400">Local playback → potential event → operator decision</text><rect x="36" y="123" width="163" height="87" rx="4" fill="#191C22" stroke="#333942"/><text x="56" y="155" fill="#E6E8EB" font-size="22" font-weight="650">Video file</text><text x="56" y="184" fill="#ADB5C1" font-size="16" font-weight="400">Source time</text><path d="M200 166H206m-6-6 6 6-6 6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="216" y="123" width="163" height="87" rx="4" fill="#191C22" stroke="#333942"/><text x="236" y="155" fill="#E6E8EB" font-size="22" font-weight="650">YOLOX-Nano</text><text x="236" y="184" fill="#ADB5C1" font-size="16" font-weight="400">ONNX CPU</text><path d="M380 166H386m-6-6 6 6-6 6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="396" y="123" width="163" height="87" rx="4" fill="#191C22" stroke="#333942"/><text x="416" y="155" fill="#E6E8EB" font-size="22" font-weight="650">ByteTrack</text><text x="416" y="184" fill="#ADB5C1" font-size="16" font-weight="400">Vehicle tracks</text><path d="M560 166H566m-6-6 6 6-6 6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="576" y="123" width="163" height="87" rx="4" fill="#191C22" stroke="#333942"/><text x="596" y="155" fill="#D4B04C" font-size="22" font-weight="650">AST-VDE B4</text><text x="596" y="184" fill="#ADB5C1" font-size="16" font-weight="400">Zone and context</text><path d="M740 166H746m-6-6 6 6-6 6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="756" y="123" width="163" height="87" rx="4" fill="#191C22" stroke="#333942"/><text x="776" y="155" fill="#E6E8EB" font-size="22" font-weight="650">SQLite</text><text x="776" y="184" fill="#ADB5C1" font-size="16" font-weight="400">Evidence SHA-256</text><path d="M920 166H926m-6-6 6 6-6 6" fill="none" stroke="#D4B04C" stroke-width="1.7"/><rect x="936" y="123" width="163" height="87" rx="4" fill="#191C22" stroke="#333942"/><text x="956" y="155" fill="#D4B04C" font-size="22" font-weight="650">Operator</text><text x="956" y="184" fill="#ADB5C1" font-size="16" font-weight="400">Human review</text><text x="40" y="241" fill="#ADB5C1" font-size="16" font-weight="400">Synthetic replay is visibly labelled. The experimental engine is opt-in.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="409" viewBox="0 0 960 409" role="img" aria-labelledby="title desc">
+  <title id="title">Video to operator review</title>
+  <desc id="desc">Video is decoded, preprocessed and inferred using YOLOX. Decoded detections are passed to ByteTrack and AST-VDE. Potential events lead to evidence and human review.</desc>
+  <defs><marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l6 3.5L1 8" fill="none" stroke="#D4AD49" stroke-width="1.5"/></marker></defs>
+  <rect x="0.5" y="0.5" width="959" height="408" rx="5" fill="#0D1117" stroke="#30363D"/>
+  <g font-family="system-ui, Segoe UI, Arial, sans-serif">
+    <text x="32" y="46" font-size="29" font-weight="700" fill="#F0F3F6" text-anchor="start">Video to operator review</text>
+    <text x="32" y="75" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">Fully local pipeline · original AST-VDE B4 by default</text>
+    <rect x="32" y="104" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="133" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Local video</text>
+    <text x="46" y="157" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Decode and source time</text>
+    <rect x="262" y="104" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="276" y="133" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Preprocessing</text>
+    <text x="276" y="157" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Resize and letterbox</text>
+    <rect x="492" y="104" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="506" y="133" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">YOLOX-Nano</text>
+    <text x="506" y="157" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Selected ONNX profile</text>
+    <rect x="722" y="104" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="736" y="133" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Detection decoding</text>
+    <text x="736" y="157" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Scores, NMS, remapping</text>
+    <path d="M241 142h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M471 142h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M701 142h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M825 183v12H135v15" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="32" y="214" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="243" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">ByteTrack</text>
+    <text x="46" y="267" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Session-scoped tracks</text>
+    <rect x="262" y="214" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="276" y="243" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">AST-VDE B4</text>
+    <text x="276" y="267" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Zone, motion and context</text>
+    <rect x="492" y="214" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="506" y="243" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">Potential event</text>
+    <text x="506" y="267" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Observed dwell and gates</text>
+    <rect x="722" y="214" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="736" y="243" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Secure evidence</text>
+    <text x="736" y="267" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Revision and SHA-256</text>
+    <path d="M241 252h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M471 252h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M701 252h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M825 293v22" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="722" y="319" width="206" height="68" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="736" y="348" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">Human review</text>
+    <text x="736" y="372" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Decision and reason</text>
+    <text x="32" y="345" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="start">Stationary dwell depends on observed motion inside the configured zone.</text>
+    <text x="32" y="371" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="start">Operator decisions are recorded in the audit chain.</text>
+  </g>
+</svg>

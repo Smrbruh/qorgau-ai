@@ -53,6 +53,17 @@ records the expected SHA-256 and the provenance caveat.
 | Validation clip "Changing lanes in Gothenburg ubt.ogv" | CC BY 3.0 | **No** (downloaded locally, git-ignored) | © 2009 Wikimedia user Tsca, https://commons.wikimedia.org/wiki/File:Changing_lanes_in_Gothenburg_ubt.ogv |
 | COCO dataset (training data of the pretrained weights) | Annotations CC BY 4.0; images under their original Flickr licenses | No | https://cocodataset.org/#termsofuse |
 
+The parking-lot gallery captures contain frames from Supercircuits' automated
+camera demonstration. Wikimedia Commons labels the source as public domain.
+The V2.4 still includes QORGAU overlays and privacy masks. The raw video file
+is provisioned locally. [Media provenance](https://commons.wikimedia.org/wiki/File:BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm)
+
+UVH-26 was used for four-class fine-tuning. AIM at the Indian Institute of
+Science lists the dataset under CC BY 4.0. QORGAU filtered and mapped labels to
+its runtime taxonomy. UVH-26 data and learned weights are excluded from the
+showcase, and underlying image and derived-weight rights remain under review.
+[Dataset card](https://huggingface.co/datasets/iisc-aim/UVH-26) · [Technical report](https://arxiv.org/abs/2511.02563)
+
 ## Project license
 
 This repository currently has **no license file**. The upstream repository

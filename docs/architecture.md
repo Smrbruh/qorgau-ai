@@ -1,9 +1,9 @@
-# System architecture — QORGAU AI v0.1.0
+# QORGAU AI system architecture
 
-Competition Edition includes the local vision pipeline, AST-VDE B4, SQLite
-control center and security/recovery tooling. The local demonstration passed.
-Municipal accuracy and pilot deployment remain blocked. The earlier pipeline
-contract sections also apply to standalone CLI runs.
+The V2.4 competition candidate combines a local vision pipeline, AST-VDE B4, a
+SQLite Control Center, evidence storage and security tooling. The local
+demonstration passed. Municipal accuracy and pilot deployment remain blocked.
+Earlier standalone pipeline contracts also apply to CLI runs.
 
 [Documentation index](README.md) · [Application gallery](showcase.md)
 
@@ -36,9 +36,9 @@ flowchart LR
     System -.->|"no traffic"| Internet["Internet / cloud AI"]
 ```
 
-The dashed link is a deliberate non-connection: after model acquisition the
-process has no outbound dependency. There is no dashboard, no API server and no
-database in P1.
+The dashed link marks the absence of a runtime internet dependency. The diagram
+covers standalone CLI processing. The browser workspace and loopback API are
+documented under [Local control center and trust boundaries](#15-local-control-center-and-trust-boundaries).
 
 ## 3. Component architecture
 
@@ -198,6 +198,14 @@ Counters (`frames_read/processed/skipped/dropped/failed`), `input_fps`,
 `processed_fps`, `measured_seconds`, `active_tracks`, `total_tracks_created`,
 `ram_rss_mb`, `cpu_percent`, and `latencies: dict[str, LatencyStats]` with
 `count/mean/median/p95/p99/min/max`. P99 is `None` below 100 samples.
+
+### 5.9 Detector profiles
+
+The Legacy profile uses the existing raw COCO head. The V2.4 learned profiles
+use static BGR float32 NCHW input, top-left pad 114 and decoded four-class
+output. They share the runtime class IDs and tracker and engine contracts.
+Switch profiles by restarting the process. Legacy and original B4 are the
+defaults. [Export contracts and provisioning](../models/README.md) · [Profile benchmark](competition-validation.md#controlled-edge-benchmark)
 
 ## 6. Coordinate conventions
 

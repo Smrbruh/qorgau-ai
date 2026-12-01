@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="310" viewBox="0 0 960 310" role="img" aria-labelledby="title desc">
+  <title id="title">Self-managed GPU research infrastructure</title>
+  <desc id="desc">NVIDIA L4 with 24 GB GPU memory. The author reported 8 vCPU and 32 GiB RAM. PyTorch and CUDA trained three experiments. Local CPU receives ONNX.</desc>
+  <defs><marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l6 3.5L1 8" fill="none" stroke="#D4AD49" stroke-width="1.5"/></marker></defs>
+  <rect x="0.5" y="0.5" width="959" height="309" rx="5" fill="#0D1117" stroke="#30363D"/>
+  <g font-family="system-ui, Segoe UI, Arial, sans-serif">
+    <text x="32" y="46" font-size="29" font-weight="700" fill="#F0F3F6" text-anchor="start">Self-managed GPU research infrastructure</text>
+    <text x="32" y="75" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">Author-managed instance · traffic-domain transfer learning</text>
+    <rect x="32" y="102" width="282" height="103" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="131" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">NVIDIA L4</text>
+    <text x="46" y="155" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">24 GB GPU memory</text>
+    <text x="46" y="175" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">8 vCPU · 32 GiB RAM*</text>
+    <rect x="339" y="102" width="282" height="103" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="353" y="131" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">PyTorch + CUDA</text>
+    <text x="353" y="155" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">YOLOX-Nano transfer learning</text>
+    <text x="353" y="175" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">20 + 100 + 50 epochs</text>
+    <rect x="646" y="102" width="282" height="103" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="660" y="131" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">ONNX deployment</text>
+    <text x="660" y="155" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Opset 17 · SHA-256 pinned</text>
+    <text x="660" y="175" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">ONNX Runtime on local CPU</text>
+    <path d="M317 153h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M624 153h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M32 229H928" fill="none" stroke="#30363D" />
+    <text x="32" y="258" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="start">* Host CPU and RAM allocation are recorded by the author.</text>
+    <text x="32" y="283" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="start">GPU training infrastructure is separate from deployed inference.</text>
+  </g>
+</svg>

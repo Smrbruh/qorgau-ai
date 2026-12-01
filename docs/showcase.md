@@ -1,32 +1,30 @@
 # Application gallery
 
-[Repository overview](../README.md) · [Documentation](README.md) · [Windows demo runbook](control-center.md)
+[Repository overview](../README.md) · [Offline demo runbook](demo-runbook.md) · [V2.4 validation](competition-validation.md)
 
-These screens were captured in Microsoft Edge from the running local
-application using the authorized parking-lot release fixture. The polygon is
-illustrative. The release fixture's source and SHA-256 are documented in the
-[demo runbook](control-center.md#reproduce-the-p5-demos-and-benchmark).
-Captures were optimized to WebP. They include no runtime database, evidence files,
-credentials or local filesystem paths.
-
-## Sign-in
-
-The local login page with the supplied QORGAU AI shield. The password field is empty.
-
-![Local sign-in form with an empty password field beneath the QORGAU AI shield and name](assets/showcase/login.webp)
-
-## Overview
-
-An operator workspace summarizing reviewed events, configured sources and
-processing status.
-
-![Operations overview with one inconclusive demonstration event](assets/showcase/overview.webp)
+These are actual Microsoft Edge captures of the local Control Center. Earlier screens use the authorized parking-lot release fixture and an illustrative zone. V2.4 captures come from an isolated local demonstration with the same pinned fixture, plus a separately labeled synthetic replay. The source listing has its local path redacted. The Security Center capture is cropped to integrity results. [Fixture provenance and checksum](control-center.md#reproduce-the-p5-demos-and-benchmark)
 
 ## Live monitoring
 
-Real-footage mode with decoded video, tracks and current processing telemetry.
+V2.4 Performance on the authorized Supercircuits parking-lot fixture. The
+illustrative polygon covers parked traffic, so review candidates are expected.
+The capture has the demo session identifier hidden and possible plate areas
+masked. It represents a separate run from the manually reported Full HD
+session. [Clip provenance](https://commons.wikimedia.org/wiki/File:BLK-HDPTZ12_Security_Camera_Parking_Lot_Surveillance_Video.webm)
 
-![Live Monitoring with a public parking-lot recording and vehicle tracks](assets/showcase/live-monitoring.webp)
+![Actual V2.4 Live Monitoring from the authorized parking-lot fixture](assets/showcase/v24-real-monitoring.webp)
+
+[Earlier Legacy monitoring capture](assets/showcase/live-monitoring.webp)
+
+## Short walkthrough
+
+The eight-second GIF uses four earlier Edge captures in workflow order. [Open the workflow GIF](assets/showcase/workflow.gif)
+
+## Video sources
+
+A V2.4 source registration with one saved zone. The source path was redacted after capture.
+
+![Real Video sources screen with its local file path redacted](assets/showcase/v24-sources.webp)
 
 ## Polygon editor
 
@@ -34,28 +32,44 @@ The editable demonstration polygon and its selected vertex on the source frame.
 
 ![Zone editor with polygon handles and editable pixel coordinates](assets/showcase/polygon-editor.webp)
 
+## Synthetic monitoring
+
+The on-screen label and schematic identify the generated scenario. This isolated V2.4 run produced one synthetic potential event.
+
+![Actual Synthetic replay screen marked NOT REAL FOOTAGE, with one potential event](assets/showcase/v24-synthetic.webp)
+
 ## Event review
 
-The potential event queue, required review controls and evidence comparison.
+Earlier demonstration of the review queue, evidence revision comparison and human decision controls.
 
-![Event review with a pending item, evidence revisions and human decision controls](assets/showcase/event-review.webp)
-
-## Analytics
-
-Local session history, review workload and host and processing statistics.
-
-![Analytics and health page with local session history and diagnostics](assets/showcase/analytics.webp)
+![Event review with a pending item, evidence revisions and decision controls](assets/showcase/event-review.webp)
 
 ## Security Center
 
-The admin view of model, audit and evidence integrity checks. The capture
-shows the sample instance with its configuration baseline absent.
+This isolated V2.4 run verified seven audit records and two evidence file hashes, with zero integrity errors. The model checksum passed and the configuration baseline was absent. The separate manual validation recorded 17 audit records. [Manual results](competition-validation.md#synthetic-positive-control)
 
-![Security Center with audit chain, evidence, model and configuration check rows](assets/showcase/security-center.webp)
+![Security Center on the isolated demo with verified audit, two evidence files and model checksum](assets/showcase/v24-security.webp)
 
-## Short walkthrough
+## Kazakh workspace
 
-The eight-second GIF uses four actual Edge captures in workflow order. It
-opens separately so the documentation has no autoplay animation.
+The V2.4 operations overview switched to Kazakh after the synthetic review.
 
-[Open the workflow GIF](assets/showcase/workflow.gif)
+![Actual operations overview in Kazakh with a labeled synthetic event](assets/showcase/v24-kazakh.webp)
+
+## Analytics
+
+Earlier demonstration of local session history, review workload and host statistics.
+
+![Analytics and health page with local session history and diagnostics](assets/showcase/analytics.webp)
+
+## Overview
+
+Earlier operations workspace summarizing events, configured sources and processing status.
+
+![Operations overview with one inconclusive demonstration event](assets/showcase/overview.webp)
+
+## Sign-in
+
+The local sign-in page with the official shield. The password field is empty.
+
+![Local sign-in form with an empty password field](assets/showcase/login.webp)
