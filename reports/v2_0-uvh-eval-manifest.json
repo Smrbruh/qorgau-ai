@@ -1,0 +1,329 @@
+{
+  "dataset": "UVH-26 validation (UVH-26-MV-Val), bounded subset",
+  "license": "CC BY 4.0 (dataset); underlying Bengaluru Safe City camera imagery",
+  "source": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+  "selection": "deterministic SHA-256 order of image id, >=2 GT boxes, first 40",
+  "camera_metadata": "not present in annotation JSON; image-level split only",
+  "images": [
+    {
+      "id": 20069,
+      "file_name": "646281.png",
+      "sha256": "8decf5f7a797f79ed3c72df3a98b358925e64ee1cf0cd82070b34f85d5ecd4a9",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 11
+    },
+    {
+      "id": 12823,
+      "file_name": "467170.png",
+      "sha256": "6a92d4906c87d0b7f7b03180c3dedd76e6cf36040aa51d3a776299c821e899e2",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 6
+    },
+    {
+      "id": 23452,
+      "file_name": "966699.png",
+      "sha256": "0cd28e419176675082bc10fa0912373df339a245441787e1dc2645c82223a407",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 17
+    },
+    {
+      "id": 25373,
+      "file_name": "363064.png",
+      "sha256": "2b899586fe0988c5ff64d06fc93dbe08fc4fe7b5b597de890f3d8a88e4e1c221",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 3
+    },
+    {
+      "id": 18913,
+      "file_name": "706506.png",
+      "sha256": "de5ee342fb8e6e692c6a078a621d901ec36865f6cc1b5c609ffe6be7b9def65e",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 18
+    },
+    {
+      "id": 9487,
+      "file_name": "132875.png",
+      "sha256": "2900bf5937ae07b94b0685b65258e415ab264d4a1279afcd5198b5e070674332",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 5
+    },
+    {
+      "id": 22117,
+      "file_name": "260438.png",
+      "sha256": "a322bd88d801f673410c04f4ad5386ff5932c5a0344c3fa6bea045c1e5824a80",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 11
+    },
+    {
+      "id": 4091,
+      "file_name": "319627.png",
+      "sha256": "144053f8e835c4cf6581d2420fd5a0422cc73cf9b26938a7bb0cacf8d4c656d2",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 15
+    },
+    {
+      "id": 22936,
+      "file_name": "93928.png",
+      "sha256": "1bf9b47aa34c3f64cb9a0988bde3dcb38c92aaefd71866a1c8766a8fad1b6e30",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 11
+    },
+    {
+      "id": 11837,
+      "file_name": "199045.png",
+      "sha256": "5df5b41560e738adbfe66cad607116ca86fad48c1ee9e849cbb6cb25cbdeb6a0",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 10
+    },
+    {
+      "id": 26599,
+      "file_name": "186657.png",
+      "sha256": "011c0181eb7b637382378a364454e0fdfb0fbcc953d496db42c93a51f3ccd016",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 6
+    },
+    {
+      "id": 3627,
+      "file_name": "244335.png",
+      "sha256": "e083563d204aa7428c86e5392f20c6391a8e67958ca099dd4f4d9bf06d17c311",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 6
+    },
+    {
+      "id": 16237,
+      "file_name": "896764.png",
+      "sha256": "4fc4c110c9afffcd03394828010293f96355d0eb10032696d9c53ed0a521375f",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 7
+    },
+    {
+      "id": 6889,
+      "file_name": "183325.png",
+      "sha256": "66caedc4662f0990eb47acc4bcdf56aef6c43c4404a29dd30db647f5c4da48ab",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 8
+    },
+    {
+      "id": 15921,
+      "file_name": "770571.png",
+      "sha256": "ac3045abc3c6b6618352edab964e35a55c611b498694114dff3bf3ab6279b8b4",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 3
+    },
+    {
+      "id": 11665,
+      "file_name": "551333.png",
+      "sha256": "77b242d56913b60a7c64843abfe25a9b8850261b73980723f983d804f2772a58",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 12
+    },
+    {
+      "id": 21670,
+      "file_name": "944094.png",
+      "sha256": "a1849b61156dd8e564c5c29bcdc2a74e4f00d5c221484ce0f6fbae431e2ca59d",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 7
+    },
+    {
+      "id": 374,
+      "file_name": "129468.png",
+      "sha256": "56bb977789d2d234e7a7bb5e140f33954aca93676da2b6e590f4707edc3b345e",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 8
+    },
+    {
+      "id": 18031,
+      "file_name": "601877.png",
+      "sha256": "1b1ce29b71c8abd9df3cffdbfd912ae2c6bc93a1a11b5b3d409614b1fb8dd9ae",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 7
+    },
+    {
+      "id": 22422,
+      "file_name": "343785.png",
+      "sha256": "c72d39a9b5f5cf2a15930b2e642cb4fb06768b3a83128efcdce7db25d77dffa8",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 6
+    },
+    {
+      "id": 5724,
+      "file_name": "859158.png",
+      "sha256": "852c3a77bbfa5eb707cfa283afb34cdd11e23dcaffacbeb4cb6d41771333fcf7",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 9
+    },
+    {
+      "id": 2120,
+      "file_name": "638698.png",
+      "sha256": "bd840cefdc6df94e3351d7110afbc5f6bcf26373faf802ee6c76092cb72999b0",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 7
+    },
+    {
+      "id": 5842,
+      "file_name": "476757.png",
+      "sha256": "968399add16a6f91d7ca6eed77c15e62a79e572b77ecec25ce580f602ae2e408",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 13
+    },
+    {
+      "id": 4009,
+      "file_name": "568830.png",
+      "sha256": "0c2dead344e135ed8692c17953cf782c8e5dc46c8dc8970166f07575f4112d64",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 7
+    },
+    {
+      "id": 19621,
+      "file_name": "785233.png",
+      "sha256": "c7eaa505b7b2e557f9cbdf6ccf10b6a20f16f289962bc5d9ddbc11ad9d791dc6",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 9
+    },
+    {
+      "id": 12468,
+      "file_name": "450572.png",
+      "sha256": "ff5157cfbc8ca49ca6d515489454d473dd316ccc0d9a652bbda1b28fad69e00b",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 6
+    },
+    {
+      "id": 23599,
+      "file_name": "727269.png",
+      "sha256": "76319b92e0c7fdd2d291adad90cc163518ef663234d930572487eef91fe08d05",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 19
+    },
+    {
+      "id": 1392,
+      "file_name": "269375.png",
+      "sha256": "b26d74d6190bf779a9444ce243e6b3332949192775c5d0fbfc42a2eba1c61717",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 37
+    },
+    {
+      "id": 3867,
+      "file_name": "172572.png",
+      "sha256": "4a60b303b06ce212baf9a7102ce0e1dea8ec99f91e278955988e584f3b27a629",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 29
+    },
+    {
+      "id": 15474,
+      "file_name": "320950.png",
+      "sha256": "db3d5460c22ccf0d3693ef30b05f3987a7f0be0c61d8ba8233e821411be20812",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 6
+    },
+    {
+      "id": 16386,
+      "file_name": "643197.png",
+      "sha256": "b46f5cce15772f5d0832e7718abc30f1d3aa539f0b8755254ed4dc261b7d761f",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 11
+    },
+    {
+      "id": 178,
+      "file_name": "69421.png",
+      "sha256": "f8994c53f34f66a8d4075d63be508a1761d16b116876e0ae632e4aeb467acab0",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 3
+    },
+    {
+      "id": 1391,
+      "file_name": "379462.png",
+      "sha256": "1353e7cdbfeef66b8430d9f645ca5ceccee608f097d983c7d0f844d52bee07bc",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 29
+    },
+    {
+      "id": 15836,
+      "file_name": "914023.png",
+      "sha256": "9256c42c114fa4c6e8138f2a0d47b7e6758639817042951c5944c74dd693d125",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 10
+    },
+    {
+      "id": 26622,
+      "file_name": "109489.png",
+      "sha256": "5707ab6c30808e51354de6ddaac7a6ee7a871e65127c204d46367f61331a43ea",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 2
+    },
+    {
+      "id": 9686,
+      "file_name": "125929.png",
+      "sha256": "0cb16409189c65b4bed3f0aaacff3a2c24dd7d27a8d62a41c41b6e884bb934f3",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 20
+    },
+    {
+      "id": 20195,
+      "file_name": "512306.png",
+      "sha256": "32a973dd1181216a9fb0f4c9a6c26db5af429b09d73fc86ea0363e75e619890f",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 5
+    },
+    {
+      "id": 21550,
+      "file_name": "186650.png",
+      "sha256": "4f821e9f8777a34de2f7e8506494476d390875450ccc4686d3c66f509e76519d",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 9
+    },
+    {
+      "id": 21632,
+      "file_name": "480051.png",
+      "sha256": "6b611676777019a42313b1efbda8199676cc275d215a7a4a57594ad2b2359440",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 8
+    },
+    {
+      "id": 19563,
+      "file_name": "409477.png",
+      "sha256": "a638240d3bccc76eca8256922ea7f7bf8d2695f9fb4241a8f5cdae177d8cab43",
+      "width": 1920,
+      "height": 1080,
+      "annotations": 22
+    }
+  ]
+}

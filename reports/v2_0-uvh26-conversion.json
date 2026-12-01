@@ -1,0 +1,39 @@
+{
+  "dataset": "UVH-26",
+  "license": "CC BY 4.0",
+  "camera_disjoint": false,
+  "camera_metadata_present": false,
+  "split": "val",
+  "class_mapping": {
+    "Hatchback": 0,
+    "Sedan": 0,
+    "SUV": 0,
+    "MUV": 0,
+    "Van": 0,
+    "Two-wheeler": 1,
+    "Three-wheeler": 1,
+    "Bus": 2,
+    "Mini-bus": 2,
+    "Tempo-traveller": 2,
+    "Truck": 3,
+    "LCV": 3,
+    "Other": 3,
+    "Bicycle": null
+  },
+  "splits": {
+    "val": {
+      "source": "artifacts\\v2_0\\uvh_val_mv.json",
+      "images": 5297,
+      "annotations": 62746,
+      "class_counts": {
+        "car": 13642,
+        "motorcycle": 40678,
+        "bus": 2339,
+        "truck": 6087
+      },
+      "excluded_bicycle_or_unknown": 751,
+      "output": "artifacts\\v2_0\\uvh26_yolox\\annotations_val.json",
+      "sha256": "8a79e3d715ce100f74dca44047751c60296d6a00d938e0e2206c9dc82d3b9cb9"
+    }
+  }
+}

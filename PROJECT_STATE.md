@@ -131,6 +131,16 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   Remaining blockers: no independent annotated traffic-camera scene, no event
   annotations, small-object/night recall weak.
   [V1.4 report](reports/v1_4-competition-readiness.md)
+* **V2.0 real-data readiness: PARTIAL, model replacement BLOCKED.** Verified UVH-26
+  (CC BY 4.0 data, Apache-2.0 models) as the training source; HVSD labels are
+  algorithm-generated (Geo-Heinz corner detector), so independent temporal evaluation
+  is blocked. Frozen 40-image/438-box UVH validation subset: production YOLOX-Nano
+  mAP50 **0.220**, mAP50-95 **0.116**, small recall 0/10, 80 ms/frame. DAMO-YOLO-T is
+  PyTorch-only (8.63 M params, 69 MB, no ONNX) → runtime comparison blocked. Decision:
+  fine-tune YOLOX-Nano first; do not replace yet. YOLOX 4-class UVH converter + exp
+  prepared (62,746 boxes mapped; camera metadata absent → image-level splits only).
+  No GPU, no training, no bulk download.
+  [V2.0 report](reports/v2_0-data-readiness.md)
 
 ## Verified commands
 

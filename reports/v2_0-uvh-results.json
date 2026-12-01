@@ -1,0 +1,60 @@
+{
+  "dataset": "UVH-26 validation subset",
+  "images": 40,
+  "annotations": 438,
+  "model": "production YOLOX-Nano (COCO, RGB centered)",
+  "metrics": {
+    "map50": 0.220493,
+    "map50_95": 0.116234,
+    "precision": 0.266886,
+    "recall": 0.369863,
+    "f1": 0.310048,
+    "tp": 162,
+    "fp": 445,
+    "fn": 276,
+    "per_class": {
+      "0": {
+        "ap50": 0.220493,
+        "ap": 0.116234,
+        "n_gt": 438,
+        "tp": 162,
+        "fp": 445,
+        "fn": 276
+      }
+    },
+    "recall_by_size": {
+      "small": 0.0,
+      "medium": 0.206897,
+      "large": 0.488372
+    },
+    "ground_truth_by_size": {
+      "small": 6,
+      "medium": 174,
+      "large": 258
+    }
+  },
+  "operating_point": {
+    "threshold": 0.35,
+    "precision": 0.657895,
+    "recall": 0.114155,
+    "f1": 0.194553,
+    "tp": 50,
+    "fp": 26,
+    "fn": 388
+  },
+  "small_recall": 0.0,
+  "small_total": 10,
+  "occluded_recall_proxy": 0.033613,
+  "occluded_total": 119,
+  "occlusion_definition": "GT box >=30% covered by another GT box (proxy; no UVH flags)",
+  "latency": {
+    "mean_ms": 80.39,
+    "p95_ms": 112.11,
+    "frames": 40
+  },
+  "notes": [
+    "Class-agnostic vehicle evaluation: all 14 UVH classes mapped to one label.",
+    "No camera metadata in the annotation JSON; this is image-level, not camera-disjoint.",
+    "DAMO-YOLO-T could not be run: PyTorch checkpoint only, no ONNX, upstream code required."
+  ]
+}

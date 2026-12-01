@@ -133,6 +133,14 @@ remains opt-in. Field accuracy, event metrics and legal-violation accuracy remai
 [release notes](docs/releases/v0.2.0.md), [demo runbook](docs/demo-runbook.md),
 [defense notes](docs/defense-notes.md) and [pitch outline](docs/pitch-outline.md).
 
+V2.0 verifies real-data options: UVH-26 (CC BY 4.0 data, Apache-2.0 models) is the
+training source; HVSD labels are algorithm-generated and cannot serve as independent
+temporal validation. A frozen 40-image UVH-26 subset measured production YOLOX-Nano at
+mAP50 **0.220**, mAP50-95 **0.116**, small recall 0/10. DAMO-YOLO-T is PyTorch-only
+(no ONNX) and is not runnable on the N100 without upstream export work. Decision:
+fine-tune YOLOX-Nano first; no GPU was provisioned. See the
+[V2.0 data-readiness report](reports/v2_0-data-readiness.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)
