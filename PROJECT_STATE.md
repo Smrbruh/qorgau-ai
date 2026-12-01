@@ -59,6 +59,11 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   engines matched 1 of 4 targets with predicted inputs and 4 of 4 with
   oracle boxes. Configuration comparisons used separate development scenes.
   [Root-cause report](reports/v1_1-root-cause.md)
+* **V1.2 vision recovery research.** The frozen candidate improved IDF1
+  .539 → .682 and stationary event F1 .545 → .800 on one fresh physical scene.
+  End-to-end FPS missed the minimum in both timing runs. The research
+  candidate has no production promotion.
+  [V1.2 report](reports/v1_2-vision-recovery.md)
 
 ## Verified commands
 
