@@ -20,8 +20,9 @@ class Exp(MyExp):
         self.mosaic_prob = 0.5
         self.enable_mixup = False
         self.num_classes = 4
+        self.max_epoch = int(os.environ.get("QORGAU_MAX_EPOCH", "20"))
         self.class_names = ("car", "motorcycle", "bus", "truck")
-        self.data_dir = os.environ.get("QORGAU_DATA_DIR", "datasets/uvh26_yolox")
+        self.data_dir = os.environ.get("QORGAU_DATA_DIR", "datasets/uvh26")
         self.exp_name = os.path.split(os.path.realpath(__file__))[1].split(".")[0]
 
     def get_model(self, sublinear: bool = False):
