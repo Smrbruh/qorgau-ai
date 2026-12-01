@@ -1,0 +1,203 @@
+{
+  "label": "DIAGNOSTIC - previously exposed scenes, not independent validation",
+  "model": "models\\yolox_nano.onnx",
+  "scenes": [
+    "seq_01_evening",
+    "seq_02_morning",
+    "seq_20_morning",
+    "seq_25_evening"
+  ],
+  "frames_per_scene": [
+    192,
+    192,
+    120,
+    120
+  ],
+  "max_frames": null,
+  "variants": {
+    "A_rgb_centered": {
+      "variant": "A_rgb_centered",
+      "color": "rgb",
+      "padding": "center",
+      "scenes": [
+        "seq_01_evening",
+        "seq_02_morning",
+        "seq_20_morning",
+        "seq_25_evening"
+      ],
+      "frames": 624,
+      "detection": {
+        "precision": 0.70925,
+        "recall": 0.411669,
+        "f1": 0.520959,
+        "tp": 2032,
+        "fp": 833,
+        "fn": 2904,
+        "map50": 0.383277,
+        "map50_95": 0.175381,
+        "small_recall": 0.004016,
+        "small_total": 249,
+        "occluded_recall": 0.064978,
+        "occluded_total": 1816,
+        "operating_threshold": 0.25,
+        "match_iou": 0.5
+      },
+      "tracking": {
+        "idf1_greedy": 0.304084,
+        "stationary_coverage": 0.39844,
+        "stationary_frames": 3077,
+        "tracker": "default ByteTrack, identical settings",
+        "note": "IDF1 is a greedy diagnostic mapping, not the MOTChallenge metric."
+      },
+      "latency": {
+        "mean_ms": 59.373,
+        "median_ms": 50.187,
+        "p95_ms": 114.743,
+        "frames": 624
+      },
+      "event_f1": {
+        "status": "not_measured",
+        "reason": "SVMOT has no zone/event annotations; stationary episodes would require an invented event label."
+      },
+      "mapping_size": 10
+    },
+    "B_bgr_centered": {
+      "variant": "B_bgr_centered",
+      "color": "bgr",
+      "padding": "center",
+      "scenes": [
+        "seq_01_evening",
+        "seq_02_morning",
+        "seq_20_morning",
+        "seq_25_evening"
+      ],
+      "frames": 624,
+      "detection": {
+        "precision": 0.628913,
+        "recall": 0.61872,
+        "f1": 0.623775,
+        "tp": 3054,
+        "fp": 1802,
+        "fn": 1882,
+        "map50": 0.567274,
+        "map50_95": 0.275616,
+        "small_recall": 0.0,
+        "small_total": 249,
+        "occluded_recall": 0.275881,
+        "occluded_total": 1816,
+        "operating_threshold": 0.25,
+        "match_iou": 0.5
+      },
+      "tracking": {
+        "idf1_greedy": 0.386256,
+        "stationary_coverage": 0.626584,
+        "stationary_frames": 3077,
+        "tracker": "default ByteTrack, identical settings",
+        "note": "IDF1 is a greedy diagnostic mapping, not the MOTChallenge metric."
+      },
+      "latency": {
+        "mean_ms": 67.978,
+        "median_ms": 54.988,
+        "p95_ms": 156.31,
+        "frames": 624
+      },
+      "event_f1": {
+        "status": "not_measured",
+        "reason": "SVMOT has no zone/event annotations; stationary episodes would require an invented event label."
+      },
+      "mapping_size": 12
+    },
+    "C_rgb_topleft": {
+      "variant": "C_rgb_topleft",
+      "color": "rgb",
+      "padding": "topleft",
+      "scenes": [
+        "seq_01_evening",
+        "seq_02_morning",
+        "seq_20_morning",
+        "seq_25_evening"
+      ],
+      "frames": 624,
+      "detection": {
+        "precision": 0.711579,
+        "recall": 0.410859,
+        "f1": 0.520935,
+        "tp": 2028,
+        "fp": 822,
+        "fn": 2908,
+        "map50": 0.391108,
+        "map50_95": 0.186506,
+        "small_recall": 0.004016,
+        "small_total": 249,
+        "occluded_recall": 0.039648,
+        "occluded_total": 1816,
+        "operating_threshold": 0.25,
+        "match_iou": 0.5
+      },
+      "tracking": {
+        "idf1_greedy": 0.284745,
+        "stationary_coverage": 0.394865,
+        "stationary_frames": 3077,
+        "tracker": "default ByteTrack, identical settings",
+        "note": "IDF1 is a greedy diagnostic mapping, not the MOTChallenge metric."
+      },
+      "latency": {
+        "mean_ms": 63.315,
+        "median_ms": 52.706,
+        "p95_ms": 135.093,
+        "frames": 624
+      },
+      "event_f1": {
+        "status": "not_measured",
+        "reason": "SVMOT has no zone/event annotations; stationary episodes would require an invented event label."
+      },
+      "mapping_size": 9
+    },
+    "D_bgr_topleft": {
+      "variant": "D_bgr_topleft",
+      "color": "bgr",
+      "padding": "topleft",
+      "scenes": [
+        "seq_01_evening",
+        "seq_02_morning",
+        "seq_20_morning",
+        "seq_25_evening"
+      ],
+      "frames": 624,
+      "detection": {
+        "precision": 0.587337,
+        "recall": 0.584481,
+        "f1": 0.585906,
+        "tp": 2885,
+        "fp": 2027,
+        "fn": 2051,
+        "map50": 0.547706,
+        "map50_95": 0.259934,
+        "small_recall": 0.004016,
+        "small_total": 249,
+        "occluded_recall": 0.159692,
+        "occluded_total": 1816,
+        "operating_threshold": 0.25,
+        "match_iou": 0.5
+      },
+      "tracking": {
+        "idf1_greedy": 0.401477,
+        "stationary_coverage": 0.585635,
+        "stationary_frames": 3077,
+        "tracker": "default ByteTrack, identical settings",
+        "note": "IDF1 is a greedy diagnostic mapping, not the MOTChallenge metric."
+      },
+      "latency": {
+        "mean_ms": 67.936,
+        "median_ms": 57.064,
+        "p95_ms": 140.008,
+        "frames": 624
+      },
+      "event_f1": {
+        "status": "not_measured",
+        "reason": "SVMOT has no zone/event annotations; stationary episodes would require an invented event label."
+      },
+      "mapping_size": 12
+    }
+  }
+}

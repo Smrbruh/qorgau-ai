@@ -100,6 +100,13 @@ exists (licensing **BLOCKED**). See the
 [V1.3.2 report](reports/v1_3_2-yolox-training.md) and
 [data readiness](docs/v1_3_2-data-readiness.md).
 
+V1.3.3 measures the preprocessing mismatch on 624 previously exposed diagnostic frames:
+BGR + centered padding improves mAP50 .383→.567, F1 .521→.624 and occluded recall
+.065→.276 over the production RGB path, while padding alone changes almost nothing.
+Production defaults are unchanged. The production ONNX graph emits raw centre/log-wh
+(requires grid+exp decoding); the V1.3.2 decoded export is cxcywh, and its adapter was
+corrected. See the [V1.3.3 report](reports/v1_3_3-preprocessing.md).
+
 ## Architecture
 
 ![Local browser, FastAPI control center, CPU worker and SQLite](docs/assets/diagrams/architecture.svg)

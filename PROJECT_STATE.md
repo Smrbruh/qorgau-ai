@@ -92,6 +92,16 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   adapter exists, production defaults unchanged. Independent traffic-camera
   validation is **BLOCKED** on licensing. No GPU was provisioned or executed.
   [V1.3.2 report](reports/v1_3_2-yolox-training.md)
+* **V1.3.3 preprocessing experiment complete (diagnostic).** Four paired
+  preprocessing configurations on 624 previously exposed frames show colour order,
+  not padding, drives the gap: BGR+centered improves mAP50 .383→.567, F1 .521→.624,
+  occluded recall .065→.276, IDF1 .304→.386 and stationary coverage .398→.627 versus
+  the production RGB+centered path. Padding alone changes almost nothing; official
+  BGR+top-left is between. Production defaults unchanged. ONNX contract verified:
+  production output is raw centre/log-wh (requires grid+exp), while the V1.3.2
+  decoded export is **cxcywh**; the adapter was fixed and tested. Small recall
+  remains ≈0–0.4 %. No untouched evaluation scene was accessed.
+  [V1.3.3 report](reports/v1_3_3-preprocessing.md)
 
 ## Verified commands
 
