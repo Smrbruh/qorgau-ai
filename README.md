@@ -108,11 +108,20 @@ Production defaults are unchanged. The production ONNX graph emits raw centre/lo
 corrected. See the [V1.3.3 report](reports/v1_3_3-preprocessing.md).
 
 V1.3.4 freezes a validation protocol, selects BGR+centered (score 0.30) with
-persistent-recovery tracking on exposed scenes, and evaluates it once on the V1.2
-held-out scene: mAP50 .643→.761, IDF1 .543→.745, stationary coverage .375→.750,
-precision .761, F1 .761 vs .783. Decision: **PARTIAL** — candidate is opt-in, production
-defaults retained. Control Center measured 16.4–16.6 FPS, API p95 29–33 ms, 128 MiB.
+persistent-recovery tracking on exposed scenes, and re-evaluates once on the
+**previously V1.2-evaluated** scene (diagnostic, not independent): mAP50 .643→.761,
+IDF1 .543→.745, stationary coverage .375→.750, precision .761, F1 .761 vs .783.
+Decision: **PARTIAL** — candidate is opt-in, production defaults retained. Control
+Center measured 16.4–16.6 FPS, API p95 29–33 ms, 128 MiB.
 See the [V1.3.4 report](reports/v1_3_4-validation-gate.md).
+
+V1.3.5 closes the research line: V1.3.4 is reclassified as a **frozen diagnostic
+re-evaluation** (the scene was already evaluated in V1.2), the candidate is exposed only
+through `configs/experimental_v1_3_4.yaml` plus opt-in `QORGAU_CONFIG_PATH`, and a
+P-C-C-P Control Center benchmark measures production 16.74 FPS vs candidate 15.57 FPS
+(−7 %, 129 MiB). AP mAP aggregation and IDF1/coverage definitions were audited and the
+AP omission bug fixed. Remaining blockers: no independent scene and no event
+annotations. See the [V1.3.5 report](reports/v1_3_5-research-closure.md).
 
 ## Architecture
 

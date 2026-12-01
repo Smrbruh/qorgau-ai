@@ -1,9 +1,11 @@
-# V1.3.4 — Independent validation and release gate
+# V1.3.4 — Frozen diagnostic re-evaluation and release gate
 
-**Decision: PARTIAL.** The frozen candidate improves independent detection quality and
-tracking identity, but the gate is incomplete (one fresh scene, F1 slightly lower,
-candidate throughput not measured end-to-end). Production defaults are retained; the
-candidate is recommended only as an opt-in experimental configuration.
+**Decision: PARTIAL.** The frozen candidate improves detection quality and tracking
+identity on a previously exposed scene, but this is **not independent validation**:
+`seq_13_evening` was already evaluated in V1.2. The gate is also incomplete (one scene,
+F1 slightly lower, candidate throughput not measured end-to-end). Production defaults
+are retained; the candidate is recommended only as an opt-in experimental
+configuration. See V1.3.5 for the corrected classification.
 
 Branch `research/v1-3-4-validation-gate` from `5b63175`. Protocol frozen before fresh
 access: `reports/v1_3_4-protocol.json`.
@@ -34,11 +36,13 @@ that point:
 Frozen candidate: BGR centered, score 0.30, persistent-recovery tracker
 (`reports/v1_3_4-candidate.json`).
 
-## 2. Fresh physical scene (frozen, no tuning)
+## 2. Previously exposed held-out scene (frozen diagnostic re-evaluation)
 
 Scene `seq_13_evening`, frames 45–191 (147 scored; 45-frame pre-roll excluded). It is
-the V1.2 held-out scene, previously exposed only in the V1.2 report; it was untouched
-by V1.3 work and read once after the candidate freeze.
+the V1.2 evaluation scene: V1.2 already reported results on it. This section is
+therefore a **frozen diagnostic re-evaluation**, not independent validation. No
+threshold, tracker or preprocessing tuning was performed after the protocol freeze;
+the scene was read once in V1.3 after that freeze.
 
 | Arm | P | R | F1 | mAP50 | mAP50-95 | small R | occluded R | IDF1 | coverage |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

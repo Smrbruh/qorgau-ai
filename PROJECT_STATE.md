@@ -104,11 +104,23 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   [V1.3.3 report](reports/v1_3_3-preprocessing.md)
 * **V1.3.4 validation gate: PARTIAL.** Protocol frozen before fresh access. On exposed
   development scenes the frozen candidate is BGR+centered, score 0.30, persistent
-  recovery (dev F1 .639, IDF1 .419 vs .352). On the single V1.2 held-out scene it
-  improves mAP50 .643→.761, IDF1 .543→.745 and stationary coverage .375→.750, with
-  precision .761 and F1 .761 vs .783. Control Center: 16.4–16.6 FPS, API p95 29–33 ms,
-  128 MiB, preview OK. Production defaults retained; candidate is opt-in only.
+  recovery (dev F1 .639, IDF1 .419 vs .352). On the **previously V1.2-evaluated**
+  scene it improves mAP50 .643→.761, IDF1 .543→.745 and stationary coverage
+  .375→.750, with precision .761 and F1 .761 vs .783. This is a frozen diagnostic
+  re-evaluation, **not independent validation**. Control Center: 16.4–16.6 FPS, API
+  p95 29–33 ms, 128 MiB, preview OK. Production defaults retained; candidate is
+  opt-in only.
   [V1.3.4 report](reports/v1_3_4-validation-gate.md)
+* **V1.3.5 research closure: PARTIAL.** Corrected the independence claim (V1.3.4 is a
+  frozen diagnostic re-evaluation of a V1.2-evaluated scene, not independent).
+  Exposed the candidate only via `configs/experimental_v1_3_4.yaml` and the opt-in
+  `QORGAU_CONFIG_PATH`; production defaults unchanged. Interleaved Control Center
+  benchmark: production 16.74 FPS vs candidate 15.57 FPS (−7 %), RSS ≈129 MiB.
+  Fixed the AP bug that omitted classes with GT but no predictions; global IDF1 and
+  heuristic coverage definitions documented. `origin/main` (`610569e`) merge-tree is
+  conflict-free; release tag `v0.1.0` untouched. Remaining blockers: no independent
+  scene, no event annotations.
+  [V1.3.5 report](reports/v1_3_5-research-closure.md)
 
 ## Verified commands
 
