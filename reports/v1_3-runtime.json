@@ -1,0 +1,1040 @@
+{
+  "label": "WIN32-N100 idle-host benchmark",
+  "source": "data\\raw\\gothenburg.ogv",
+  "frames": 180,
+  "warmup": 30,
+  "threads": 4,
+  "python": "3.11.9",
+  "opencv": "4.10.0",
+  "measurements": {
+    "decode_only": {
+      "frames": 210,
+      "wall_s": 0.188,
+      "fps": 1119.82,
+      "per_frame": {
+        "count": 210,
+        "mean_ms": 0.889,
+        "median_ms": 0.522,
+        "p95_ms": 2.621,
+        "min_ms": 0.371,
+        "max_ms": 7.589
+      }
+    },
+    "preview_annotation_jpeg": {
+      "per_frame": {
+        "count": 40,
+        "mean_ms": 12.355,
+        "median_ms": 11.538,
+        "p95_ms": 19.814,
+        "min_ms": 6.949,
+        "max_ms": 23.962
+      }
+    },
+    "detector_only": {
+      "frames": 180,
+      "fps": 24.42,
+      "detections_per_frame": 8.367,
+      "last_stage_ms": {
+        "preprocess_ms": 1.9555999897420406,
+        "inference_ms": 63.19569994229823,
+        "postprocess_ms": 1.4788000844419003
+      }
+    },
+    "thread_sweep": {
+      "1": {
+        "fps": 10.14,
+        "preprocess_ms": 1.6413000412285328,
+        "inference_ms": 100.47329997178167,
+        "postprocess_ms": 2.027599955908954
+      },
+      "2": {
+        "fps": 18.79,
+        "preprocess_ms": 1.6997000202536583,
+        "inference_ms": 33.82350003812462,
+        "postprocess_ms": 1.6762999584898353
+      },
+      "4": {
+        "fps": 22.25,
+        "preprocess_ms": 1.635399996303022,
+        "inference_ms": 110.57110002730042,
+        "postprocess_ms": 40.497399982996285
+      }
+    },
+    "tracker_only_association": {
+      "frames": 120,
+      "per_frame": {
+        "count": 120,
+        "mean_ms": 1.4,
+        "median_ms": 1.145,
+        "p95_ms": 2.915,
+        "min_ms": 0.241,
+        "max_ms": 8.23
+      }
+    },
+    "pipeline": {
+      "baseline_default_tracker": {
+        "runs": [
+          {
+            "label": "baseline_default_tracker_r0",
+            "frames": 180,
+            "wall_s": 7.574,
+            "fps": 23.77,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 40.886,
+              "median_ms": 40.886,
+              "p95_ms": 40.886,
+              "min_ms": 40.886,
+              "max_ms": 40.886
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.178,
+                "median_ms": 1.178,
+                "p95_ms": 1.178,
+                "min_ms": 1.178,
+                "max_ms": 1.178
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.534,
+                "median_ms": 2.534,
+                "p95_ms": 2.534,
+                "min_ms": 2.534,
+                "max_ms": 2.534
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 31.49,
+                "median_ms": 31.49,
+                "p95_ms": 31.49,
+                "min_ms": 31.49,
+                "max_ms": 31.49
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.101,
+                "median_ms": 2.101,
+                "p95_ms": 2.101,
+                "min_ms": 2.101,
+                "max_ms": 2.101
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 2.165,
+                "median_ms": 2.165,
+                "p95_ms": 2.165,
+                "min_ms": 2.165,
+                "max_ms": 2.165
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 40.886,
+                "median_ms": 40.886,
+                "p95_ms": 40.886,
+                "min_ms": 40.886,
+                "max_ms": 40.886
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.545,
+                "median_ms": 1.545,
+                "p95_ms": 1.545,
+                "min_ms": 1.545,
+                "max_ms": 1.545
+              }
+            },
+            "peak_rss_mib": 104.6328125,
+            "rss_before_mib": 75.4,
+            "rss_after_mib": 70.4,
+            "tracks_created": 19,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.5,
+              "new_track_thresh": 0.6,
+              "min_hits": 2,
+              "max_lost_seconds": null,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 16,
+              "mean_track_observations": 31.5,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 2.82,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 0
+          },
+          {
+            "label": "baseline_default_tracker_r1",
+            "frames": 180,
+            "wall_s": 7.611,
+            "fps": 23.65,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 40.88,
+              "median_ms": 40.88,
+              "p95_ms": 40.88,
+              "min_ms": 40.88,
+              "max_ms": 40.88
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.395,
+                "median_ms": 1.395,
+                "p95_ms": 1.395,
+                "min_ms": 1.395,
+                "max_ms": 1.395
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.113,
+                "median_ms": 2.113,
+                "p95_ms": 2.113,
+                "min_ms": 2.113,
+                "max_ms": 2.113
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 32.967,
+                "median_ms": 32.967,
+                "p95_ms": 32.967,
+                "min_ms": 32.967,
+                "max_ms": 32.967
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 1.986,
+                "median_ms": 1.986,
+                "p95_ms": 1.986,
+                "min_ms": 1.986,
+                "max_ms": 1.986
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 1.701,
+                "median_ms": 1.701,
+                "p95_ms": 1.701,
+                "min_ms": 1.701,
+                "max_ms": 1.701
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 40.88,
+                "median_ms": 40.88,
+                "p95_ms": 40.88,
+                "min_ms": 40.88,
+                "max_ms": 40.88
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.492,
+                "median_ms": 1.492,
+                "p95_ms": 1.492,
+                "min_ms": 1.492,
+                "max_ms": 1.492
+              }
+            },
+            "peak_rss_mib": 105.71484375,
+            "rss_before_mib": 77.1,
+            "rss_after_mib": 71.8,
+            "tracks_created": 19,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.5,
+              "new_track_thresh": 0.6,
+              "min_hits": 2,
+              "max_lost_seconds": null,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 16,
+              "mean_track_observations": 31.5,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 2.82,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 1
+          },
+          {
+            "label": "baseline_default_tracker_r2",
+            "frames": 180,
+            "wall_s": 7.396,
+            "fps": 24.34,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 39.566,
+              "median_ms": 39.566,
+              "p95_ms": 39.566,
+              "min_ms": 39.566,
+              "max_ms": 39.566
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.516,
+                "median_ms": 1.516,
+                "p95_ms": 1.516,
+                "min_ms": 1.516,
+                "max_ms": 1.516
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 1.937,
+                "median_ms": 1.937,
+                "p95_ms": 1.937,
+                "min_ms": 1.937,
+                "max_ms": 1.937
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 31.651,
+                "median_ms": 31.651,
+                "p95_ms": 31.651,
+                "min_ms": 31.651,
+                "max_ms": 31.651
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.226,
+                "median_ms": 2.226,
+                "p95_ms": 2.226,
+                "min_ms": 2.226,
+                "max_ms": 2.226
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 1.828,
+                "median_ms": 1.828,
+                "p95_ms": 1.828,
+                "min_ms": 1.828,
+                "max_ms": 1.828
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 39.566,
+                "median_ms": 39.566,
+                "p95_ms": 39.566,
+                "min_ms": 39.566,
+                "max_ms": 39.566
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.418,
+                "median_ms": 1.418,
+                "p95_ms": 1.418,
+                "min_ms": 1.418,
+                "max_ms": 1.418
+              }
+            },
+            "peak_rss_mib": 105.82421875,
+            "rss_before_mib": 77.1,
+            "rss_after_mib": 72.7,
+            "tracks_created": 19,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.5,
+              "new_track_thresh": 0.6,
+              "min_hits": 2,
+              "max_lost_seconds": null,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 16,
+              "mean_track_observations": 31.5,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 2.82,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 2
+          }
+        ],
+        "fps_mean": 23.92,
+        "fps_values": [
+          23.77,
+          23.65,
+          24.34
+        ]
+      },
+      "persistent_tracker": {
+        "runs": [
+          {
+            "label": "persistent_tracker_r0",
+            "frames": 180,
+            "wall_s": 7.72,
+            "fps": 23.31,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 41.507,
+              "median_ms": 41.507,
+              "p95_ms": 41.507,
+              "min_ms": 41.507,
+              "max_ms": 41.507
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.374,
+                "median_ms": 1.374,
+                "p95_ms": 1.374,
+                "min_ms": 1.374,
+                "max_ms": 1.374
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 1.83,
+                "median_ms": 1.83,
+                "p95_ms": 1.83,
+                "min_ms": 1.83,
+                "max_ms": 1.83
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 32.704,
+                "median_ms": 32.704,
+                "p95_ms": 32.704,
+                "min_ms": 32.704,
+                "max_ms": 32.704
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.515,
+                "median_ms": 2.515,
+                "p95_ms": 2.515,
+                "min_ms": 2.515,
+                "max_ms": 2.515
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 2.281,
+                "median_ms": 2.281,
+                "p95_ms": 2.281,
+                "min_ms": 2.281,
+                "max_ms": 2.281
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 41.507,
+                "median_ms": 41.507,
+                "p95_ms": 41.507,
+                "min_ms": 41.507,
+                "max_ms": 41.507
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.474,
+                "median_ms": 1.474,
+                "p95_ms": 1.474,
+                "min_ms": 1.474,
+                "max_ms": 1.474
+              }
+            },
+            "peak_rss_mib": 104.0078125,
+            "rss_before_mib": 75.9,
+            "rss_after_mib": 72.1,
+            "tracks_created": 48,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.3,
+              "new_track_thresh": 0.35,
+              "min_hits": 3,
+              "max_lost_seconds": 2.5,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 18,
+              "mean_track_observations": 38.17,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 3.86,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 0
+          },
+          {
+            "label": "persistent_tracker_r1",
+            "frames": 180,
+            "wall_s": 7.998,
+            "fps": 22.51,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 43.101,
+              "median_ms": 43.101,
+              "p95_ms": 43.101,
+              "min_ms": 43.101,
+              "max_ms": 43.101
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.314,
+                "median_ms": 1.314,
+                "p95_ms": 1.314,
+                "min_ms": 1.314,
+                "max_ms": 1.314
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.076,
+                "median_ms": 2.076,
+                "p95_ms": 2.076,
+                "min_ms": 2.076,
+                "max_ms": 2.076
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 34.721,
+                "median_ms": 34.721,
+                "p95_ms": 34.721,
+                "min_ms": 34.721,
+                "max_ms": 34.721
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.054,
+                "median_ms": 2.054,
+                "p95_ms": 2.054,
+                "min_ms": 2.054,
+                "max_ms": 2.054
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 2.208,
+                "median_ms": 2.208,
+                "p95_ms": 2.208,
+                "min_ms": 2.208,
+                "max_ms": 2.208
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 43.101,
+                "median_ms": 43.101,
+                "p95_ms": 43.101,
+                "min_ms": 43.101,
+                "max_ms": 43.101
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.397,
+                "median_ms": 1.397,
+                "p95_ms": 1.397,
+                "min_ms": 1.397,
+                "max_ms": 1.397
+              }
+            },
+            "peak_rss_mib": 105.02734375,
+            "rss_before_mib": 77.2,
+            "rss_after_mib": 72.4,
+            "tracks_created": 48,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.3,
+              "new_track_thresh": 0.35,
+              "min_hits": 3,
+              "max_lost_seconds": 2.5,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 18,
+              "mean_track_observations": 38.17,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 3.86,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 1
+          },
+          {
+            "label": "persistent_tracker_r2",
+            "frames": 180,
+            "wall_s": 8.206,
+            "fps": 21.94,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 44.288,
+              "median_ms": 44.288,
+              "p95_ms": 44.288,
+              "min_ms": 44.288,
+              "max_ms": 44.288
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.28,
+                "median_ms": 1.28,
+                "p95_ms": 1.28,
+                "min_ms": 1.28,
+                "max_ms": 1.28
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 1.963,
+                "median_ms": 1.963,
+                "p95_ms": 1.963,
+                "min_ms": 1.963,
+                "max_ms": 1.963
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 35.593,
+                "median_ms": 35.593,
+                "p95_ms": 35.593,
+                "min_ms": 35.593,
+                "max_ms": 35.593
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.235,
+                "median_ms": 2.235,
+                "p95_ms": 2.235,
+                "min_ms": 2.235,
+                "max_ms": 2.235
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 2.358,
+                "median_ms": 2.358,
+                "p95_ms": 2.358,
+                "min_ms": 2.358,
+                "max_ms": 2.358
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 44.288,
+                "median_ms": 44.288,
+                "p95_ms": 44.288,
+                "min_ms": 44.288,
+                "max_ms": 44.288
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.483,
+                "median_ms": 1.483,
+                "p95_ms": 1.483,
+                "min_ms": 1.483,
+                "max_ms": 1.483
+              }
+            },
+            "peak_rss_mib": 104.42578125,
+            "rss_before_mib": 76.9,
+            "rss_after_mib": 73.1,
+            "tracks_created": 48,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.3,
+              "new_track_thresh": 0.35,
+              "min_hits": 3,
+              "max_lost_seconds": 2.5,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 18,
+              "mean_track_observations": 38.17,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 3.86,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 2
+          }
+        ],
+        "fps_mean": 22.59,
+        "fps_values": [
+          23.31,
+          22.51,
+          21.94
+        ]
+      },
+      "combined_persistent_runtime": {
+        "runs": [
+          {
+            "label": "combined_persistent_runtime_r0",
+            "frames": 180,
+            "wall_s": 8.008,
+            "fps": 22.48,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 43.066,
+              "median_ms": 43.066,
+              "p95_ms": 43.066,
+              "min_ms": 43.066,
+              "max_ms": 43.066
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.44,
+                "median_ms": 1.44,
+                "p95_ms": 1.44,
+                "min_ms": 1.44,
+                "max_ms": 1.44
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.303,
+                "median_ms": 2.303,
+                "p95_ms": 2.303,
+                "min_ms": 2.303,
+                "max_ms": 2.303
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 33.629,
+                "median_ms": 33.629,
+                "p95_ms": 33.629,
+                "min_ms": 33.629,
+                "max_ms": 33.629
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.149,
+                "median_ms": 2.149,
+                "p95_ms": 2.149,
+                "min_ms": 2.149,
+                "max_ms": 2.149
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 2.908,
+                "median_ms": 2.908,
+                "p95_ms": 2.908,
+                "min_ms": 2.908,
+                "max_ms": 2.908
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 43.066,
+                "median_ms": 43.066,
+                "p95_ms": 43.066,
+                "min_ms": 43.066,
+                "max_ms": 43.066
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.253,
+                "median_ms": 1.253,
+                "p95_ms": 1.253,
+                "min_ms": 1.253,
+                "max_ms": 1.253
+              }
+            },
+            "peak_rss_mib": 103.9453125,
+            "rss_before_mib": 77.0,
+            "rss_after_mib": 71.6,
+            "tracks_created": 48,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.3,
+              "new_track_thresh": 0.35,
+              "min_hits": 3,
+              "max_lost_seconds": 2.5,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 18,
+              "mean_track_observations": 38.17,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 3.86,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 0
+          },
+          {
+            "label": "combined_persistent_runtime_r1",
+            "frames": 180,
+            "wall_s": 7.974,
+            "fps": 22.57,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 42.933,
+              "median_ms": 42.933,
+              "p95_ms": 42.933,
+              "min_ms": 42.933,
+              "max_ms": 42.933
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.331,
+                "median_ms": 1.331,
+                "p95_ms": 1.331,
+                "min_ms": 1.331,
+                "max_ms": 1.331
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 1.882,
+                "median_ms": 1.882,
+                "p95_ms": 1.882,
+                "min_ms": 1.882,
+                "max_ms": 1.882
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 34.085,
+                "median_ms": 34.085,
+                "p95_ms": 34.085,
+                "min_ms": 34.085,
+                "max_ms": 34.085
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 2.156,
+                "median_ms": 2.156,
+                "p95_ms": 2.156,
+                "min_ms": 2.156,
+                "max_ms": 2.156
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 2.62,
+                "median_ms": 2.62,
+                "p95_ms": 2.62,
+                "min_ms": 2.62,
+                "max_ms": 2.62
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 42.933,
+                "median_ms": 42.933,
+                "p95_ms": 42.933,
+                "min_ms": 42.933,
+                "max_ms": 42.933
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.62,
+                "median_ms": 1.62,
+                "p95_ms": 1.62,
+                "min_ms": 1.62,
+                "max_ms": 1.62
+              }
+            },
+            "peak_rss_mib": 105.3984375,
+            "rss_before_mib": 76.4,
+            "rss_after_mib": 71.8,
+            "tracks_created": 48,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.3,
+              "new_track_thresh": 0.35,
+              "min_hits": 3,
+              "max_lost_seconds": 2.5,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 18,
+              "mean_track_observations": 38.17,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 3.86,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 1
+          },
+          {
+            "label": "combined_persistent_runtime_r2",
+            "frames": 180,
+            "wall_s": 7.457,
+            "fps": 24.14,
+            "frame_total": {
+              "count": 1,
+              "mean_ms": 39.867,
+              "median_ms": 39.867,
+              "p95_ms": 39.867,
+              "min_ms": 39.867,
+              "max_ms": 39.867
+            },
+            "stages": {
+              "decode_ms": {
+                "count": 1,
+                "mean_ms": 1.545,
+                "median_ms": 1.545,
+                "p95_ms": 1.545,
+                "min_ms": 1.545,
+                "max_ms": 1.545
+              },
+              "preprocess_ms": {
+                "count": 1,
+                "mean_ms": 1.732,
+                "median_ms": 1.732,
+                "p95_ms": 1.732,
+                "min_ms": 1.732,
+                "max_ms": 1.732
+              },
+              "inference_ms": {
+                "count": 1,
+                "mean_ms": 31.809,
+                "median_ms": 31.809,
+                "p95_ms": 31.809,
+                "min_ms": 31.809,
+                "max_ms": 31.809
+              },
+              "postprocess_ms": {
+                "count": 1,
+                "mean_ms": 1.979,
+                "median_ms": 1.979,
+                "p95_ms": 1.979,
+                "min_ms": 1.979,
+                "max_ms": 1.979
+              },
+              "tracking_ms": {
+                "count": 1,
+                "mean_ms": 2.437,
+                "median_ms": 2.437,
+                "p95_ms": 2.437,
+                "min_ms": 2.437,
+                "max_ms": 2.437
+              },
+              "frame_total_ms": {
+                "count": 1,
+                "mean_ms": 39.867,
+                "median_ms": 39.867,
+                "p95_ms": 39.867,
+                "min_ms": 39.867,
+                "max_ms": 39.867
+              },
+              "quality_ms": {
+                "count": 1,
+                "mean_ms": 1.364,
+                "median_ms": 1.364,
+                "p95_ms": 1.364,
+                "min_ms": 1.364,
+                "max_ms": 1.364
+              }
+            },
+            "peak_rss_mib": 106.25,
+            "rss_before_mib": 77.5,
+            "rss_after_mib": 73.3,
+            "tracks_created": 48,
+            "events_emitted": 0,
+            "tracker": {
+              "track_thresh": 0.3,
+              "new_track_thresh": 0.35,
+              "min_hits": 3,
+              "max_lost_seconds": 2.5,
+              "class_aware": true
+            },
+            "proxies": {
+              "tracks": 18,
+              "mean_track_observations": 38.17,
+              "min_track_observations": 1,
+              "fragmented_tracks": 1,
+              "tracks_per_frame_mean": 3.86,
+              "empty_frames": 0
+            },
+            "latency_samples": {
+              "decode_ms": 180,
+              "preprocess_ms": 180,
+              "inference_ms": 180,
+              "postprocess_ms": 180,
+              "tracking_ms": 180,
+              "encode_ms": 0,
+              "frame_total_ms": 180,
+              "quality_ms": 180
+            },
+            "repeat": 2
+          }
+        ],
+        "fps_mean": 23.06,
+        "fps_values": [
+          22.48,
+          22.57,
+          24.14
+        ]
+      }
+    },
+    "rss_after_all_mib": 71.5
+  },
+  "notes": [
+    "Tracking proxies are not accuracy metrics; no ground truth was available.",
+    "The host was idle; run-to-run variance on the N100 is large.",
+    "Persistent tracker changes only association/confirmation, never adds predicted boxes to AST-VDE."
+  ]
+}
