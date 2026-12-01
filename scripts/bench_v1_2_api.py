@@ -189,9 +189,8 @@ def main():
         if not writer.isOpened():
             raise RuntimeError("MJPEG benchmark video writer unavailable")
         try:
-            for _ in range(2):
-                for packet in scene.packets():
-                    writer.write(packet.image)
+            for packet in scene.packets():
+                writer.write(packet.image)
         finally:
             writer.release()
         output = {}
@@ -206,7 +205,7 @@ def main():
             row = run(
                 folder / f"run-{i}",
                 clip,
-                COUNT * 2,
+                COUNT,
                 args.models.resolve(),
                 recipe,
                 tracker,

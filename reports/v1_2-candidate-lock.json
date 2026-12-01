@@ -1,0 +1,44 @@
+{
+  "candidate": "nano_tile",
+  "recipe": {
+    "model": "nano",
+    "tile": true
+  },
+  "tracker": "persistent_class_flexible",
+  "tracker_settings": {
+    "track_thresh": 0.3,
+    "new_track_thresh": 0.35,
+    "min_hits": 3,
+    "class_aware": false
+  },
+  "selection": "Highest development detection F1 among confirmed recipes at >=15 vision FPS. Highest IDF1 and stationary coverage among this recipe's tracker arms. Research only.",
+  "confirmation_metrics_sha256": "c1bf64b00f1a29c5efc6b3591aa559cda19e7059cccf2e1d75f0761474f2f7e6",
+  "development_physical_scenes": [
+    "scene_01",
+    "scene_02"
+  ],
+  "excluded_diagnostic_scenes": [
+    "scene_05",
+    "scene_06"
+  ],
+  "fresh_physical_scene": "scene_03",
+  "sequence": "seq_13_evening",
+  "frames": [
+    1,
+    192
+  ],
+  "pre_roll": 45,
+  "source_hashes": {
+    "scripts/vision_v1_2.py": "a9c225465b05aec0fc1a00c4c5cc2d62650784c037d2942bc26b67233765bf66",
+    "scripts/v1_2_detectors.py": "0adc266bed0561b988dfc077205da00788ed50aaca7e0e0535fa3d88466393f5",
+    "scripts/fetch_v1_2_svmot.py": "c1ffcf75432111b7bd20b3045bb97e73741a51f9188bea67a19bea245ec31731",
+    "scripts/bench_v1_2_api.py": "fc5d127c7a091dfde7e3b8bf0c27f33e9713e9dde500b6926511d46382442e80",
+    "reports/v1_2-models.json": "184ddd462fa36b715e67c7f7b0e8c8379bad20a9e8b59867dfe6df6f0b744306",
+    "configs/default.yaml": "58a5a9b5fe3e5790ef6608a8a46c9f1d195116b1f515dbb32d8b09e8b1130657",
+    "configs/demo_policy.yaml": "ad0d39c28f2348be65ea62efc59c13b218f65d434338cb94cf7f32e8c3c883d4",
+    "src/qorgau/vision/detector.py": "386d0700cfc16dede3ad397d54e0254a3e92e651a16f42b81b5eb769852ffdb0",
+    "src/qorgau/vision/tracker.py": "012367f865c20777e6e48541f1ec4605e24956512cbc416f91f8f341ac5b74c0",
+    "src/qorgau/intelligence/engine.py": "ab5c644c1bcbd805700ab87f475fc53d0c3da66ab93f57082862a95239fcf87a",
+    "src/qorgau/intelligence/context_experiment.py": "1e256fedc2ef4e74c46b877a2fef74671afedce0287c696fd641de2ebd6d095f"
+  }
+}

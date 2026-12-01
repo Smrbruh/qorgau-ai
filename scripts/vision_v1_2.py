@@ -18,6 +18,7 @@ from fetch_v1_2_svmot import COUNT, LOCK, WINDOWS
 from fetch_v1_svmot import ROOT, private_root
 from qorgau.config import load_config
 from qorgau.contracts import BoundingBox, Track, TrackState, iou_matrix
+from qorgau.intelligence.engine import FrameObservations
 from qorgau.intelligence.policies import load_policy
 from qorgau.vision.detector import nms
 from qorgau.vision.metrics import read_process_ram_mb
@@ -235,9 +236,7 @@ def compare_tracker(scene, records, cfg, policy, name, pre_roll):
         tracks = tracker.update(detections, packet)
         times.append((time.perf_counter() - start) * 1000)
         frames.append(
-            __import__(
-                "qorgau.intelligence.engine", fromlist=["FrameObservations"]
-            ).FrameObservations(
+            FrameObservations(
                 scene.seq,
                 scene.seq,
                 packet.frame_id,

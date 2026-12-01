@@ -51,7 +51,11 @@ def main():
         prefix = f"data/{seq}/"
         wanted.update(prefix + name for name in SCENE_FILES)
         wanted.update(f"{prefix}img/{n:04}.jpg" for n in range(1, COUNT + 1))
-    budget = 255_000_000 if args.split == "development" else 170_000_000
+    budget = (
+        (255_000_000 if args.reuse_development else 300_000_000)
+        if args.split == "development"
+        else 170_000_000
+    )
     remote = RemoteZip(protocol["archive_bytes"], budget)
     with zipfile.ZipFile(remote) as archive:
         entries = sorted(archive.infolist(), key=lambda row: row.header_offset)
