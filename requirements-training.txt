@@ -6,6 +6,12 @@ torch==2.5.1; sys_platform != "win32"
 torchvision==0.20.1; sys_platform != "win32"
 onnx==1.17.0
 onnxruntime==1.20.1
+# Official YOLOX 0.3.0 runtime/training dependencies.
+loguru>=0.7,<0.8
+tqdm>=4.66,<5
+thop>=0.1.1,<0.2
+tabulate>=0.9,<0.10
+pycocotools>=2.0.7,<3
 numpy>=2.0,<3
 opencv-python-headless>=4.10,<5
 PyYAML>=6.0,<7
