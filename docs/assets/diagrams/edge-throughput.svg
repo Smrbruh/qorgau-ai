@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="366" viewBox="0 0 960 366" role="img" aria-labelledby="title desc">
+  <title id="title">Edge throughput</title>
+  <desc id="desc">Legacy 18.49 FPS, Performance 16.42 FPS, Balanced 7.76 FPS, Precision 4.87 FPS. The pipeline includes decode, preprocessing, inference, postprocessing and tracking.</desc>
+  <defs><marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l6 3.5L1 8" fill="none" stroke="#D4AD49" stroke-width="1.5"/></marker></defs>
+  <rect x="0.5" y="0.5" width="959" height="365" rx="5" fill="#0D1117" stroke="#30363D"/>
+  <g font-family="system-ui, Segoe UI, Arial, sans-serif">
+    <text x="32" y="46" font-size="29" font-weight="700" fill="#F0F3F6" text-anchor="start">Edge throughput</text>
+    <text x="32" y="75" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">Controlled application pipeline · Intel N100 · three alternating rounds</text>
+    <path d="M224 112v192" fill="none" stroke="#30363D" />
+    <text x="224" y="328" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="middle">0</text>
+    <path d="M388 112v192" fill="none" stroke="#30363D" />
+    <text x="388" y="328" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="middle">5</text>
+    <path d="M552 112v192" fill="none" stroke="#30363D" />
+    <text x="552" y="328" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="middle">10</text>
+    <path d="M716 112v192" fill="none" stroke="#30363D" />
+    <text x="716" y="328" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="middle">15</text>
+    <path d="M880 112v192" fill="none" stroke="#30363D" />
+    <text x="880" y="328" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="middle">20</text>
+    <text x="32" y="143" font-size="17" font-weight="700" fill="#F0F3F6" text-anchor="start">Legacy</text>
+    <rect x="224" y="126" width="606.47" height="22" rx="2" fill="#8FA4B5" stroke="none"/>
+    <text x="841.4719999999999" y="143" font-size="16" font-weight="400" fill="#F0F3F6" text-anchor="start">18.49 FPS</text>
+    <text x="32" y="186" font-size="17" font-weight="700" fill="#F0F3F6" text-anchor="start">Performance</text>
+    <rect x="224" y="169" width="538.58" height="22" rx="2" fill="#D4AD49" stroke="none"/>
+    <text x="773.576" y="186" font-size="16" font-weight="400" fill="#F0F3F6" text-anchor="start">16.42 FPS</text>
+    <text x="32" y="229" font-size="17" font-weight="700" fill="#F0F3F6" text-anchor="start">Balanced</text>
+    <rect x="224" y="212" width="254.53" height="22" rx="2" fill="#8FA4B5" stroke="none"/>
+    <text x="489.52799999999996" y="229" font-size="16" font-weight="400" fill="#F0F3F6" text-anchor="start">7.76 FPS</text>
+    <text x="32" y="272" font-size="17" font-weight="700" fill="#F0F3F6" text-anchor="start">Precision</text>
+    <rect x="224" y="255" width="159.74" height="22" rx="2" fill="#8FA4B5" stroke="none"/>
+    <text x="394.736" y="272" font-size="16" font-weight="400" fill="#F0F3F6" text-anchor="start">4.87 FPS</text>
+    <text x="552" y="352" font-size="15" font-weight="400" fill="#A5B0BC" text-anchor="middle">Processed frames per second</text>
+  </g>
+</svg>

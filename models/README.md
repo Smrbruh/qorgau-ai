@@ -53,17 +53,34 @@ discarded and nothing is installed. Re-downloading requires `--force`.
 
 ## V2.4 learned profiles
 
-Three research profiles are now registered in `models/manifest.json`; weights are
-git-ignored and were produced by the UVH-26 experiments:
+The UVH-26 fine-tuning exports use the fixed contracts below. Obtain a compatible
+file through separately authorized provisioning. The public downloader does not
+provide these weights.
 
-| Profile | Manifest name | Input | Output | SHA-256 |
-| --- | --- | --- | --- | --- |
-| performance | `qorgau_v2_2_416` | 416 | 1?3549?9 | `6fa7b4d2�4e85` |
-| balanced | `qorgau_v2_2_640` | 640 | 1?8400?9 | `d8ad08b0�6360` |
-| precision | `qorgau_v2_3_768` | 768 | 1?12096?9 | `d18861c1�96c2` |
+| Profile | Required path | Input | Output | Size |
+| --- | --- | ---: | ---: | ---: |
+| Performance | `models/profiles/v2_2_416.onnx` | 416 × 416 | `1 × 3549 × 9` | 3.58 MiB |
+| Balanced | `models/profiles/v2_2_640.onnx` | 640 × 640 | `1 × 8400 × 9` | 3.69 MiB |
+| Precision | `models/profiles/v2_3_768.onnx` | 768 × 768 | `1 × 12096 × 9` | 3.78 MiB |
 
-Select with `QORGAU_PROFILE=performance` (Control Center) or `--config
-configs/profiles/performance.yaml` (CLI). Unset or `legacy` restores the production
-`yolox_nano` model. These weights are **research-use only** until UVH-26 underlying
-image rights and weight redistribution are confirmed. See
-`docs/model-selection.md` and `reports/v2_4-competition-readiness.md`.
+Each learned model uses BGR float32 input in 0–255, static NCHW and top-left
+letterboxing padded to 114. The decoded head returns cx/cy/w/h in model pixels,
+objectness and four class probabilities. The decoder uses objectness × class
+probability, per-class NMS and inverse letterboxing. Learned classes
+car/motorcycle/bus/truck map to runtime IDs 2/3/5/7. Both Legacy and learned
+profiles use ONNX Runtime CPU. The Legacy raw head follows a separate decode path.
+
+Check the provisioned file against the full SHA-256 digest in the manifest.
+The runtime checks the same pin when loading the model.
+
+```powershell
+Get-FileHash models/profiles/v2_2_416.onnx -Algorithm SHA256
+```
+
+For the Control Center, set `QORGAU_PROFILE=performance` and restart. For
+standalone CLI runs, pass `--config configs/profiles/performance.yaml`.
+An explicit `QORGAU_CONFIG_PATH` overrides server profile selection. Set the
+profile to `legacy` or unset it and restart to restore the default.
+
+Learned exports remain outside Git while redistribution rights are under review.
+[Model manifest](manifest.json) · [Runbook](../docs/demo-runbook.md#optional-performance-profile) · [Research record](../docs/competition-research.md)

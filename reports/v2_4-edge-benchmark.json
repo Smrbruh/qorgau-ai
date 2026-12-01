@@ -1,6 +1,6 @@
 {
   "benchmark": "V2.4 edge profiles, application pipeline",
-  "video": "C:\\Users\\sayni\\Documents\\Codex\\2026-11-29\\you-are-a-senior-ml-research\\outputs\\KSBC-RAG\\qorgau-ai\\data\\raw\\gothenburg.ogv",
+  "video": "data/raw/gothenburg.ogv",
   "source_note": "authorized local Gothenburg CC BY 3.0 demonstration clip",
   "frames_per_run": 120,
   "rounds": 3,

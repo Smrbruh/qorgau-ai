@@ -359,3 +359,17 @@ tests/integration/test_api.py
 * 337 backend tests (0 fail, 1 skip) + 8 real-model tests; frontend build passes.
 * Limitations: reused validation split, no independent test metrics, no field
   deployment; PyTorch parity not re-run locally; weights research-only pending rights.
+
+## Final competition showcase
+
+* Documentation base is main `65dd138`, which includes V2.4 `05bd5fd`.
+* [Competition research](docs/competition-research.md) and
+  [validation](docs/competition-validation.md) scope detector mAP, pipeline FPS,
+  live telemetry and synthetic event results separately.
+* [V2.4 candidate notes](docs/releases/v2.4-candidate.md) and the
+  [offline runbook](docs/demo-runbook.md) cover optional learned provisioning
+  with Legacy rollback. Published v0.1.0 is preserved.
+* Documentation checks use `python scripts/validate_showcase_docs.py`. Edge
+  rechecked a pinned 240-frame recording and the synthetic review workflow.
+* Legacy and original B4 remain default. Field accuracy, municipal deployment
+  and learned-weight public redistribution remain blocked.

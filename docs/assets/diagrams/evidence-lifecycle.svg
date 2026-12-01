@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="374" viewBox="0 0 960 374" role="img" aria-labelledby="title desc">
+  <title id="title">Evidence lifecycle</title>
+  <desc id="desc">A potential event produces a snapshot, SHA-256 digest and evidence revision. An operator decision is written to a chained audit record. Verification checks file hashes and the chain.</desc>
+  <defs><marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l6 3.5L1 8" fill="none" stroke="#D4AD49" stroke-width="1.5"/></marker></defs>
+  <rect x="0.5" y="0.5" width="959" height="373" rx="5" fill="#0D1117" stroke="#30363D"/>
+  <g font-family="system-ui, Segoe UI, Arial, sans-serif">
+    <text x="32" y="46" font-size="29" font-weight="700" fill="#F0F3F6" text-anchor="start">Evidence lifecycle</text>
+    <text x="32" y="75" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">Operator decisions and transactional audit · managed local storage</text>
+    <rect x="32" y="106" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="135" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Potential event</text>
+    <text x="46" y="159" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">AST-VDE candidate</text>
+    <rect x="262" y="106" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="276" y="135" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Evidence snapshot</text>
+    <text x="276" y="159" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Metadata by default</text>
+    <rect x="492" y="106" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="506" y="135" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">SHA-256 digest</text>
+    <text x="506" y="159" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Record managed file</text>
+    <rect x="722" y="106" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="736" y="135" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Evidence revision</text>
+    <text x="736" y="159" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Compare stored versions</text>
+    <path d="M241 144h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M471 144h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M701 144h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M825 185v21H135v23" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="32" y="233" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="46" y="262" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Operator decision</text>
+    <text x="46" y="286" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Reason and status</text>
+    <rect x="262" y="233" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="276" y="262" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Audit record</text>
+    <text x="276" y="286" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Transactional chain</text>
+    <rect x="492" y="233" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="506" y="262" font-size="19" font-weight="700" fill="#D4AD49" text-anchor="start">Integrity verification</text>
+    <text x="506" y="286" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">File hashes and chain</text>
+    <rect x="722" y="233" width="206" height="75" rx="5" fill="#161B22" stroke="#30363D"/>
+    <text x="736" y="262" font-size="19" font-weight="700" fill="#F0F3F6" text-anchor="start">Retention</text>
+    <text x="736" y="286" font-size="15.2" font-weight="400" fill="#A5B0BC" text-anchor="start">Bounded local records</text>
+    <path d="M241 271h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M471 271h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <path d="M701 271h18" fill="none" stroke="#D4AD49" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <text x="32" y="337" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="start">An authorized human records the review. Verification checks byte and ledger integrity.</text>
+    <text x="32" y="360" font-size="16" font-weight="400" fill="#A5B0BC" text-anchor="start">Evidence retention follows configured age and storage limits.</text>
+  </g>
+</svg>

@@ -1,56 +1,19 @@
-# Technical defense notes (v0.2.0 candidate)
+# Technical defense notes
 
-Use these answers for judges/reviewers. Every claim points to a local artifact; nothing
-here relies on cloud metrics.
+[Competition research](competition-research.md) · [Validation matrix](competition-validation.md) · [Pitch](pitch-outline.md)
 
-## Claim matrix
+| Question | Evidence-backed answer |
+| --- | --- |
+| What was built independently? | Domain-specific YOLOX-Nano fine-tuning, class mapping, experiment execution and ONNX integration, alongside the local operator and evidence system. Megvii developed the upstream model architecture. |
+| What does 78.6% measure? | Precision mAP@50 from PyTorch on the reused 298-image validation split, at 768 × 768 and NMS IoU 0.50. Municipal and legal-event accuracy remain unmeasured. |
+| Does it run offline on a CPU? | Yes, after dependency, model and media provisioning. The controlled benchmark measured 18.49 FPS on Legacy and 16.42 FPS on Performance on one Intel N100. |
+| Why recommend Performance for the demo? | Performance is the fastest learned configuration evaluated. Balanced and Precision trade throughput for higher reused-split detector mAP. Legacy remains the default and rollback. |
+| Can the real-video session prove event accuracy? | The latest Full HD session completed 1,800 frames with zero potential events. The separate synthetic positive control exercised event, evidence and review. |
+| What do the hashes prove? | They verify artifact bytes against a declared digest. Audit verification checks continuity. Independent checkpoint custody adds a reference outside the host. |
+| Is offline audit signing active? | It is optional. The manual instance verified 17 chain records and two evidence hashes. Signing was unverified for that instance, which also lacked a configuration baseline. |
+| Can an external user load the learned models? | Only when compatible, permitted weights have been independently provisioned and match the manifest. Public redistribution awaits a rights decision. |
+| What would unblock a pilot? | Authorized, independently annotated and representative footage, calibrated fixed-camera geometry, an approved operational policy, privacy review and sustained deployment testing. |
 
-| Claim | Can we claim it? | Evidence |
-| --- | --- | --- |
-| Runs fully locally on CPU | **Yes** | ONNX Runtime CPUExecutionProvider; `qorgau doctor`; offline 8-frame run; no network in runtime |
-| Detects/tracks vehicles on the demo clip | **Yes, qualitatively** | annotated demo video, tracks JSONL, browser workflow |
-| Potential stopping events for human review | **Yes** | AST-VDE events, review UI, event JSONL, gates/quality in payload |
-| Measured synthetic event behaviour (B4 F1 0.690, P5.2) | **Yes, labelled synthetic** | `reports/p5_2-results.json`, `docs/evaluation-protocol.md` |
-| Municipal / field detection accuracy | **No — BLOCKED** | no independent annotated traffic-camera scene |
-| Legal violation accuracy or fines | **No — never claimed** | events are `PENDING_REVIEW`; no enforcement path |
-| 25 FPS target | **No** | Control Center ≈16.7 FPS with preview; V1.3 runtime median 23.8 headless |
-| RAM ≤350 MiB | **Yes** | Control Center ≈128 MiB; pipeline ≈123 MiB |
-| Preprocessing mismatch identified and measured | **Yes, diagnostic** | V1.3.3 paired experiment, +0.184 mAP50 for BGR on exposed frames |
-| Preprocessing candidate is validated | **No — PARTIAL** | one re-evaluated scene; F1 −0.022; throughput −7 %; opt-in only |
-| AP/IDF1 correctness audited | **Yes** | AP omission fixed and tested; global IDF1 tested; coverage labelled heuristic |
-| Independent validation | **No** | the only held-out scene was already evaluated in V1.2 |
+## Measurement boundaries
 
-## Likely questions
-
-**"Is this accurate enough for enforcement?"**
-No claim of legal accuracy is made. The system produces *potential* events for human
-review. Enforcement requires an independent annotated evaluation and a legal policy
-(from the customer), neither of which exists.
-
-**"Is the video or data private?"**
-All inference is local. The runtime has no cloud/telemetry. Demo footage is the
-authorized parking-lot clip or a CC BY 3.0 public clip; no private footage is committed.
-Evidence defaults to metadata hashes; crops are off by default.
-
-**"How do you know it is not overfitted to the demo?"**
-We distinguish: (a) synthetic scenario results clearly labelled, (b) previously exposed
-diagnostic scenes, (c) one re-evaluated held-out scene. No claim of independence for
-(c). This is why the candidate stays experimental.
-
-**"Why not ship the BGR candidate?"**
-It improves mAP50/IDF1 on one already-exposed scene but lowers F1 slightly and costs
-~7 % throughput in the Control Center. The frozen promotion rule requires more
-evidence; production defaults remain RGB/0.35/default tracker.
-
-**"What is the biggest risk?"**
-Data: no independent annotated traffic-camera scene or event annotations. Second:
-small-object recall remains ≈0–0.4 %. Third: night/low-light detection remains weak.
-
-**"What was fixed in the last phase?"**
-AP mAP aggregation counted classes with ground truth but no predictions as absent,
-inflating mAP; fixed to AP=0 and tested. Global IDF1 replaces a greedy proxy. Coverage
-is explicitly heuristic, not an event metric.
-
-**"Does the release preserve v0.1.0?"**
-Yes: tag `v0.1.0` and release artifacts are untouched. This candidate adds
-documentation, an opt-in config and tests; no model or architecture changes.
+Detector mAP, controlled application-pipeline FPS, manual live telemetry and synthetic event F1 answer different questions. ONNX graph/load checks establish compatibility. A full real-input numerical comparison with PyTorch remains outstanding across the final profiles. [Validation protocol](competition-validation.md) · [Detector and AST-VDE results](competition-research.md)

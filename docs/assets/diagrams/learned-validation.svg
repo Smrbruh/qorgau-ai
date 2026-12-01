@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="386" viewBox="0 0 960 386" role="img" aria-labelledby="title desc">
+  <title id="title">Learned-model validation</title>
+  <desc id="desc">Performance 70.6 and 48.5 percent, Balanced 77.6 and 55.7 percent, Precision 78.6 and 57.8 percent for mAP at 0.50 and 0.50 to 0.95, respectively.</desc>
+  <defs><marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l6 3.5L1 8" fill="none" stroke="#D4AD49" stroke-width="1.5"/></marker></defs>
+  <rect x="0.5" y="0.5" width="959" height="385" rx="5" fill="#0D1117" stroke="#30363D"/>
+  <g font-family="system-ui, Segoe UI, Arial, sans-serif">
+    <text x="32" y="46" font-size="29" font-weight="700" fill="#F0F3F6" text-anchor="start">Learned-model validation</text>
+    <text x="32" y="75" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">PyTorch · reused UVH-26 validation split</text>
+    <rect x="220" y="105" width="16.00" height="15" rx="2" fill="#D4AD49" stroke="none"/>
+    <text x="245" y="118" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">mAP@50</text>
+    <rect x="397" y="105" width="16.00" height="15" rx="2" fill="#8FA4B5" stroke="none"/>
+    <text x="422" y="118" font-size="17" font-weight="400" fill="#A5B0BC" text-anchor="start">mAP@50–95</text>
+    <path d="M224 140v195" fill="none" stroke="#30363D" />
+    <text x="224" y="359" font-size="15" font-weight="400" fill="#A5B0BC" text-anchor="middle">0%</text>
+    <path d="M383.25 140v195" fill="none" stroke="#30363D" />
+    <text x="383.25" y="359" font-size="15" font-weight="400" fill="#A5B0BC" text-anchor="middle">25%</text>
+    <path d="M542.5 140v195" fill="none" stroke="#30363D" />
+    <text x="542.5" y="359" font-size="15" font-weight="400" fill="#A5B0BC" text-anchor="middle">50%</text>
+    <path d="M701.75 140v195" fill="none" stroke="#30363D" />
+    <text x="701.75" y="359" font-size="15" font-weight="400" fill="#A5B0BC" text-anchor="middle">75%</text>
+    <path d="M861 140v195" fill="none" stroke="#30363D" />
+    <text x="861" y="359" font-size="15" font-weight="400" fill="#A5B0BC" text-anchor="middle">100%</text>
+    <text x="32" y="178" font-size="17" font-weight="700" fill="#F0F3F6" text-anchor="start">Performance</text>
+    <rect x="224" y="155" width="449.72" height="17" rx="2" fill="#D4AD49" stroke="none"/>
+    <rect x="224" y="177" width="308.94" height="17" rx="2" fill="#8FA4B5" stroke="none"/>
+    <text x="683.722" y="169" font-size="15" font-weight="400" fill="#F0F3F6" text-anchor="start">70.6%</text>
+    <text x="542.9449999999999" y="191" font-size="15" font-weight="400" fill="#F0F3F6" text-anchor="start">48.5%</text>
+    <text x="32" y="240" font-size="17" font-weight="700" fill="#F0F3F6" text-anchor="start">Balanced</text>
+    <rect x="224" y="217" width="494.31" height="17" rx="2" fill="#D4AD49" stroke="none"/>
+    <rect x="224" y="239" width="354.81" height="17" rx="2" fill="#8FA4B5" stroke="none"/>
+    <text x="728.3119999999999" y="231" font-size="15" font-weight="400" fill="#F0F3F6" text-anchor="start">77.6%</text>
+    <text x="588.809" y="253" font-size="15" font-weight="400" fill="#F0F3F6" text-anchor="start">55.7%</text>
+    <text x="32" y="302" font-size="17" font-weight="700" fill="#F0F3F6" text-anchor="start">Precision</text>
+    <rect x="224" y="279" width="500.68" height="17" rx="2" fill="#D4AD49" stroke="none"/>
+    <rect x="224" y="301" width="368.19" height="17" rx="2" fill="#8FA4B5" stroke="none"/>
+    <text x="734.682" y="293" font-size="15" font-weight="400" fill="#F0F3F6" text-anchor="start">78.6%</text>
+    <text x="602.1859999999999" y="315" font-size="15" font-weight="400" fill="#F0F3F6" text-anchor="start">57.8%</text>
+  </g>
+</svg>

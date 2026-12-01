@@ -30,6 +30,9 @@ On Linux or macOS, use the existing shell wrapper.
 ./scripts/start_control_center.sh
 ```
 
+For the optional Performance model or Legacy rollback, follow the
+[profile runbook](demo-runbook.md#optional-performance-profile).
+
 Open `http://127.0.0.1:8080`. The first start creates `admin`; set
 `QORGAU_ADMIN_PASSWORD` before starting or read the generated password printed once.
 There is no default password in the repository. Change it after first login.
@@ -83,7 +86,7 @@ React SPA (static bundle) ──HTTP──> FastAPI routes
 
 ## 4. Security model
 
-* **Local accounts**: PBKDF2-HMAC-SHA256 (260k iterations, per-user salt); no
+* **Local accounts**: PBKDF2-HMAC-SHA256 (600,000 iterations for new hashes, per-user salt); no
   external identity provider, no password reset, no email.
 * **Sessions**: random 256-bit tokens, stored hashed, `HttpOnly` + `SameSite=Strict`
   cookie (12 h). Bearer tokens are accepted for scripts.
@@ -100,9 +103,11 @@ React SPA (static bundle) ──HTTP──> FastAPI routes
 * **Resources**: single job, bounded event list (≤200/page), bounded audit/page,
   bounded JSONL sizes via the pipeline's existing limits.
 
-Residual risks: there is no TLS (loopback only; put a reverse proxy in front for a
-LAN deployment), no multi-factor authentication, no per-IP throttling beyond login,
-and the audit log is append-only by convention, not signed.
+The default browser transport is loopback HTTP. Remote operation needs a
+separately validated TLS deployment. Multi-factor authentication is outside the
+current deployment model. Audit links are transactional and tamper-evident.
+Signed Ed25519 checkpoints are optional and depend on independent custody.
+[Deployment and integrity guidance](../SECURITY.md)
 
 ## 5. Operations
 

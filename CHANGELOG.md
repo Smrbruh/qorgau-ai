@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Prepared the V2.4 competition showcase with a research index, full detector
+  sweeps, separate pipeline and manual validation records, and an offline
+  operator runbook. [Candidate notes](docs/releases/v2.4-candidate.md)
+
 - Adopted the supplied QORGAU AI shield and banner across the control center,
   favicons, documentation and release artwork.
 - Rebuilt the offline frontend, recaptured the Edge gallery and refreshed the

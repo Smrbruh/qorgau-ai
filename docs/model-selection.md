@@ -1,4 +1,4 @@
-# Model selection — P1 vision core
+# Model selection â€” P1 vision core
 
 Decision date: 2026-11-30. Owner: engineering (P0/P1). Status: **accepted**.
 
@@ -24,7 +24,7 @@ Decision date: 2026-11-30. Owner: engineering (P0/P1). Status: **accepted**.
 3. **Accuracy is adequate for the task's scale**: the case is about vehicles
    stopping in a yellow-line zone, seen by a fixed camera at tens of metres. Nano's
    published COCO AP (25.8 @416, *reported by the authors*) is low, and it does miss
-   small/distant cars — measured and documented in the P1 report. It detects the
+   small/distant cars â€” measured and documented in the P1 report. It detects the
    near-field vehicles that matter for a stop event, and it is the variant that can
    run on unknown low-end hardware.
 4. **Clean export and integration**: single NCHW input, single `(1, 3549, 85)`
@@ -40,13 +40,13 @@ Decision date: 2026-11-30. Owner: engineering (P0/P1). Status: **accepted**.
 | YOLOX-Tiny (5.06 M) | Higher accuracy (32.8 AP reported) but ~5x parameters. It is the documented fallback if pilot footage shows Nano misses too many vehicles; the manifest and detector already support adding it. |
 | YOLOX-S (9.0 M, 640) | Too heavy for CPU-first unknown hardware; 640 input roughly doubles inference cost. |
 | RT-DETR | Higher accuracy class but far heavier, Paddle-based export, not CPU-first. Kept as an optional comparison only. |
-| Ultralytics YOLOv8n/YOLO11n | **AGPL-3.0** — unacceptable for a closed government deployment without a commercial license. |
+| Ultralytics YOLOv8n/YOLO11n | **AGPL-3.0** â€” unacceptable for a closed government deployment without a commercial license. |
 | PP-YOLOE / YOLOv5 | Either Paddle toolchain or GPL-adjacent licensing (YOLOv5 is GPL-3.0 in its Ultralytics lineage); both add integration risk. |
 
 ## Why ByteTrack
 
 * MIT, no copyleft dependency, and an implementation we can test and audit locally.
-* Uses only IoU + Kalman + optimal assignment — **no appearance embeddings**, so the
+* Uses only IoU + Kalman + optimal assignment â€” **no appearance embeddings**, so the
   system does not build a re-identification capability it does not need (privacy).
 * Second-stage association on low-score detections is exactly what stops id churn
   when the detector's confidence dips (measured: 1.38 ms mean tracking cost/frame).
@@ -107,7 +107,7 @@ An independent CPU rebuild is still pending. The tagged exporter uses the
 historical private `torch.onnx._export` entry point and optional ONNX simplification.
 Use a separately pinned CPU export environment. For a modern PyTorch toolchain,
 port that call to the public legacy export path and record all dependency versions.
-Use YOLOX-Nano at 416×416, a static batch of one, opset 11, and
+Use YOLOX-Nano at 416Ã—416, a static batch of one, opset 11, and
 `model.head.decode_in_inference = False`. First produce a graph with
 `--no-onnxsim` to isolate exporter and simplifier effects. Export dependencies
 belong outside the application environment.
@@ -119,11 +119,11 @@ frames, compare post-NMS detections and event replay, and run real-model tests
 before accepting new graph bytes. Record both SHA-256 values, even if output
 quality matches across exporter versions.
 
-## V2.4 (2026-12-02)
+## V2.4 competition profiles
 
-V2.2/V2.3 UVH-26 YOLOX-Nano models are integrated as opt-in four-class profiles with a
-decoded `1?N?9` contract (BGR, 0�255, top-left 114, cxcywh, obj?class, runtime ids
-2/3/5/7). Production remains `yolox_nano`; the new profiles are selected by
-`QORGAU_PROFILE` and are not default. Application benchmarks: performance 16.42 FPS,
-balanced 7.76, precision 4.87 vs legacy 18.49 on the N100. No independent test or field
-accuracy is claimed.
+Legacy remains the default YOLOX-Nano detector. V2.4 adds three opt-in learned
+profiles from V2.2/V2.3 fine-tuning. They use static BGR float32 input and a
+decoded four-class output with the same runtime vehicle IDs. Performance is the
+recommended competition profile after authorized provisioning. The learned
+validation split was reused, and municipal accuracy remains blocked.
+[Profile contracts](../models/README.md#v24-learned-profiles) · [Research](competition-research.md) · [Edge measurements](competition-validation.md#controlled-edge-benchmark)
