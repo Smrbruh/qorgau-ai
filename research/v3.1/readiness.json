@@ -13,15 +13,22 @@
     "head": "fdf9d0076c6310cbe1e101f10e8f396d3fffc211",
     "run_ids": [47508279608, 47508198942],
     "conclusion": "success",
+    "first_v31_head_with_cpu_research_job": {
+      "head": "a1fa2fec59ed99e96447ca3269eb99e3c27f4c57",
+      "run_ids": [47509807592, 47509802815],
+      "conclusion": "success"
+    },
     "v31_workflow": "See draft PR checks for the exact head. Separate CPU research job added."
   },
   "local_verification": {
     "python": "3.11.9",
     "host": "Intel N100, Windows",
-    "non_real_model": {"passed": 375, "failed": 0, "skipped": 1, "seconds": 74.71},
-    "real_model": {"passed": 9, "failed": 0, "skipped": 0, "seconds": 7.31},
-    "new_v31_tests_passed": 18,
-    "all_research_tests_passed": 40,
+    "non_real_model": {"passed": 376, "failed": 0, "skipped": 1, "seconds": 132.47},
+    "real_model": {"passed": 9, "failed": 0, "skipped": 0},
+    "new_v31_tests_passed": 19,
+    "all_research_tests_passed": 41,
+    "publisher_index_digest_reproduced": true,
+    "data_policy": {"new_freezes": "qorgau-v3-data-v2", "v3_0_locks_readable": true},
     "skip": "Historical V1.3.1 official checkpoint absent at its expected test path.",
     "ruff_check": "PASS",
     "ruff_format": "PASS",

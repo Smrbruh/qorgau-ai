@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from qorgau.research.augmentation import Augmentation, Sample, augment, combine, mask_ignored
-from qorgau.research.data import HashBands, _components, freeze
+from qorgau.research.data import HashBands, _components, freeze, load_partition
 from qorgau.research.deploy import evaluate_baseline
 from qorgau.research.io import read_json, sha256
 from qorgau.research.profile import NANO_PROFILE, estimate_cost, profile_preflight
@@ -103,6 +103,22 @@ def test_grouping_saturates_common_band_without_quadratic_walk() -> None:
     assert len(groups) == 1 and len(groups[0]) == len(rows)
     assert stats["saturated_bands"] >= 1
     assert stats["hash_comparisons"] <= len(rows) * 5 * HashBands.limit
+
+
+def test_new_policy_keeps_prior_frozen_partitions_readable(tmp_path: Path) -> None:
+    spec, _ = fixture(tmp_path)
+    output = tmp_path / "frozen"
+    lock = freeze(tmp_path, spec, output)
+    assert lock["policy"] == "qorgau-v3-data-v2"
+    manifest = output / "validation.json"
+    payload = read_json(manifest)
+    payload["info"]["version"] = "qorgau-v3-data-v1"
+    write(manifest, payload)
+    lock["policy"] = "qorgau-v3-data-v1"
+    lock["partitions"]["validation"]["sha256"] = sha256(manifest)
+    receipt = output / "lock.json"
+    write(receipt, lock)
+    assert load_partition(receipt, sha256(receipt), "validation") == payload
 
 
 def test_uvh_stays_in_development_without_historical_exposure_archive(tmp_path: Path) -> None:

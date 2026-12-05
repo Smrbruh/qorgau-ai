@@ -96,7 +96,8 @@ conflicts. Saturated dHash bands conservatively join all members for splitting.
 Dense bands can over-group and require manual provenance review. For static
 training thinning, dense bands keep ambiguous candidates unless another band
 identifies a matching hash within distance. Exact and timed-video policies
-continue to apply. [Frozen experimental protocol](v3-experimental-protocol.md)
+continue to apply. New freezes record `qorgau-v3-data-v2`; existing V3.0 locks
+remain readable under their recorded version. [Frozen experimental protocol](v3-experimental-protocol.md)
 
 The synthetic grouping benchmark on the Intel N100 processed 100,000
 uniform hashes in 2.21 seconds with 3,658,195 Hamming comparisons. With one

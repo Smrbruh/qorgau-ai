@@ -24,7 +24,8 @@ from qorgau.training.metrics import size_bucket
 
 ROLES = ("train", "validation", "test")
 DATASETS = {"uvh26", "ua-detrac", "visdrone-det", "qorgau-kz", "synthetic"}
-POLICY = "qorgau-v3-data-v1"
+POLICY = "qorgau-v3-data-v2"
+READABLE_POLICIES = {"qorgau-v3-data-v1", POLICY}
 
 
 def pixels(path: Path, digest: str | None = None) -> tuple[np.ndarray, str]:
@@ -420,11 +421,15 @@ def load_partition(lock_path: Path, expected: str, role: str) -> dict:
         raise ValueError(f"Unknown partition: {role}")
     require_digest(lock_path, expected)
     lock = read_json(lock_path)
-    if lock["policy"] != POLICY or role not in lock["partitions"]:
+    if lock["policy"] not in READABLE_POLICIES or role not in lock["partitions"]:
         raise ValueError(f"{lock_path}: partition {role} absent or incompatible")
     path = lock_path.with_name(f"{role}.json")
     require_digest(path, lock["partitions"][role]["sha256"])
     payload = read_json(path)
-    if payload["info"] != {"version": POLICY, "partition": role, "synthetic": lock["synthetic"]}:
+    if payload["info"] != {
+        "version": lock["policy"],
+        "partition": role,
+        "synthetic": lock["synthetic"],
+    }:
         raise ValueError(f"{path}: incompatible partition metadata")
     return payload
