@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -8,8 +9,8 @@ import numpy as np
 import pytest
 
 from qorgau.research.acquire import acquire
-from qorgau.research.adapters import adapt
-from qorgau.research.data import _components, freeze, load_partition
+from qorgau.research.adapters import adapt, coco
+from qorgau.research.data import _annotation, _components, freeze, load_partition
 from qorgau.research.deploy import benchmark, evaluate, export, seal
 from qorgau.research.evaluation import detection_report, event_report
 from qorgau.research.experiment import Experiment, build_model, train
@@ -138,6 +139,36 @@ def test_uvh_mapping_and_box_diagnostics(tmp_path: Path) -> None:
     freeze(tmp_path, spec, tmp_path / "freeze")
     stats = read_json(tmp_path / "freeze" / "custodian.json")["sources"][0]["diagnostics"]
     assert (stats["clipped_boxes"], stats["invalid_boxes"], stats["ignored_boxes"]) == (1, 1, 2)
+
+
+def test_uvh_ignores_other_aliases_and_preserves_publisher_labels(tmp_path: Path) -> None:
+    labels = tmp_path / "labels.json"
+    write(
+        labels,
+        {
+            "images": [{"id": 1, "file_name": "1.png", "width": 80, "height": 64}],
+            "categories": [
+                {"id": 1, "name": "Others"},
+                {"id": 2, "name": "Other"},
+                {"id": 3, "name": "Hatchback"},
+            ],
+            "annotations": [
+                {"id": i, "image_id": 1, "category_id": category, "bbox": [i, 1, 5, 5]}
+                for i, category in enumerate([1] * 28 + [2, 3], start=1)
+            ],
+        },
+    )
+    original = labels.read_bytes()
+    (image,) = coco(tmp_path, labels, "images", uvh=True)
+    stats: Counter = Counter()
+    annotations = _annotation(image, 80, 64, stats)
+
+    ignored = [row for row in annotations if row["iscrowd"]]
+    assert Counter(row["source_label"] for row in ignored) == {"Others": 28, "Other": 1}
+    assert all(row["category_id"] is None for row in ignored)
+    assert stats["ignored_boxes"] == 29
+    assert stats["class/car"] == 1
+    assert labels.read_bytes() == original
 
 
 def test_detrac_xml_preserves_frame_time_and_track_ids(tmp_path: Path) -> None:

@@ -23,6 +23,7 @@ UVH = {
     "Three-wheeler": "ignore",
     "Tempo-traveller": "ignore",
     "Other": "ignore",
+    "Others": "ignore",
 }
 DETRAC = {"car": "car", "van": "car", "bus": "bus", "others": "ignore"}
 VISDRONE = {
