@@ -1,0 +1,213 @@
+{
+  "baseline_git_commit": "9d951ff8de4478acc23962f6116233a002497982",
+  "competition_tag": "v0.3.0-competition",
+  "environments": {
+    "historical_gpu": {
+      "cuda": "12.1",
+      "gpu": "NVIDIA L4",
+      "status": "reported_in_competition_sources",
+      "torch": "2.5.1",
+      "vram_gb": 24
+    },
+    "local_graph_check": {
+      "cpu": "Intel N100",
+      "onnxruntime": "1.32.0",
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.11.9"
+    },
+    "target": {
+      "cpu": "Intel N100",
+      "ram_gb": 16
+    }
+  },
+  "historical_data": {
+    "dataset": "UVH-26",
+    "historical_subset_annotations_hash": null,
+    "historical_subset_image_hashes": null,
+    "independent_camera_split": false,
+    "reported_cross_split_near_duplicates_removed": 8,
+    "reported_train_images": 1194,
+    "reported_validation_images": 298,
+    "separate_v2_0_full_validation_conversion": {
+      "reported_annotations": 62746,
+      "reported_class_counts": {
+        "bus": 2339,
+        "car": 13642,
+        "motorcycle": 40678,
+        "truck": 6087
+      },
+      "reported_images": 5297,
+      "reported_sha256": "8a79e3d715ce100f74dca44047751c60296d6a00d938e0e2206c9dc82d3b9cb9",
+      "status": "reported_earlier_taxonomy_payload_absent"
+    }
+  },
+  "historical_evidence_git_blobs_sha256": {
+    "1a0300b369ab9c478b699eab63409a4e0599df5b": {
+      "reports/v2_1_1-executable-pilot.md": "56fa827e82c1d2132a766d0e318852a2daeda58ca295c2e7996129f845a4062c",
+      "requirements-training-cu121.txt": "077a53b10f539cc1fcf49b961df2e604bc005e901bdc1a459f02c8ab92128e50",
+      "scripts/v2_1_1_final_eval.py": "88a0c631793bbd89a7bd9c659f4cb0532fddc91ac47b85180466c2da6347c13f",
+      "scripts/v2_1_1_run_pilot.sh": "a9188d9cff6c7819d58aa7233f150d55f6ee190e4c76fb58986a4af2b7f1e825",
+      "scripts/v2_1_1_verify_parity.py": "0f04158b107e953d56f6791eebcd3222ec2c16525f102e8d58556b67071bce2d",
+      "scripts/v2_1_prepare_data.py": "eb3ed65b0f217308381fa5cc28569ce3b245c3d4d86adeff43e4fb1247e43673",
+      "training/yolox_exp/qorgau_uvh26_4cls.py": "c060465748ef74f1922bc10fd69780dc30bcfa6995dac0f5226ca8031bb8b28f"
+    },
+    "9d951ff8de4478acc23962f6116233a002497982": {
+      "configs/default.yaml": "58a5a9b5fe3e5790ef6608a8a46c9f1d195116b1f515dbb32d8b09e8b1130657",
+      "configs/profiles/balanced.yaml": "dfb6bc4a53e03ab7ea32db7ca9f4e334bbf4a495fbbc2e07060d4ea15617057c",
+      "configs/profiles/performance.yaml": "4e9236fa88b9518581a30d200c8d3ba9656be3ad65d526530f542e7920dcde9d",
+      "configs/profiles/precision.yaml": "b9ea7511d2aa8edca5e43ff8e30ba5575df23f1b46ba4bd3f2b828188615d483",
+      "docs/competition-research.md": "29d3b5481dd0c4fe7b3319e1144892613813a7f68897c094e17f6594d88a49a1",
+      "models/manifest.json": "0658e359601b4bee90a78f482a44dcebcd41f747a26cae60512d5d45f257da7b",
+      "reports/v1_3_2-yolox-transfer.json": "68a2b6d0578c4f6c982c74b20a6e59e6cca2c96ef3fbc373d9e545e69153ecb6",
+      "reports/v2_4-competition-readiness.md": "1924a19526ddbd8c506d8a3b13add0b08582584a9bb739f44e209439cbed90b9",
+      "reports/v2_4-edge-benchmark.json": "6c60bf0130f71f6197c6fd94b661dd86aeea5e63788ce386be5264d3d93641dc",
+      "requirements-training-cu121.txt": "705f376c65ee2477df548fdf60c8ac72caf24e129ea3637cf43325146f2e793f",
+      "requirements-training.txt": "a09acf8435cc50e38fa437c69bdf4ad3e7cbdf6e9ca80f9cfa757fff747d65cd",
+      "scripts/v2_4_benchmark_profiles.py": "34ed738310f5a76c530c0ba876c507839fa73a9c46a1721045999aea64f324a0",
+      "src/qorgau/vision/detector.py": "70c50bf4bebc1bf39f755de4ea614de7b319cd14d4a6f3a1d02fb25607e1a566"
+    },
+    "e762b962830f86e9c07163712743bd2d28cb9ba6": {
+      "reports/v2_0-uvh-eval-manifest.json": "3b1a980cc6148be8b73c4014a6c57d26b051ddce93698a62cd1c20f647ba04c5",
+      "reports/v2_0-uvh-results.json": "221159b855ec3e3588e104e1bd5452f6adab9fe8147cc252332c88eb971392df",
+      "reports/v2_0-uvh26-conversion.json": "0e88840616e860474971a0375d79651d5a0691ec3339ef9052cbde4de43407ed",
+      "scripts/v2_0_convert_uvh.py": "7a4e283bba9b9e8614564461f0c63dfb0c8bc9c715da4368aaf12cd5c9aa18fe"
+    }
+  },
+  "local_provisioned_checkpoints": [
+    {
+      "path": "artifacts/p51/yolox_nano.pth",
+      "role": "upstream legacy initialization",
+      "sha256": "cd28f55fbbc1829f99d9ac9b38a16d259a22889739c8728ea877610201feff7b",
+      "size_bytes": 7694953,
+      "status": "verified_local_bytes_only"
+    }
+  ],
+  "missing_here": [
+    "V2.2/V2.3 PyTorch checkpoints",
+    "raw UVH-26 training/validation media and image hashes",
+    "final V2.2/V2.3 source archives, run logs, package inventory and final split annotations referenced by competition reports",
+    "independent V2.2/V2.3 test predictions and ground truth"
+  ],
+  "models": [
+    {
+      "input": [
+        1,
+        3,
+        416,
+        416
+      ],
+      "name": "yolox_nano",
+      "output": [
+        1,
+        3549,
+        85
+      ],
+      "path": "models/yolox_nano.onnx",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "sha256": "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d",
+      "size_bytes": 3659407,
+      "status": "verified_local_bytes_and_graph"
+    },
+    {
+      "historical_validation": {
+        "ap50": 0.706,
+        "ap50_95": 0.485,
+        "independent_test": false,
+        "measured_in_v3": false,
+        "nms_iou": 0.65,
+        "source": "docs/competition-research.md and reports/v2_4-competition-readiness.md"
+      },
+      "input": [
+        1,
+        3,
+        416,
+        416
+      ],
+      "name": "qorgau_v2_2_416",
+      "output": [
+        1,
+        3549,
+        9
+      ],
+      "path": "models/profiles/v2_2_416.onnx",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "sha256": "6fa7b4d2f63a1342d4af8f58fd441ee63ab89e18e89c4e088f3a7ea3da9c4e85",
+      "size_bytes": 3756338,
+      "status": "verified_local_bytes_and_graph"
+    },
+    {
+      "historical_validation": {
+        "ap50": 0.776,
+        "ap50_95": 0.557,
+        "independent_test": false,
+        "measured_in_v3": false,
+        "nms_iou": 0.65,
+        "source": "docs/competition-research.md and reports/v2_4-competition-readiness.md"
+      },
+      "input": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "name": "qorgau_v2_2_640",
+      "output": [
+        1,
+        8400,
+        9
+      ],
+      "path": "models/profiles/v2_2_640.onnx",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "sha256": "d8ad08b0cb00c6579c1d0b1c8817e18b706e61c1486f116a27e8560367746360",
+      "size_bytes": 3873560,
+      "status": "verified_local_bytes_and_graph"
+    },
+    {
+      "historical_validation": {
+        "ap50": 0.786,
+        "ap50_95": 0.578,
+        "independent_test": false,
+        "measured_in_v3": false,
+        "nms_iou": 0.5,
+        "source": "docs/competition-research.md and reports/v2_4-competition-readiness.md"
+      },
+      "input": [
+        1,
+        3,
+        768,
+        768
+      ],
+      "name": "qorgau_v2_3_768",
+      "output": [
+        1,
+        12096,
+        9
+      ],
+      "path": "models/profiles/v2_3_768.onnx",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "sha256": "d18861c1ed3b07e335b56380719d131ea78de5ddf34c3ffdc827129ea1c096c2",
+      "size_bytes": 3962712,
+      "status": "verified_local_bytes_and_graph"
+    }
+  ],
+  "parity": {
+    "historical_v2_2": {
+      "max_absolute_difference": 0.04,
+      "reported_relative_difference": 9.7e-05,
+      "status": "reported_only"
+    },
+    "local_v2x_paired_numerical_parity": "blocked_missing_trained_pytorch_checkpoints",
+    "v2_3": {
+      "status": "no_historical_parity_receipt_found"
+    }
+  },
+  "version": 1
+}

@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-01 (brand refresh)_
+_Last updated: 2026-12-05 (V3.0 research foundation)_
 
 ## Objective
 
@@ -10,6 +10,15 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 
 ## Current phase
 
+* **V3.0 research foundation: PARTIAL.** The competition tag and four V2 ONNX
+  artifacts were verified. Historical UVH validation metrics remain distinct
+  from independent test results. The opt-in research CLI adds frozen dataset
+  partitions, a YOLOX Nano/Tiny/S backend, local training, parity, and separate
+  detection/tracking/event evaluation. See the [audit](reports/v3-baseline-audit.md),
+  [protocol](docs/v3-experimental-protocol.md), [runbook](docs/v3-gpu-runbook.md)
+  and [machine-readable preflight](research/v3/readiness.json). V3.1 training
+  awaits authorized data, documented held-out scenes, and a bounded GPU
+  profiling run. RTMDet remains an evaluated candidate for integration.
 * **P0–P2: COMPLETE** (merged in `main` via PR #1; P2 delivered on
   `feat/p1-hardening-p2-intelligence`)
 * **P3 backend: COMPLETE** — branch `feat/p3-p4-control-center`
@@ -133,6 +142,14 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   [V1.4 report](reports/v1_4-competition-readiness.md)
 
 ## Verified commands
+
+V3 local preflight used Python 3.11.9 on the Intel N100. Ruff lint and format
+passed. The non-real-model suite passed 358 tests with one historical
+checkpoint-dependent skip. All eight real-model tests and all 22 V3 tests
+passed. `python -m qorgau doctor` verified the local default configuration and
+weights. The synthetic Nano export passed decoded FP32 parity at a maximum
+delta of 3.815e-06 input pixels and 7.451e-08 probability. GPU timing,
+independent accuracy and production promotion remain pending.
 
 ```bash
 python -m qorgau serve --port 8080          # control center + API + UI

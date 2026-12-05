@@ -1,0 +1,531 @@
+"""Versioned configuration and a single-device YOLOX experiment runner."""
+
+from __future__ import annotations
+
+import io
+import math
+import os
+import platform
+import random
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from dataclasses import asdict, dataclass
+from importlib.metadata import version
+from pathlib import Path
+
+import numpy as np
+
+from qorgau.research.data import load_partition, pixels
+from qorgau.research.evaluation import coco_ap
+from qorgau.research.io import (
+    canonical,
+    local_file,
+    publish,
+    read_json,
+    require_digest,
+    sha256,
+)
+from qorgau.training.yolox_adapter import preprocess_yolox
+from qorgau.vision.detector import nms
+
+YOLOX_PIN = "419778480ab6ec0590e5d3831b3afb3b46ab2aa3"
+MODELS = {
+    "yolox-nano": (0.33, 0.25, True),
+    "yolox-tiny": (0.33, 0.375, False),
+    "yolox-s": (0.33, 0.50, False),
+}
+
+
+@dataclass(frozen=True)
+class Experiment:
+    version: int
+    architecture: str
+    dataset_lock_sha256: str
+    seed: int
+    size: int
+    epochs: int
+    batch_size: int
+    accumulation: int
+    learning_rate: float
+    weight_decay: float
+    patience: int
+    ema_decay: float
+    device: str
+    amp: bool
+    threads: int
+    nms_iou: float
+    operating_score: float
+    checkpoint_sha256: str | None = None
+    checkpoint_rights_reference: str | None = None
+    max_train_images: int | None = None
+
+    def __post_init__(self) -> None:
+        import re
+
+        integers = (
+            self.version,
+            self.seed,
+            self.size,
+            self.epochs,
+            self.batch_size,
+            self.accumulation,
+            self.patience,
+            self.threads,
+        )
+        if any(type(value) is not int for value in integers) or self.version != 1:
+            raise ValueError("Expected version 1 and integer seed, size and run limits")
+        if self.architecture not in MODELS:
+            raise ValueError(
+                f"{self.architecture}: no validated backend. Choose {', '.join(MODELS)}."
+            )
+        digests = (self.dataset_lock_sha256, self.checkpoint_sha256)
+        if any(value is not None and not re.fullmatch("[a-f0-9]{64}", value) for value in digests):
+            raise ValueError("Experiment digests must be lowercase SHA-256 strings")
+        if not self.dataset_lock_sha256:
+            raise ValueError("Experiment must pin a dataset lock")
+        if bool(self.checkpoint_sha256) != bool(self.checkpoint_rights_reference):
+            raise ValueError(
+                "Pretrained checkpoint digest and rights reference must be supplied together"
+            )
+        if (
+            not 0 <= self.seed < 2**32
+            or self.size < 64
+            or self.size % 32
+            or min(self.epochs, self.batch_size, self.accumulation, self.patience, self.threads) < 1
+            or not math.isfinite(self.learning_rate)
+            or self.learning_rate <= 0
+            or not math.isfinite(self.weight_decay)
+            or self.weight_decay < 0
+            or not 0 <= self.ema_decay < 1
+            or not 0 < self.nms_iou <= 1
+            or not 0.001 <= self.operating_score <= 1
+        ):
+            raise ValueError("Invalid experiment hyperparameters. Check docs/v3-gpu-runbook.md.")
+        if (
+            self.device not in {"cpu", "cuda"}
+            or type(self.amp) is not bool
+            or (self.amp and self.device != "cuda")
+        ):
+            raise ValueError("Use cpu or cuda. AMP requires cuda.")
+        if self.max_train_images is not None and (
+            type(self.max_train_images) is not int or self.max_train_images < 1
+        ):
+            raise ValueError("A profiling image limit must be a positive integer")
+
+    @classmethod
+    def load(cls, path: Path) -> Experiment:
+        return cls(**read_json(path))
+
+
+def build_model(architecture: str, upstream: Path):
+    import torch.nn as nn
+
+    pinned = subprocess.check_output(
+        ["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True
+    ).strip()
+    dirty = subprocess.check_output(
+        ["git", "-C", str(upstream), "status", "--porcelain", "--", "yolox"], text=True
+    ).strip()
+    if pinned != YOLOX_PIN or dirty:
+        raise ValueError(f"{upstream}: initialize the clean pinned YOLOX submodule at {YOLOX_PIN}")
+    upstream = upstream.resolve()
+    sys.path.insert(0, str(upstream))
+    import yolox
+    from yolox.models import YOLOPAFPN, YOLOX, YOLOXHead
+
+    if not Path(yolox.__file__).resolve().is_relative_to(upstream):
+        raise ValueError("A different YOLOX installation is already loaded")
+    depth, width, depthwise = MODELS[architecture]
+    backbone = YOLOPAFPN(depth, width, depthwise=depthwise)
+    head = YOLOXHead(4, width, depthwise=depthwise)
+    model = YOLOX(backbone, head)
+    for module in model.modules():
+        if isinstance(module, nn.BatchNorm2d):
+            module.eps = 1e-3
+            module.momentum = 0.03
+    head.initialize_biases(1e-2)
+    return model
+
+
+def _transfer(model, path: Path, config: Experiment) -> dict:
+    import torch
+
+    require_digest(path, config.checkpoint_sha256)
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    source = payload.get("model", payload)
+    state = model.state_dict()
+    mismatched = sorted(
+        key for key in state if key not in source or state[key].shape != source[key].shape
+    )
+    class_logits = {key for key in state if key.startswith("head.cls_preds.")}
+    if (
+        set(mismatched) != class_logits
+        or set(state) != set(source)
+        or any(
+            source[key].shape[0] != 80 or source[key].shape[1:] != state[key].shape[1:]
+            for key in class_logits
+        )
+    ):
+        raise ValueError("Checkpoint must match this YOLOX architecture with an 80-class COCO head")
+    model.load_state_dict(
+        {key: value for key, value in source.items() if key not in class_logits}, strict=False
+    )
+    return {
+        "checkpoint_sha256": config.checkpoint_sha256,
+        "reinitialized": mismatched,
+        "matched_tensors": len(state) - len(mismatched),
+    }
+
+
+def selected_rows(payload: dict, root: Path, size: int):
+    for row in payload["images"]:
+        image, _ = pixels(local_file(root, row["file_name"]), row["sha256"])
+        tensor, scale = preprocess_yolox(image, (size, size))
+        yield row, tensor, scale
+
+
+def decoded_rows(output: np.ndarray, image: dict, scale: float, iou: float) -> list[dict]:
+    rows = np.asarray(output)[0]
+    if rows.ndim != 2 or rows.shape[1] != 9 or not np.isfinite(rows).all():
+        raise ValueError("Expected finite decoded YOLOX [1, N, 9] output")
+    boxes = rows[:, :4].copy()
+    boxes[:, :2] -= boxes[:, 2:] / 2
+    boxes[:, 2:] += boxes[:, :2]
+    boxes /= scale
+    boxes[:, ::2] = boxes[:, ::2].clip(0, image["width"])
+    boxes[:, 1::2] = boxes[:, 1::2].clip(0, image["height"])
+    scores = rows[:, 4:5] * rows[:, 5:]
+    valid = (boxes[:, 2:] > boxes[:, :2]).all(axis=1)
+    result = []
+    for cls in range(4):
+        indices = np.flatnonzero(valid & (scores[:, cls] >= 0.001))
+        # Bound candidate count before NMS, and use the same cap for every experiment.
+        indices = indices[np.argsort(-scores[indices, cls], kind="stable")[:3000]]
+        for selected in nms(boxes[indices], scores[indices, cls], iou)[:100]:
+            index = indices[selected]
+            x, y, right, bottom = map(float, boxes[index])
+            result.append(
+                {
+                    "image_id": image["id"],
+                    "category_id": cls + 1,
+                    "bbox": [x, y, right - x, bottom - y],
+                    "score": float(scores[index, cls]),
+                }
+            )
+    return result
+
+
+def _batch(root: Path, inputs: list[dict], labels: dict, ignored: dict, config: Experiment):
+    import torch
+
+    images, target_rows = [], []
+    for row in inputs:
+        image, _ = pixels(local_file(root, row["file_name"]), row["sha256"])
+        if ignored[row["id"]]:
+            original = image.copy()
+            for region in ignored[row["id"]]:
+                x, y, w, h = region["bbox"]
+                image[math.floor(y) : math.ceil(y + h), math.floor(x) : math.ceil(x + w)] = 114
+            for region in labels[row["id"]]:
+                x, y, w, h = region["bbox"]
+                ys, xs = (
+                    slice(math.floor(y), math.ceil(y + h)),
+                    slice(math.floor(x), math.ceil(x + w)),
+                )
+                image[ys, xs] = original[ys, xs]
+        tensor, scale = preprocess_yolox(image, (config.size, config.size))
+        images.append(tensor[0])
+        formatted = []
+        for annotation in labels[row["id"]]:
+            x, y, w, h = annotation["bbox"]
+            formatted.append(
+                [
+                    annotation["category_id"] - 1,
+                    (x + w / 2) * scale,
+                    (y + h / 2) * scale,
+                    w * scale,
+                    h * scale,
+                ]
+            )
+        target_rows.append(formatted)
+    targets = torch.zeros((len(inputs), max(1, max(map(len, target_rows))), 5))
+    for i, label in enumerate(target_rows):
+        if label:
+            targets[i, : len(label)] = torch.tensor(label, dtype=torch.float32)
+    return torch.from_numpy(np.stack(images)).to(config.device), targets.to(config.device)
+
+
+def _environment(torch, config: Experiment) -> dict:
+    return {
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "torch": str(torch.__version__),
+        "numpy": np.__version__,
+        "coco": version("pycocotools"),
+        "opencv": version("opencv-python-headless"),
+        "cuda": torch.version.cuda,
+        "device": torch.cuda.get_device_name() if config.device == "cuda" else "cpu",
+        "cudnn": torch.backends.cudnn.version() if config.device == "cuda" else None,
+        "upstream": YOLOX_PIN,
+        "research_code": {
+            path.name: sha256(path) for path in sorted(Path(__file__).parent.glob("*.py"))
+        },
+    }
+
+
+def _save(path: Path, state: dict, *, replace: bool = False) -> None:
+    import torch
+
+    buffer = io.BytesIO()
+    torch.save(state, buffer)
+    publish(path, buffer.getvalue(), replace=replace)
+
+
+def _setup(config: Experiment) -> None:
+    import torch
+
+    if config.device == "cuda" and not torch.cuda.is_available():
+        raise ValueError(
+            "CUDA unavailable. Verify the NVIDIA driver and CUDA PyTorch installation."
+        )
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    random.seed(config.seed)
+    np.random.seed(config.seed)
+    torch.manual_seed(config.seed)
+    torch.set_num_threads(config.threads)
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
+
+
+def _fit_epoch(
+    model,
+    optimizer,
+    scaler,
+    ema,
+    batches: list[list[dict]],
+    labels: dict,
+    ignored: dict,
+    root: Path,
+    config: Experiment,
+) -> float:
+    import torch
+
+    model.train()
+    total = 0.0
+    for offset in range(0, len(batches), config.accumulation):
+        window = batches[offset : offset + config.accumulation]
+        count = sum(map(len, window))
+        optimizer.zero_grad(set_to_none=True)
+        for batch in window:
+            images, targets = _batch(root, batch, labels, ignored, config)
+            with torch.autocast(device_type=config.device, enabled=config.amp):
+                loss = model(images, targets)["total_loss"]
+            raw = float(loss.detach())
+            if not math.isfinite(raw):
+                raise ValueError(
+                    "Training loss is nonfinite. Check inputs and retry using FP32 or a lower LR."
+                )
+            scaler.scale(loss * (len(batch) / count)).backward()
+            total += raw * len(batch)
+        previous_scale = scaler.get_scale()
+        scaler.step(optimizer)
+        scaler.update()
+        if ema is not None and scaler.get_scale() >= previous_scale:
+            ema.update(model)
+    return total / sum(map(len, batches))
+
+
+def train(
+    config: Experiment,
+    root: Path,
+    lock: Path,
+    upstream: Path,
+    run: Path,
+    *,
+    resume: bool = False,
+    pretrained: Path | None = None,
+    epochs_this_call: int | None = None,
+) -> dict:
+    import torch
+
+    train_data = load_partition(lock, config.dataset_lock_sha256, "train")
+    validation = load_partition(lock, config.dataset_lock_sha256, "validation")
+    if not validation["annotations"]:
+        raise ValueError("Validation must contain usable vehicle annotations")
+    ignored: dict[int, list] = defaultdict(list)
+    for annotation in train_data["ignored_regions"]:
+        ignored[annotation["image_id"]].append(annotation)
+    inputs = train_data["images"]
+    if config.max_train_images:
+        order = np.random.default_rng(config.seed).permutation(len(inputs))[
+            : config.max_train_images
+        ]
+        inputs = [inputs[index] for index in order]
+    labels: dict[int, list] = defaultdict(list)
+    for annotation in train_data["annotations"]:
+        labels[annotation["image_id"]].append(annotation)
+    if not any(labels[row["id"]] for row in inputs):
+        raise ValueError("The selected training images contain no labelled vehicles")
+    if epochs_this_call is not None and epochs_this_call < 1:
+        raise ValueError("--epochs-this-call must be positive")
+    if (not resume and bool(pretrained) != bool(config.checkpoint_sha256)) or (
+        resume and pretrained
+    ):
+        raise ValueError("Supply the pinned pretrained checkpoint only on the first invocation")
+    _setup(config)
+    model = build_model(config.architecture, upstream).to(config.device)
+    from yolox.utils import ModelEMA
+
+    ema = ModelEMA(model, config.ema_decay) if config.ema_decay else None
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=config.learning_rate, weight_decay=config.weight_decay
+    )
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, config.epochs)
+    scaler = torch.amp.GradScaler(config.device, enabled=config.amp)
+    environment = _environment(torch, config)
+    identity = {
+        "config": asdict(config),
+        "environment": environment,
+        "synthetic": train_data["info"]["synthetic"],
+    }
+    checkpoint = run / "last.pt"
+    state: dict = {
+        "identity": identity,
+        "history": [],
+        "best": None,
+        "best_epoch": 0,
+        "best_ap": -1.0,
+        "transfer": None,
+    }
+    if not resume:
+        if pretrained:
+            state["transfer"] = _transfer(model, pretrained, config)
+        run.mkdir(parents=True, exist_ok=False)
+    mutex = run / "training.lock"
+    with mutex.open("x"):
+        pass
+    try:
+        if resume:
+            state = torch.load(checkpoint, map_location=config.device, weights_only=True)
+            if state["identity"] != identity:
+                raise ValueError(
+                    "Resume requires the same configuration, data lock, code and environment"
+                )
+            model.load_state_dict(state["model"])
+            optimizer.load_state_dict(state["optimizer"])
+            scheduler.load_state_dict(state["scheduler"])
+            scaler.load_state_dict(state["scaler"])
+            if ema is not None:
+                ema.ema.load_state_dict(state["ema"])
+                ema.updates = state["ema_updates"]
+        _run_epochs(
+            config,
+            model,
+            optimizer,
+            scheduler,
+            scaler,
+            ema,
+            state,
+            validation,
+            inputs,
+            labels,
+            ignored,
+            root,
+            checkpoint,
+            epochs_this_call,
+        )
+        summary = {
+            **identity,
+            "history": state["history"],
+            "best_epoch": state["best_epoch"],
+            "best_ap50_95": state["best_ap"],
+            "transfer": state["transfer"],
+            "masked_training_images": sum(bool(ignored[row["id"]]) for row in inputs),
+            "used_training_images": len(inputs),
+            "checkpoint_sha256": sha256(checkpoint),
+        }
+        publish(run / "training.json", canonical(summary), replace=True)
+        return summary
+    finally:
+        mutex.unlink()
+
+
+def _run_epochs(
+    config,
+    model,
+    optimizer,
+    scheduler,
+    scaler,
+    ema,
+    state,
+    validation,
+    inputs,
+    labels,
+    ignored,
+    root,
+    checkpoint,
+    epochs_this_call,
+) -> None:
+    import torch
+
+    first = len(state["history"])
+    stop = min(config.epochs, first + epochs_this_call) if epochs_this_call else config.epochs
+    for index in range(first, stop):
+        if index - state["best_epoch"] >= config.patience and state["best_epoch"]:
+            break
+        torch.manual_seed(config.seed + index)
+        generator = np.random.default_rng(config.seed + index)
+        shuffled = [inputs[i] for i in generator.permutation(len(inputs))]
+        batches = [
+            shuffled[i : i + config.batch_size] for i in range(0, len(inputs), config.batch_size)
+        ]
+        if config.device == "cuda":
+            torch.cuda.reset_peak_memory_stats()
+            torch.cuda.synchronize()
+        started = time.perf_counter()
+        loss = _fit_epoch(model, optimizer, scaler, ema, batches, labels, ignored, root, config)
+        if config.device == "cuda":
+            torch.cuda.synchronize()
+        training_s = time.perf_counter() - started
+        inference = (ema.ema if ema else model).eval()
+        predictions = []
+        with torch.inference_mode():
+            for row, tensor, scale in selected_rows(validation, root, config.size):
+                result = inference(torch.from_numpy(tensor).to(config.device)).cpu().numpy()
+                predictions.extend(decoded_rows(result, row, scale, config.nms_iou))
+        metrics = coco_ap(validation, predictions)
+        if metrics["ap50_95"] > state["best_ap"]:
+            state["best"] = {
+                key: value.detach().cpu().clone() for key, value in inference.state_dict().items()
+            }
+            state["best_epoch"] = index + 1
+            state["best_ap"] = metrics["ap50_95"]
+        state["history"].append(
+            {
+                "epoch": index + 1,
+                "training_s": training_s,
+                "training_images": len(inputs),
+                "validation_and_training_s": time.perf_counter() - started,
+                "loss": loss,
+                "lr": optimizer.param_groups[0]["lr"],
+                "validation": metrics,
+                "gpu_peak_allocated_bytes": torch.cuda.max_memory_allocated()
+                if config.device == "cuda"
+                else None,
+                "gpu_peak_reserved_bytes": torch.cuda.max_memory_reserved()
+                if config.device == "cuda"
+                else None,
+            }
+        )
+        scheduler.step()
+        state.update(
+            model=model.state_dict(),
+            optimizer=optimizer.state_dict(),
+            scheduler=scheduler.state_dict(),
+            scaler=scaler.state_dict(),
+            ema=ema.ema.state_dict() if ema else None,
+            ema_updates=ema.updates if ema else 0,
+        )
+        _save(checkpoint, state, replace=True)

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "architecture": "yolox-nano",
+  "dataset_lock_sha256": "SET_FROM_FREEZE_RECEIPT",
+  "seed": 20261205,
+  "size": 416,
+  "epochs": 1,
+  "batch_size": 8,
+  "accumulation": 2,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.01,
+  "patience": 1,
+  "ema_decay": 0.9998,
+  "device": "cuda",
+  "amp": true,
+  "threads": 4,
+  "nms_iou": 0.65,
+  "operating_score": 0.25,
+  "max_train_images": 256,
+  "checkpoint_sha256": "SET_FROM_AUTHORIZED_CHECKPOINT",
+  "checkpoint_rights_reference": "SET_FROM_RIGHTS_RECORD"
+}

@@ -1,0 +1,407 @@
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from qorgau.research.acquire import acquire
+from qorgau.research.adapters import adapt
+from qorgau.research.data import _components, freeze, load_partition
+from qorgau.research.deploy import benchmark, evaluate, export, seal
+from qorgau.research.evaluation import detection_report, event_report
+from qorgau.research.experiment import Experiment, build_model, train
+from qorgau.research.io import canonical, read_json, sha256
+from qorgau.research.tracking import tracking_report
+
+RIGHTS = {"scope": "synthetic", "reviewed_by": "pytest", "reference": "generated rectangles"}
+
+
+def write(path: Path, payload: dict) -> None:
+    path.write_bytes(canonical(payload))
+
+
+def fixture(root: Path) -> tuple[dict, dict]:
+    images, annotations, metadata = [], [], {}
+    for index, role in enumerate(
+        ("train", "train", "train", "validation", "validation", "test"), 1
+    ):
+        # A seeded textured background makes every fixture distinct under dHash.
+        image = np.random.default_rng(index).integers(0, 256, (67, 89, 3), dtype=np.uint8)
+        cv2.rectangle(image, (15, 16), (43, 40), (60, 240, 254), -1)
+        name = f"{index}.png"
+        assert cv2.imwrite(str(root / name), image)
+        images.append({"file_name": name, "width": 89, "height": 67, "id": index})
+        metadata[name] = {
+            "scene": f"scene-{index}",
+            "camera": f"camera-{index}",
+            "role": role,
+            "evidence": "synthetic source known by construction",
+            "previously_exposed": False,
+        }
+        annotations.append(
+            {"id": index, "image_id": index, "category_id": 11, "bbox": [15, 16, 28, 24]}
+        )
+    annotations.append(
+        {"id": 99, "image_id": 1, "category_id": 11, "bbox": [0, 0, 10, 10], "ignore": 1}
+    )
+    write(
+        root / "labels.json",
+        {"images": images, "annotations": annotations, "categories": [{"id": 11, "name": "car"}]},
+    )
+    write(root / "metadata.json", metadata)
+    return {
+        "version": 1,
+        "seed": 20261205,
+        "synthetic": True,
+        "sources": [
+            {
+                "dataset": "synthetic",
+                "annotations": "labels.json",
+                "images": ".",
+                "metadata": "metadata.json",
+                "rights": RIGHTS,
+            }
+        ],
+    }, metadata
+
+
+def test_freeze_hashes_and_partitions_are_deterministic(tmp_path: Path) -> None:
+    spec, _ = fixture(tmp_path)
+    first = freeze(tmp_path, spec, tmp_path / "one")
+    second = freeze(tmp_path, spec, tmp_path / "two")
+    assert first == second and first["camera_disjoint"]
+    assert first["partitions"]["train"]["ignored_regions"] == 1
+    lock = tmp_path / "one" / "lock.json"
+    validation = load_partition(lock, sha256(lock), "validation")
+    assert [row["file_name"] for row in validation["images"]] == ["4.png", "5.png"]
+    (lock.parent / "validation.json").write_text("{}")
+    with pytest.raises(ValueError, match="SHA-256"):
+        load_partition(lock, sha256(lock), "validation")
+
+
+@pytest.mark.parametrize("field", ["scene", "camera", "exact", "unknown", "sequence"])
+def test_freeze_detects_leakage(tmp_path: Path, field: str) -> None:
+    spec, metadata = fixture(tmp_path)
+    if field == "exact":
+        (tmp_path / "4.png").write_bytes((tmp_path / "1.png").read_bytes())
+    elif field == "unknown":
+        del metadata["1.png"]["scene"]
+    elif field == "sequence":
+        metadata["1.png"][field] = metadata["4.png"][field] = "same-sequence"
+    else:
+        metadata["4.png"][field] = metadata["1.png"][field]
+    write(tmp_path / "metadata.json", metadata)
+    with pytest.raises(ValueError, match="leakage"):
+        freeze(tmp_path, spec, tmp_path / "bad")
+
+
+def test_near_duplicates_are_transitively_grouped() -> None:
+    rows = [
+        {
+            "dataset": "test",
+            "camera": None,
+            "sequence": None,
+            "scene": str(i),
+            "sha256": str(i),
+            "dhash": f"{value:016x}",
+        }
+        for i, value in enumerate((0x0000, 0x000F, 0x00FF, 0xFFFF))
+    ]
+    assert sorted(_components(rows, 4)) == [[0, 1, 2], [3]]
+
+
+def test_test_requires_an_unexposed_scene(tmp_path: Path) -> None:
+    spec, metadata = fixture(tmp_path)
+    metadata["6.png"]["previously_exposed"] = True
+    write(tmp_path / "metadata.json", metadata)
+    with pytest.raises(ValueError, match="unexposed"):
+        freeze(tmp_path, spec, tmp_path / "bad")
+
+
+def test_uvh_mapping_and_box_diagnostics(tmp_path: Path) -> None:
+    spec, _ = fixture(tmp_path)
+    labels = read_json(tmp_path / "labels.json")
+    labels["categories"] = [{"id": 11, "name": "Hatchback"}, {"id": 7, "name": "Three-wheeler"}]
+    labels["annotations"] += [
+        {"id": 41, "image_id": 1, "category_id": 7, "bbox": [-1, 1, 5, 5]},
+        {"id": 42, "image_id": 1, "category_id": 11, "bbox": [0, 0, -1, 5]},
+    ]
+    write(tmp_path / "labels.json", labels)
+    spec["synthetic"] = False
+    spec["sources"][0]["dataset"] = "uvh26"
+    spec["sources"][0]["rights"] = {**RIGHTS, "scope": "private-research"}
+    freeze(tmp_path, spec, tmp_path / "freeze")
+    stats = read_json(tmp_path / "freeze" / "custodian.json")["sources"][0]["diagnostics"]
+    assert (stats["clipped_boxes"], stats["invalid_boxes"], stats["ignored_boxes"]) == (1, 1, 2)
+
+
+def test_detrac_xml_preserves_frame_time_and_track_ids(tmp_path: Path) -> None:
+    source = tmp_path / "xml"
+    source.mkdir()
+    (source / "MVI_1.xml").write_text(
+        '<sequence name="MVI_1"><sequence_attribute weather="rainy"/>'
+        '<ignored_region><box left="0" top="0" width="20" height="20"/></ignored_region>'
+        '<frame num="2"><target_list><target id="9"><box left="25" top="0" width="20" height="20"/>'
+        '<attribute vehicle_type="van" truncation_ratio="0.0"/></target></target_list></frame></sequence>'
+    )
+    (row,) = adapt(tmp_path, {"dataset": "ua-detrac", "images": "frames", "annotations": "xml"})
+    assert row.path == "frames/MVI_1/img00002.jpg"
+    assert (row.video_time_s, row.weather) == (0.04, "rainy")
+    assert [(box.mapped, box.track_id) for box in row.boxes] == [("ignore", None), ("car", 9)]
+
+
+def test_visdrone_maps_zero_score_and_ambiguous_rows(tmp_path: Path) -> None:
+    (tmp_path / "images").mkdir()
+    (tmp_path / "annotations").mkdir()
+    (tmp_path / "images" / "example.jpg").touch()
+    (tmp_path / "annotations" / "example.txt").write_text(
+        "1,2,20,21,1,4,0,2\n1,2,20,21,0,6,0,0\n1,2,20,21,1,7,0,1\n"
+    )
+    (row,) = adapt(
+        tmp_path, {"dataset": "visdrone-det", "images": "images", "annotations": "annotations"}
+    )
+    assert [(box.mapped, box.occlusion) for box in row.boxes] == [
+        ("car", "heavy"),
+        ("ignore", "clear"),
+        ("ignore", "partial"),
+    ]
+
+
+def test_kz_requires_authorization_metadata(tmp_path: Path) -> None:
+    spec, _ = fixture(tmp_path)
+    spec["synthetic"] = False
+    spec["sources"][0].update(dataset="qorgau-kz", rights={**RIGHTS, "scope": "private-research"})
+    with pytest.raises(ValueError, match="incomplete authorized"):
+        freeze(tmp_path, spec, tmp_path / "freeze")
+
+
+def test_acquisition_approval_and_cache_verification(tmp_path: Path) -> None:
+    existing = tmp_path / "dataset.zip"
+    existing.write_bytes(b"archive")
+    spec = {
+        "version": 1,
+        "assets": [
+            {
+                "url": "https://example.org/dataset.zip",
+                "size_bytes": 7,
+                "sha256": sha256(existing),
+                "revision": "1",
+                "rights_reference": "fixture",
+                "file": existing.name,
+            }
+        ],
+    }
+    with pytest.raises(ValueError, match="explicit approval"):
+        acquire(spec, tmp_path, False)
+    assert acquire(spec, tmp_path, True) == [existing]
+    existing.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="SHA-256"):
+        acquire(spec, tmp_path, True)
+
+
+def test_uvh_resolves_publisher_basename_to_sharded_image(tmp_path: Path) -> None:
+    (tmp_path / "data" / "004").mkdir(parents=True)
+    (tmp_path / "data" / "004" / "42.png").touch()
+    write(
+        tmp_path / "UVH-26-MV-Train.json",
+        {
+            "images": [{"id": 1, "file_name": "42.png", "width": 10, "height": 10}],
+            "categories": [{"id": 4, "name": "Hatchback"}],
+            "annotations": [],
+        },
+    )
+    (row,) = adapt(
+        tmp_path, {"dataset": "uvh26", "images": "data", "annotations": "UVH-26-MV-Train.json"}
+    )
+    assert row.path == "data/004/42.png"
+
+
+def test_resumed_acquisition_verifies_content_range(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+    import io
+    import re
+
+    import qorgau.research.acquire as downloads
+
+    class MockResponse(io.BytesIO):
+        """Test-only bounded response for an interrupted archive."""
+
+        status = 206
+        headers = {"Content-Range": "bytes 2-5/6"}
+
+        def geturl(self) -> str:
+            return "https://example.org/archive"
+
+    def open_range(request, timeout):
+        assert request.get_header("Range") == "bytes=2-"
+        assert timeout == 60
+        return MockResponse(b"cdef")
+
+    monkeypatch.setattr(downloads, "urlopen", open_range)
+    part = tmp_path / "archive.part"
+    part.write_bytes(b"ab")
+    asset = {
+        "url": "https://example.org/archive",
+        "revision": "v1",
+        "rights_reference": "fixture",
+        "size_bytes": 6,
+        "sha256": hashlib.sha256(b"abcdef").hexdigest(),
+        "file": "archive",
+    }
+    MockResponse.headers = {"Content-Range": "bytes 1-5/6"}
+    with pytest.raises(ValueError, match=re.escape("Content-Range")):
+        acquire({"version": 1, "assets": [asset]}, tmp_path, True)
+    assert part.read_bytes() == b"ab"
+    MockResponse.headers = {"Content-Range": "bytes 2-5/6"}
+    (result,) = acquire({"version": 1, "assets": [asset]}, tmp_path, True)
+    assert result.read_bytes() == b"abcdef" and not part.exists()
+
+
+def test_detection_coco_ap_and_error_breakdown(tmp_path: Path) -> None:
+    pytest.importorskip("pycocotools")
+    spec, _ = fixture(tmp_path)
+    freeze(tmp_path, spec, tmp_path / "freeze")
+    payload = read_json(tmp_path / "freeze" / "validation.json")
+    predictions = [
+        {"image_id": 1, "category_id": 1, "bbox": [15, 16, 28, 24], "score": 0.9},
+        {"image_id": 2, "category_id": 1, "bbox": [1, 2, 2, 4], "score": 0.8},
+    ]
+    result = detection_report(payload, predictions, 0.25, 8, 2)
+    assert result["detection"]["ap50_95"] == pytest.approx(51 / 101)
+    assert result["detection"]["ap_medium"] is None
+    assert [row["type"] for row in result["errors"]] == ["fp", "fn"]
+    assert result["ap50_95_bootstrap"]["valid_draws"] == 8
+
+
+def test_event_metric_counts_duplicate_predictions_once() -> None:
+    interval = {"start_s": 1, "end_s": 4, "zone": "z", "type": "occupancy"}
+    report = event_report(
+        [
+            {
+                "scene": "a",
+                "fully_annotated": True,
+                "truth": [interval],
+                "predictions": [interval, interval],
+            },
+        ],
+        4,
+        3,
+    )
+    assert report["events"]["precision"] == 0.5 and report["events"]["recall"] == 1.0
+    assert report["f1_bootstrap"]["ci95"] == [None, None]
+
+
+def test_tracking_reports_hota_idf1_and_mota() -> None:
+    pytest.importorskip("trackeval")
+    frames = [
+        {
+            "video_time_s": i / 25,
+            "truth": [{"track_id": 80, "bbox": [0, 0, 20, 20]}],
+            "predictions": [{"track_id": 5, "bbox": [0, 0, 20, 20]}],
+        }
+        for i in range(3)
+    ]
+    report = tracking_report(
+        [
+            {"sequence": "a", "scene": "a", "fully_annotated": True, "frames": frames},
+            {"sequence": "b", "scene": "b", "fully_annotated": True, "frames": frames},
+        ],
+        4,
+        3,
+    )
+    assert report["tracking"] == {"HOTA": 1.0, "IDF1": 1.0, "MOTA": 1.0}
+
+
+def fixture_config(lock: Path) -> Experiment:
+    return Experiment(
+        version=1,
+        architecture="yolox-nano",
+        dataset_lock_sha256=sha256(lock),
+        seed=7,
+        size=64,
+        epochs=2,
+        batch_size=2,
+        accumulation=2,
+        learning_rate=0.0001,
+        weight_decay=0.01,
+        patience=2,
+        ema_decay=0.99,
+        device="cpu",
+        amp=False,
+        threads=2,
+        nms_iou=0.65,
+        operating_score=0.25,
+    )
+
+
+def test_config_rejects_unsupported_model_amp_and_digest(tmp_path: Path) -> None:
+    lock = tmp_path / "lock.json"
+    lock.touch()
+    config = fixture_config(lock)
+    with pytest.raises(ValueError, match="no validated backend"):
+        replace(config, architecture="rtmdet-tiny")
+    with pytest.raises(ValueError, match="AMP requires cuda"):
+        replace(config, amp=True)
+    with pytest.raises(ValueError, match="SHA-256"):
+        replace(config, dataset_lock_sha256="unfrozen")
+
+
+@pytest.mark.training
+@pytest.mark.parametrize("architecture", ["yolox-tiny", "yolox-s"])
+def test_yolox_alternate_forward_contract(architecture: str) -> None:
+    torch = pytest.importorskip("torch")
+    upstream = Path(__file__).resolve().parents[2] / "third_party" / "yolox"
+    if not (upstream / "yolox").is_dir():
+        pytest.skip("Initialize the pinned YOLOX submodule for GPU preflight")
+    torch.set_num_threads(2)
+    model = build_model(architecture, upstream).eval()
+    with torch.inference_mode():
+        result = model(torch.zeros((1, 3, 64, 64)))
+    assert result.shape == (1, 84, 9)
+
+
+@pytest.mark.training
+def test_training_resume_and_export_parity(tmp_path: Path) -> None:
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    pytest.importorskip("pycocotools")
+    upstream = Path(__file__).resolve().parents[2] / "third_party" / "yolox"
+    if not (upstream / "yolox").is_dir():
+        pytest.skip("Initialize the pinned YOLOX submodule for GPU preflight")
+    spec, _ = fixture(tmp_path)
+    freeze(tmp_path, spec, tmp_path / "freeze")
+    lock = tmp_path / "freeze" / "lock.json"
+    config = fixture_config(lock)
+    run = tmp_path / "run"
+    # Development commands must still work when test media is physically inaccessible.
+    withheld = tmp_path / "withheld.png"
+    (tmp_path / "6.png").rename(withheld)
+    first = train(config, tmp_path, lock, upstream, run, epochs_this_call=1)
+    assert len(first["history"]) == 1
+    with pytest.raises(ValueError, match="same configuration"):
+        train(replace(config, seed=9), tmp_path, lock, upstream, run, resume=True)
+    resumed = train(config, tmp_path, lock, upstream, run, resume=True)
+    continuous = tmp_path / "continuous"
+    train(config, tmp_path, lock, upstream, continuous)
+    checkpoints = [torch.load(path / "last.pt", weights_only=True) for path in (run, continuous)]
+    assert len(resumed["history"]) == 2 and resumed["masked_training_images"] == 1
+    for key, parameter in checkpoints[0]["model"].items():
+        assert torch.equal(parameter, checkpoints[1]["model"][key])
+    destination = tmp_path / "export"
+    result = export(run / "last.pt", lock, tmp_path, upstream, destination, 2)
+    assert result["parity"]["passed"] and len(result["parity"]["samples"]) == 2
+    assert benchmark(destination, lock, tmp_path, warmup=1, limit=2)["images"] == 2
+    with pytest.raises(ValueError, match="sealed selection"):
+        evaluate(destination, lock, tmp_path, "test", tmp_path / "test.json", draws=0)
+    receipt = tmp_path / "selection.json"
+    seal(destination, lock, "synthetic verification", receipt)
+    withheld.rename(tmp_path / "6.png")
+    report = evaluate(
+        destination, lock, tmp_path, "test", tmp_path / "test.json", selection=receipt, draws=0
+    )
+    assert report["synthetic"] and report["partition"] == "test"

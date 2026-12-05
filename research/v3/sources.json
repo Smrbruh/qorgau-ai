@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "reviewed_on": "2026-12-05",
+  "datasets": {
+    "uvh26": {
+      "publisher": "AIM, Indian Institute of Science",
+      "revision": "59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+      "publisher_license": "CC-BY-4.0",
+      "license_evidence": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+      "paper": "https://arxiv.org/abs/2511.02563",
+      "mv_annotation_acquisition_lock": "uvh26-mv-annotations.acquisition.json",
+      "structure": "MV or ST COCO bbox annotations per release partition; data/<shard> images",
+      "partition_policy": "Train-only when scene evidence is missing. Shard numbers are storage metadata.",
+      "redistribution": "Requires attribution and disclosure of changes. Underlying Bengaluru Safe City imagery permissions and derived-weight publication remain unresolved for this project."
+    },
+    "ua-detrac": {
+      "publisher": "UA-DETRAC benchmark authors",
+      "paper": "https://www.albany.edu/faculty/mchang2/files/2020_01_CVIU_DETRAC.pdf",
+      "publisher_site": "https://detrac-db.rit.albany.edu/",
+      "publisher_license": null,
+      "structure": "Per-sequence annotation XML and imgNNNNN.jpg, 1-based at 25 FPS; ignored regions, track IDs, weather and truncation",
+      "partition_policy": "Sequence ID is not used as a camera or physical scene ID. Require documented site grouping and respect publisher test restrictions.",
+      "redistribution": "Publisher paper documents the format. Confirm applicable image/label terms and authorized access before download or use."
+    },
+    "visdrone-det": {
+      "publisher": "VisDrone team, Tianjin University",
+      "publisher_site": "https://github.com/VisDrone/VisDrone-Dataset",
+      "format_evidence": "https://github.com/VisDrone/VisDrone2018-DET-toolkit",
+      "publisher_license": null,
+      "structure": "VisDrone2019-DET extracted images/ and annotations/; 8-column per-image text ground truth",
+      "partition_policy": "Optional auxiliary dataset. Train-only absent physical scene metadata; distinct aerial domain.",
+      "redistribution": "Publisher README supplies download links but does not establish applicable data redistribution terms. Obtain a grant before use."
+    },
+    "qorgau-kz": {
+      "publisher": "Future authorized QORGAU local collection",
+      "publisher_license": null,
+      "structure": "Locally extracted images, COCO bbox annotations and a provenance sidecar with pseudonymous camera/scene/sequence identifiers and video_time_s",
+      "partition_policy": "Written authority, explicit provenance and previously unexposed reserved test components",
+      "redistribution": "Permission per recording and processing purpose. Footage, labels, media paths and weights stay private."
+    }
+  },
+  "candidates": {
+    "yolox": {
+      "sizes": ["nano", "tiny", "s"],
+      "backend": "V3 PyTorch single-device runner",
+      "source_commit": "419778480ab6ec0590e5d3831b3afb3b46ab2aa3",
+      "code_license": "Apache-2.0",
+      "code_evidence": "https://github.com/Megvii-BaseDetection/YOLOX",
+      "pretrained_checkpoints": {
+        "nano": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.pth",
+        "tiny": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.pth",
+        "s": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.pth"
+      },
+      "weight_redistribution": "Upstream release publishes checkpoints. Independent checkpoint-specific commercial redistribution grant not established during this review; the research runner requires the approved local checkpoint digest and rights reference."
+    },
+    "rtmdet": {
+      "sizes": ["tiny", "s"],
+      "backend": "Candidate only; MMDetection 3.3.0, MMCV >=2.0.0,<2.2.0 and MMEngine >=0.7.1,<1.0.0",
+      "code_license": "Apache-2.0",
+      "code_evidence": "https://github.com/open-mmlab/mmdetection/blob/v3.3.0/LICENSE",
+      "compatibility_evidence": "https://mmdetection.readthedocs.io/en/main/notes/faq.html",
+      "pretrained_checkpoint_index": "https://raw.githubusercontent.com/open-mmlab/mmdetection/v3.3.0/configs/rtmdet/README.md",
+      "weight_redistribution": "Checkpoint availability is documented by OpenMMLab. Rights for the selected weight and the CUDA/MMCV and local ONNX contracts are unverified in V3."
+    },
+    "teachers": {
+      "backend": "Future candidate only",
+      "weight_redistribution": "Record separate code, starting-weight and training-data grants before adding teacher inference or distillation."
+    }
+  }
+}
