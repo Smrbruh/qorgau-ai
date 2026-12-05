@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import math
 import os
@@ -27,7 +28,6 @@ from qorgau.research.io import (
     local_file,
     publish,
     read_json,
-    require_digest,
     sha256,
 )
 from qorgau.research.uvh import TIERS, ranked_images
@@ -165,8 +165,10 @@ def build_model(architecture: str, upstream: Path):
 def _transfer(model, path: Path, config: Experiment) -> dict:
     import torch
 
-    require_digest(path, config.checkpoint_sha256)
-    payload = torch.load(path, map_location="cpu", weights_only=True)
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest() != config.checkpoint_sha256:
+        raise ValueError(f"SHA-256 mismatch for {path}. Restore the pinned checkpoint.")
+    payload = torch.load(io.BytesIO(content), map_location="cpu", weights_only=True)
     source = payload.get("model", payload)
     state = model.state_dict()
     mismatched = sorted(
@@ -375,6 +377,21 @@ def _fit_epoch(
     return total / sum(map(len, batches))
 
 
+def training_rows(payload: dict, config: Experiment) -> list[dict]:
+    """Select the exact ordered training inputs shared by preflight and training."""
+    inputs = payload["images"]
+    if config.training_tier is not None:
+        rank, _ = ranked_images(payload, config.tier_seed)
+        members = {row["id"]: row for row in inputs}
+        inputs = [members[iid] for iid in rank[: TIERS[config.training_tier]]]
+    if config.max_train_images:
+        order = np.random.default_rng(config.seed).permutation(len(inputs))[
+            : config.max_train_images
+        ]
+        inputs = [inputs[index] for index in order]
+    return inputs
+
+
 def train(
     config: Experiment,
     root: Path,
@@ -395,16 +412,7 @@ def train(
     ignored: dict[int, list] = defaultdict(list)
     for annotation in train_data["ignored_regions"]:
         ignored[annotation["image_id"]].append(annotation)
-    inputs = train_data["images"]
-    if config.training_tier is not None:
-        rank, _ = ranked_images(train_data, config.tier_seed)
-        members = {row["id"]: row for row in inputs}
-        inputs = [members[iid] for iid in rank[: TIERS[config.training_tier]]]
-    if config.max_train_images:
-        order = np.random.default_rng(config.seed).permutation(len(inputs))[
-            : config.max_train_images
-        ]
-        inputs = [inputs[index] for index in order]
+    inputs = training_rows(train_data, config)
     labels: dict[int, list] = defaultdict(list)
     for annotation in train_data["annotations"]:
         labels[annotation["image_id"]].append(annotation)

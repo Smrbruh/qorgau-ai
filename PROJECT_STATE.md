@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-05 (V3.1 data acquisition)_
+_Last updated: 2026-12-05 (V3.2 launch gate)_
 
 ## Objective
 
@@ -10,6 +10,13 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 
 ## Current phase
 
+* **V3.2 launch blocked on authorized real inputs.** The D1 freeze now binds
+  publisher image bytes to the acquisition lock and reports class-by-size
+  coverage. The Nano preflight verifies and lists exactly the training
+  selection and validation bytes required for transfer. Real E0 scoring,
+  GPU telemetry and cost estimates await an authorized freeze and operator
+  grant. [Launch runbook](docs/v3_2-launch-gate.md) ·
+  [Readiness](research/v3.2/readiness.json)
 * **V3.1 data tooling ready for selective acquisition after approval.** The
   pinned UVH-26 publisher index and four annotation checksums are recorded.
   Grouping was exercised on 100,000 synthetic image records. The CPU smoke

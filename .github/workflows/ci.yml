@@ -28,7 +28,7 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.5.1+cpu' 'torchvision==0.20.1+cpu'
           python -m pip install -c research/v3/constraints.txt loguru tqdm thop tabulate
       - name: Verify research data and training contracts
-        run: python -m pytest tests/unit/test_v3_research.py tests/unit/test_v31_data.py -m "not real_model" -ra
+        run: python -m pytest tests/unit/test_v3_research.py tests/unit/test_v31_data.py tests/unit/test_v32_gate.py -m "not real_model" -ra
 
   lint:
     name: Lint (ruff)

@@ -52,6 +52,7 @@ def parser() -> argparse.ArgumentParser:
     training.add_argument("--epochs-this-call", type=int)
     preflight = options("gpu-preflight", "config", "lock", "root", "checkpoint", "rights")
     preflight.add_argument("--config-sha256", required=True)
+    preflight.add_argument("--transfer-list", type=Path)
     preflight.add_argument("--upstream", type=Path, default=Path("third_party/yolox"))
     cost = options("estimate-cost", "input")
     cost.add_argument("--images", type=int, required=True)
@@ -178,6 +179,7 @@ def dispatch(args: argparse.Namespace) -> dict:
                 args.checkpoint,
                 args.rights,
                 args.upstream,
+                transfer_list=args.transfer_list,
             )
         case "estimate-cost":
             result = estimate_cost(

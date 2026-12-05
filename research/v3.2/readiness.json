@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "as_of": "2026-12-05",
+  "base_commit": "bad7c0b75494b725c2fd23ad4f567e136f1d09b0",
+  "branch": "feat/v3-research-foundation",
+  "pull_request": 22,
+  "status": "BLOCKED_AT_GPU_LAUNCH_GATE",
+  "launch_runbook": "../../docs/v3_2-launch-gate.md",
+  "dataset": {
+    "name": "UVH-26",
+    "revision": "59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+    "publisher_license": "CC-BY-4.0",
+    "publisher_card": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+    "project_research_scope": "pending documented data and operator approval",
+    "commercial_use_and_dataset_redistribution": "underlying imagery and privacy rights pending review",
+    "derived_weight_publication": "pending data and checkpoint rights review",
+    "publisher_index_sha256": "19bccb0c2d92f3d0e7ca8b063d7b5e7616531baa98df650333001efe40050bce",
+    "publisher_annotation_manifest_sha256": "3bc23180fdb776f67d05bac21464396520ba5b513f9413a13a816fb7bf67faed",
+    "mv_train_annotation_bytes": 63648498,
+    "d1_target": 2000,
+    "d1_publisher_image_byte_bounds": [4644818713, 8517727060],
+    "d1_selected_image_bytes": null,
+    "d1_frozen_class_and_size_counts": null,
+    "image_and_annotation_payloads_downloaded": 0,
+    "validation_manifest_sha256": null,
+    "validation_source": "Prefer newly authorized QORGAU-KZ scenes with a rights record and documented physical provenance.",
+    "independent_test_on_training_host": false
+  },
+  "evaluation": {
+    "E0_verified_onnx_graphs": 4,
+    "real_development_metrics": null,
+    "E1_to_E4": "configuration controls verified on CPU; approved Nano, Tiny and S initialization rights pending; Tiny/S checkpoint bytes unavailable",
+    "augmentation": "configuration and synthetic regression validation only",
+    "rtmdet": "inactive"
+  },
+  "checked_in_template_sha256": {
+    "E0": "969668fe73e3f3d69bb54f14321a4af1bde6a6936d2b859c531ea1d3ef29aa5c",
+    "E1": "6c1ed52fc9ae6db3b8fea04850cbeef479575bca61f746ad286de3f5f5dd9bad",
+    "E2": "e6d6d83f91f7bb925abc9ac43b95c413ca66f1b4af0b2c1aaeaaa06855def9fb",
+    "E3": "98601cb3facfa101a063d5c97ac4d8dc56a3d189226f6f327d687e5cba3a18a8",
+    "E4": "dabca5f70ce16623a62b08b4fae131e95ed33bf2ad4e9a97e3fe2fd9f1a6a260",
+    "augmentation_ablations": "efe9ec66f0d5ca4ad7339bb480c83abb0199556a63d7981462831a9019bcd4dc",
+    "nano_profile": "cec0131d82719b1ac419ee05272ab1ba02db233a126cdd87e9a695f303e76b4e",
+    "research_constraints": "fee2a0bb22bbf381952d5c8c1be726a435a28beef2e49e08855f7c9734a8776e"
+  },
+  "gpu": {
+    "hardware": "NVIDIA L4 24 GB",
+    "recipe": {"architecture": "yolox-nano", "size": 416, "batch_size": 8, "accumulation": 2, "amp": true, "epochs": 1, "max_train_images": 256},
+    "verified_local_checkpoint_sha256": "cd28f55fbbc1829f99d9ac9b38a16d259a22889739c8728ea877610201feff7b",
+    "verified_local_checkpoint_bytes": 7694953,
+    "matched_tensors": 636,
+    "reinitialized_class_tensors": 6,
+    "local_cuda_available": false,
+    "checkpoint_research_use_authorization": "pending for planned profile",
+    "max_publisher_train_transfer_bytes_for_256_images": 1181601144,
+    "staging_free_space_reserve_gib_plus_validation": 20,
+    "gpu_free_space_reserve_gib_plus_validation": 15,
+    "recommended_spend_ceiling_usd_all_in": 5,
+    "recommended_billed_compute_ceiling_seconds": 3600,
+    "recommended_training_timeout_seconds": 1800,
+    "instances_provisioned": 0,
+    "launch_executed": false,
+    "throughput_vram_validation_time_storage_measurements": null,
+    "full_training_cost_estimate": null
+  },
+  "local_checks": {
+    "non_real_model": {"passed": 379, "failed": 0, "skipped": 1},
+    "real_model": {"passed": 9, "failed": 0, "skipped": 0},
+    "new_v3_2_tests": 3,
+    "historical_skip": "V1.3.1 checkpoint absent at that test's expected path",
+    "ruff_check": "PASS",
+    "ruff_format": "PASS",
+    "doctor": "PASS",
+    "bash_runbook_syntax": "PASS",
+    "graphify": "Scoped AST queries verified against source and graph refreshed locally"
+  },
+  "remaining_launch_requirements": [
+    "Written operator approval and data rights record for the pinned MV annotation file and selected UVH-26 D1 imagery.",
+    "Authorized labeled development validation with physical scene/camera evidence, a frozen development lock, and separate independent test custody.",
+    "A checkpoint use grant and operator approval binding the exact development lock, checkpoint, profile configuration, transfer host and spending ceiling."
+  ]
+}

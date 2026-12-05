@@ -117,6 +117,21 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         if inputs.is_dir()
         else [inputs]
     )
+    assets = None
+    acquisition_fields = {"acquisition_lock", "acquisition_lock_sha256", "annotations_sha256"}
+    if acquisition_fields.intersection(source):
+        if not acquisition_fields.issubset(source) or not inputs.is_file():
+            raise ValueError(
+                "Pinned acquisition requires a lock, its digest and a COCO subset digest"
+            )
+        asset_lock = local_file(root, source["acquisition_lock"])
+        require_digest(asset_lock, source["acquisition_lock_sha256"])
+        require_digest(inputs, source["annotations_sha256"])
+        payload = read_json(asset_lock)
+        assets = {row["file"]: row for row in payload["assets"]}
+        if payload["version"] != 1 or not assets or len(assets) != len(payload["assets"]):
+            raise ValueError("Acquisition lock must contain unique version 1 assets")
+        files.append(asset_lock)
     stats: Counter = Counter()
     rows = []
     used_metadata = set()
@@ -124,7 +139,15 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         info = sidecar.get(raw.path, {})
         if raw.path in sidecar:
             used_metadata.add(raw.path)
-        image, digest = pixels(local_file(root, raw.path))
+        path = local_file(root, raw.path)
+        expected = None
+        if assets is not None:
+            if raw.path not in assets or path.stat().st_size != assets[raw.path]["size_bytes"]:
+                raise ValueError(
+                    f"Image is missing from its acquisition lock or has changed size: {raw.path}"
+                )
+            expected = assets[raw.path]["sha256"]
+        image, digest = pixels(path, expected)
         height, width = image.shape[:2]
         if raw.dimensions is not None and raw.dimensions != (width, height):
             raise ValueError(f"{raw.path}: annotation dimensions do not match decoded image")
@@ -172,6 +195,8 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         )
     if not rows or set(sidecar) - used_metadata:
         raise ValueError(f"{kind}: no images or metadata references images absent from this source")
+    if assets is not None and set(assets) != {row["file_name"] for row in rows}:
+        raise ValueError("Annotation subset and acquisition lock name different images")
     if source.get("metadata"):
         files.append(local_file(root, source["metadata"]))
     return rows, {
@@ -403,14 +428,25 @@ def _coco(items: list[dict], role: str, synthetic: bool) -> dict:
 
 def partition_stats(payload: dict) -> dict:
     counts: dict[str, Counter] = {key: Counter() for key in ("classes", "sizes", "occlusion")}
+    class_sizes: dict[str, Counter] = {key: Counter() for key in CLASS_IDS}
+    small_images = set()
     names = {value: key for key, value in CLASS_IDS.items()}
     for annotation in payload["annotations"]:
         x, y, w, h = annotation["bbox"]
-        counts["classes"][names[annotation["category_id"]]] += 1
-        counts["sizes"][size_bucket((x, y, x + w, y + h))] += 1
+        name, size = names[annotation["category_id"]], size_bucket((x, y, x + w, y + h))
+        counts["classes"][name] += 1
+        counts["sizes"][size] += 1
+        class_sizes[name][size] += 1
+        if size == "small":
+            small_images.add(annotation["image_id"])
         counts["occlusion"][annotation["occlusion"] or "unknown"] += 1
     return {
         "statistics": {key: dict(values) for key, values in counts.items()},
+        "class_size_counts": {
+            name: {size: sizes[size] for size in ("small", "medium", "large")}
+            for name, sizes in class_sizes.items()
+        },
+        "images_with_small_objects": len(small_images),
         "ignored_regions": len(payload["ignored_regions"]),
         "images_with_ignored_regions": len({row["image_id"] for row in payload["ignored_regions"]}),
     }

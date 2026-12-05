@@ -208,7 +208,10 @@ def test_uvh_inventory_and_selective_plan(tmp_path: Path) -> None:
         and report["selected_images"] == 1
         and not report["camera_disjoint"]
     )
-    assert read_json(tmp_path / "d1" / "annotations.json")["annotations"][0]["id"] == 2
+    subset = tmp_path / "d1" / "annotations.json"
+    assert read_json(subset)["annotations"][0]["id"] == 2
+    assert sha256(subset) == report["annotation_subset_sha256"]
+    assert subset.stat().st_size == report["annotation_subset_bytes"]
     assert read_json(tmp_path / "d1" / "images.acquisition.json")["assets"][0]["file"].endswith(
         "/2.png"
     )

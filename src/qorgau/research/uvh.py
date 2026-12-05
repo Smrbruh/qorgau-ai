@@ -237,6 +237,11 @@ def uvh_plan(
         ],
     }
     selected_counts = Counter(tag for iid in ids for tag in tags.get(iid, ()))
+    subset = {
+        **source,
+        "images": selected,
+        "annotations": [row for row in source["annotations"] if row["image_id"] in ids],
+    }
     report = {
         "revision": REVISION,
         "tier": tier,
@@ -254,13 +259,10 @@ def uvh_plan(
         "camera_disjoint": False,
         "rights_reference": rights["reference"],
         "acquisition_sha256": fingerprint(lock),
+        "annotation_subset_sha256": fingerprint(subset),
+        "annotation_subset_bytes": len(canonical(subset)),
     }
     output.mkdir(parents=True, exist_ok=False)
-    subset = {
-        **source,
-        "images": selected,
-        "annotations": [row for row in source["annotations"] if row["image_id"] in ids],
-    }
     publish(output / "annotations.json", canonical(subset))
     publish(output / "images.acquisition.json", canonical(lock))
     publish(output / "tier.json", canonical(report))

@@ -7,8 +7,8 @@ import shutil
 from pathlib import Path
 
 from qorgau.research.data import load_partition
-from qorgau.research.experiment import YOLOX_PIN, Experiment, _transfer, build_model
-from qorgau.research.io import local_file, read_json, require_digest, sha256
+from qorgau.research.experiment import YOLOX_PIN, Experiment, _transfer, build_model, training_rows
+from qorgau.research.io import fingerprint, local_file, publish, read_json, require_digest, sha256
 
 NANO_PROFILE = {
     "architecture": "yolox-nano",
@@ -22,6 +22,32 @@ NANO_PROFILE = {
 }
 
 
+def verified_profile_media(
+    train: dict, validation: dict, config: Experiment, root: Path
+) -> tuple[list[dict], dict, list[str]]:
+    selected = training_rows(train, config)
+    media = {}
+    names = set()
+    for role, payload, rows in (
+        ("train", train, selected),
+        ("validation", validation, validation["images"]),
+    ):
+        image_ids = {row["id"] for row in rows}
+        if not any(annotation["image_id"] in image_ids for annotation in payload["annotations"]):
+            raise ValueError(f"The selected {role} images have no labelled vehicles")
+        total = 0
+        for row in rows:
+            name = row["file_name"]
+            if any(character in name for character in ("\r", "\n", "\x00")):
+                raise ValueError("Image paths must be representable in the transfer list")
+            image = local_file(root, name)
+            require_digest(image, row["sha256"])
+            total += image.stat().st_size
+            names.add(name)
+        media[role] = {"images": len(rows), "bytes": total, "frozen_images": len(payload["images"])}
+    return selected, media, sorted(names)
+
+
 def profile_preflight(
     config_path: Path,
     config_digest: str,
@@ -30,6 +56,8 @@ def profile_preflight(
     checkpoint: Path,
     rights_path: Path,
     upstream: Path,
+    *,
+    transfer_list: Path | None = None,
 ) -> dict:
     require_digest(config_path, config_digest)
     config = Experiment.load(config_path)
@@ -60,18 +88,17 @@ def profile_preflight(
     }
     if any(payload["info"]["synthetic"] for payload in partitions.values()):
         raise ValueError("Real GPU profiling requires a real authorized development freeze")
+    if transfer_list is not None:
+        approval = rights.get("operator_transfer_reference")
+        if not isinstance(approval, str) or not approval.strip() or approval.startswith("SET_"):
+            raise ValueError("Document operator approval for transfer to the selected GPU host")
     require_digest(checkpoint, config.checkpoint_sha256)
-    media = {}
-    for role, payload in partitions.items():
-        if not payload["annotations"]:
-            raise ValueError(f"The frozen {role} partition has no labelled vehicles")
-        total = 0
-        for row in payload["images"]:
-            image = local_file(root, row["file_name"])
-            require_digest(image, row["sha256"])
-            total += image.stat().st_size
-        media[role] = {"images": len(payload["images"]), "bytes": total}
+    selected, media, names = verified_profile_media(
+        partitions["train"], partitions["validation"], config, root
+    )
     transfer = _transfer(build_model(config.architecture, upstream), checkpoint, config)
+    if transfer_list is not None:
+        publish(transfer_list, ("\n".join(names) + "\n").encode())
     return {
         "status": "READY_FOR_GPU_PROFILE",
         "hardware_target": "NVIDIA L4 24 GB",
@@ -82,6 +109,8 @@ def profile_preflight(
         "checkpoint_sha256": config.checkpoint_sha256,
         "checkpoint_bytes": checkpoint.stat().st_size,
         "matched_tensors": transfer["matched_tensors"],
+        "training_selection_sha256": fingerprint([row["sha256"] for row in selected]),
+        "transfer_list_sha256": sha256(transfer_list) if transfer_list is not None else None,
         "media": media,
         "data_filesystem_free_bytes": shutil.disk_usage(root).free,
         "launch_executed": False,

@@ -19,7 +19,15 @@ from qorgau.research.experiment import (
     prediction_rows,
     selected_rows,
 )
-from qorgau.research.io import canonical, local_file, publish, read_json, require_digest, sha256
+from qorgau.research.io import (
+    canonical,
+    fingerprint,
+    local_file,
+    publish,
+    read_json,
+    require_digest,
+    sha256,
+)
 from qorgau.training.yolox_adapter import RUNTIME_COCO_IDS, VEHICLE_CLASSES, preprocess_yolox
 from qorgau.vision.detector import decode_yolox_output, preprocess
 from qorgau.vision.metrics import hardware_info, read_process_ram_mb
@@ -80,6 +88,12 @@ def evaluate_baseline(
     return {
         "validation_manifest_sha256": sha256(lock.with_name("validation.json")),
         "dataset_lock_sha256": digest,
+        "evaluation_spec_sha256": fingerprint(spec),
+        "synthetic": payload["info"]["synthetic"],
+        "validation_images": len(payload["images"]),
+        "nms_iou": spec["nms_iou"],
+        "onnxruntime_version": version("onnxruntime"),
+        "pycocotools_version": version("pycocotools"),
         "models": result,
     }
 
