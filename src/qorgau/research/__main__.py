@@ -7,13 +7,17 @@ import json
 import subprocess
 from pathlib import Path
 
+from qorgau.models import ModelError
 from qorgau.research.acquire import acquire
 from qorgau.research.data import freeze, load_partition, pixels
-from qorgau.research.deploy import benchmark, evaluate, export, seal
+from qorgau.research.deploy import benchmark, evaluate, evaluate_baseline, export, seal
 from qorgau.research.evaluation import event_report
 from qorgau.research.experiment import Experiment, train
 from qorgau.research.io import canonical, local_file, publish, read_json, sha256
+from qorgau.research.profile import estimate_cost, profile_preflight
 from qorgau.research.tracking import tracking_report
+from qorgau.research.uvh import TIERS, build_inventory, uvh_plan
+from qorgau.vision.detector import DetectorError
 
 
 def parser() -> argparse.ArgumentParser:
@@ -30,6 +34,14 @@ def parser() -> argparse.ArgumentParser:
 
     download = options("acquire", "spec", "root", output=False)
     download.add_argument("--approved", action="store_true")
+    download.add_argument(
+        "--file", action="append", help="Select an exact asset path from the lock"
+    )
+    options("uvh-index")
+    plan = options("uvh-plan", "index", "annotation-lock", "annotations", "rights")
+    plan.add_argument("--index-sha256", required=True)
+    plan.add_argument("--tier", choices=tuple(TIERS), required=True)
+    plan.add_argument("--seed", type=int, default=20261205)
     options("freeze", "spec", "root")
     verify = options("verify", "lock", "root", output=False)
     verify.add_argument("--sha256", required=True)
@@ -38,6 +50,16 @@ def parser() -> argparse.ArgumentParser:
     training.add_argument("--pretrained", type=Path)
     training.add_argument("--resume", action="store_true")
     training.add_argument("--epochs-this-call", type=int)
+    preflight = options("gpu-preflight", "config", "lock", "root", "checkpoint", "rights")
+    preflight.add_argument("--config-sha256", required=True)
+    preflight.add_argument("--upstream", type=Path, default=Path("third_party/yolox"))
+    cost = options("estimate-cost", "input")
+    cost.add_argument("--images", type=int, required=True)
+    cost.add_argument("--epochs", type=int, required=True)
+    cost.add_argument("--hourly-rate", type=float, required=True)
+    cost.add_argument("--billing-seconds", type=int, required=True)
+    cost.add_argument("--overhead-seconds", type=float, required=True)
+    cost.add_argument("--fixed-cost", type=float, required=True)
     exporting = options("export", "checkpoint", "lock", "root")
     exporting.add_argument("--samples", type=int, default=12)
     for command in (training, exporting):
@@ -47,12 +69,15 @@ def parser() -> argparse.ArgumentParser:
     detection = options("evaluate", "export", "lock", "root")
     detection.add_argument("--partition", choices=("validation", "test"), default="validation")
     detection.add_argument("--selection", type=Path)
+    baseline = options("evaluate-baseline", "spec", "lock", "root")
+    baseline.add_argument("--lock-sha256", required=True)
+    baseline.add_argument("--models-root", type=Path, default=Path.cwd())
     bench = options("benchmark", "export", "lock", "root")
     bench.add_argument("--limit", type=int, default=240)
     bench.add_argument("--warmup", type=int, default=20)
     tracking = options("tracking", "input")
     events = options("events", "input")
-    for command in (detection, tracking, events):
+    for command in (detection, baseline, tracking, events):
         command.add_argument("--draws", type=int, default=1000)
         command.add_argument("--seed", type=int, default=20261205)
     return cli
@@ -61,8 +86,27 @@ def parser() -> argparse.ArgumentParser:
 def dispatch(args: argparse.Namespace) -> dict:
     match args.command:
         case "acquire":
-            paths = acquire(read_json(args.spec), args.root, args.approved)
+            spec = read_json(args.spec)
+            if args.file:
+                names = set(args.file)
+                spec["assets"] = [asset for asset in spec["assets"] if asset["file"] in names]
+                if names != {asset["file"] for asset in spec["assets"]}:
+                    raise ValueError("Each selected file must be present in the acquisition lock")
+            paths = acquire(spec, args.root, args.approved)
             return {"verified_assets": [str(path) for path in paths]}
+        case "uvh-index":
+            return build_inventory(args.output)
+        case "uvh-plan":
+            return uvh_plan(
+                args.index,
+                args.index_sha256,
+                args.annotation_lock,
+                args.annotations,
+                read_json(args.rights),
+                args.output,
+                args.tier,
+                args.seed,
+            )
         case "freeze":
             freeze(args.root, read_json(args.spec), args.output)
             return {"lock_sha256": sha256(args.output / "lock.json")}
@@ -115,6 +159,36 @@ def dispatch(args: argparse.Namespace) -> dict:
                 seed=args.seed,
             )
             return {"synthetic": result["synthetic"], **result["detection"]}
+        case "evaluate-baseline":
+            result = evaluate_baseline(
+                read_json(args.spec),
+                args.models_root,
+                args.lock,
+                args.lock_sha256,
+                args.root,
+                args.draws,
+                args.seed,
+            )
+        case "gpu-preflight":
+            result = profile_preflight(
+                args.config,
+                args.config_sha256,
+                args.lock,
+                args.root,
+                args.checkpoint,
+                args.rights,
+                args.upstream,
+            )
+        case "estimate-cost":
+            result = estimate_cost(
+                read_json(args.input),
+                args.images,
+                args.epochs,
+                args.hourly_rate,
+                args.billing_seconds,
+                args.overhead_seconds,
+                args.fixed_cost,
+            )
         case "benchmark":
             result = benchmark(args.export, args.lock, args.root, args.warmup, args.limit)
         case "tracking" | "events":
@@ -144,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
         KeyError,
         TypeError,
         ImportError,
+        ModelError,
+        DetectorError,
         subprocess.CalledProcessError,
     ) as error:
         cli.exit(

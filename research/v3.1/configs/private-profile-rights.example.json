@@ -1,0 +1,8 @@
+{
+  "research_use": "pending",
+  "reference": "SET_FROM_WRITTEN_RECORD",
+  "reviewed_by": "SET_FROM_RIGHTS_RECORD",
+  "dataset_lock_sha256": "SET_FROM_FREEZE",
+  "checkpoint_sha256": "SET_FROM_APPROVED_CHECKPOINT",
+  "config_sha256": "SET_FROM_APPROVED_CONFIG"
+}

@@ -9,11 +9,19 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
+from qorgau.models import entry_by_name
 from qorgau.research.data import load_partition, pixels
 from qorgau.research.evaluation import detection_report
-from qorgau.research.experiment import Experiment, build_model, decoded_rows, selected_rows
+from qorgau.research.experiment import (
+    Experiment,
+    build_model,
+    decoded_rows,
+    prediction_rows,
+    selected_rows,
+)
 from qorgau.research.io import canonical, local_file, publish, read_json, require_digest, sha256
-from qorgau.training.yolox_adapter import VEHICLE_CLASSES, preprocess_yolox
+from qorgau.training.yolox_adapter import RUNTIME_COCO_IDS, VEHICLE_CLASSES, preprocess_yolox
+from qorgau.vision.detector import decode_yolox_output, preprocess
 from qorgau.vision.metrics import hardware_info, read_process_ram_mb
 
 
@@ -24,6 +32,56 @@ def _session(path: Path, threads: int):
     options.intra_op_num_threads = threads
     options.inter_op_num_threads = 1
     return ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
+
+
+def evaluate_baseline(
+    spec: dict, models_root: Path, lock: Path, digest: str, root: Path, draws: int, seed: int
+) -> dict:
+    """Evaluate known historical ONNX models on the common development validation."""
+    if spec.get("version") != 1 or not spec.get("models"):
+        raise ValueError("Use a version 1 baseline evaluation matrix")
+    payload = load_partition(lock, digest, "validation")
+    result = {}
+    for name in spec["models"]:
+        entry = entry_by_name(name, models_root / "models" / "manifest.json")
+        path = local_file(models_root, entry.file)
+        require_digest(path, entry.sha256)
+        session = _session(path, spec["threads"])
+        input_name = session.get_inputs()[0].name
+        if entry.class_mapping == "coco80-yolox":
+            predictions = []
+            for row in payload["images"]:
+                image, _ = pixels(local_file(root, row["file_name"]), row["sha256"])
+                tensor, transform = preprocess(image, entry.input_size, color="rgb")
+                raw = session.run(None, {input_name: tensor})[0]
+                boxes, scores = decode_yolox_output(raw, entry.input_size)
+                predictions.extend(
+                    prediction_rows(
+                        transform.to_source(boxes),
+                        scores[:, RUNTIME_COCO_IDS],
+                        row["id"],
+                        spec["nms_iou"],
+                    )
+                )
+        elif (
+            entry.class_mapping == "qorgau4-decoded" and entry.input_size[0] == entry.input_size[1]
+        ):
+            predictions = []
+            for row, tensor, scale in selected_rows(payload, root, entry.input_size[0]):
+                raw = session.run(None, {input_name: tensor})[0]
+                predictions.extend(decoded_rows(raw, row, scale, spec["nms_iou"]))
+        else:
+            raise ValueError(f"Unsupported E0 inference contract: {entry.class_mapping}")
+        result[name] = {
+            **detection_report(payload, predictions, spec["operating_score"], draws, seed),
+            "onnx_sha256": entry.sha256,
+            "input_size": entry.input_size,
+        }
+    return {
+        "validation_manifest_sha256": sha256(lock.with_name("validation.json")),
+        "dataset_lock_sha256": digest,
+        "models": result,
+    }
 
 
 def _parity(model, session, validation: dict, root: Path, config: Experiment, samples: int) -> dict:

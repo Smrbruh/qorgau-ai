@@ -122,7 +122,9 @@ def test_test_requires_an_unexposed_scene(tmp_path: Path) -> None:
 
 
 def test_uvh_mapping_and_box_diagnostics(tmp_path: Path) -> None:
-    spec, _ = fixture(tmp_path)
+    spec, metadata = fixture(tmp_path)
+    metadata["6.png"]["role"] = "train"
+    write(tmp_path / "metadata.json", metadata)
     labels = read_json(tmp_path / "labels.json")
     labels["categories"] = [{"id": 11, "name": "Hatchback"}, {"id": 7, "name": "Three-wheeler"}]
     labels["annotations"] += [
@@ -376,11 +378,13 @@ def test_training_resume_and_export_parity(tmp_path: Path) -> None:
     spec, _ = fixture(tmp_path)
     freeze(tmp_path, spec, tmp_path / "freeze")
     lock = tmp_path / "freeze" / "lock.json"
-    config = fixture_config(lock)
+    config = replace(fixture_config(lock), augmentation={"flip": 0.5, "scale": 0.1, "fog": 0.5})
     run = tmp_path / "run"
     # Development commands must still work when test media is physically inaccessible.
     withheld = tmp_path / "withheld.png"
     (tmp_path / "6.png").rename(withheld)
+    held_manifest = tmp_path / "held-test.json"
+    lock.with_name("test.json").rename(held_manifest)
     first = train(config, tmp_path, lock, upstream, run, epochs_this_call=1)
     assert len(first["history"]) == 1
     with pytest.raises(ValueError, match="same configuration"):
@@ -401,6 +405,7 @@ def test_training_resume_and_export_parity(tmp_path: Path) -> None:
     receipt = tmp_path / "selection.json"
     seal(destination, lock, "synthetic verification", receipt)
     withheld.rename(tmp_path / "6.png")
+    held_manifest.rename(lock.with_name("test.json"))
     report = evaluate(
         destination, lock, tmp_path, "test", tmp_path / "test.json", selection=receipt, draws=0
     )

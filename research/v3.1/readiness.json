@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "as_of": "2026-12-05",
+  "phase": "V3.1",
+  "status": "READY_FOR_DATA_ACQUISITION",
+  "status_scope": "Selective acquisition tooling and publisher metadata verified; written project authorization is required before fetching data payloads.",
+  "base_commit": "fdf9d0076c6310cbe1e101f10e8f396d3fffc211",
+  "draft_pull_request": "https://github.com/Smrbruh/qorgau-ai/pull/22",
+  "publisher_audit": "uvh26-source-audit.json",
+  "acquisition_manifest": "uvh26-annotations.acquisition.json",
+  "experiment_matrix": "experiment-matrix.json",
+  "prior_github_actions": {
+    "head": "fdf9d0076c6310cbe1e101f10e8f396d3fffc211",
+    "run_ids": [47508279608, 47508198942],
+    "conclusion": "success",
+    "v31_workflow": "See draft PR checks for the exact head. Separate CPU research job added."
+  },
+  "local_verification": {
+    "python": "3.11.9",
+    "host": "Intel N100, Windows",
+    "non_real_model": {"passed": 375, "failed": 0, "skipped": 1, "seconds": 74.71},
+    "real_model": {"passed": 9, "failed": 0, "skipped": 0, "seconds": 7.31},
+    "new_v31_tests_passed": 18,
+    "all_research_tests_passed": 40,
+    "skip": "Historical V1.3.1 official checkpoint absent at its expected test path.",
+    "ruff_check": "PASS",
+    "ruff_format": "PASS",
+    "doctor": "PASS",
+    "competition_import_isolation": "PASS",
+    "holdout_media_and_manifest_unavailable_during_training_resume_and_export": "PASS",
+    "augmentation_reproducibility_and_box_ignore_geometry": "PASS",
+    "e0_historical_onnx_validation_contract": "PASS on synthetic fixtures for all four verified real graphs",
+    "real_data_training_or_scoring": "UNRUN"
+  },
+  "synthetic_grouping": {
+    "command": "python benchmarks/benchmark_v31_grouping.py --rows 100000",
+    "seed": 20261205,
+    "rows_per_workload": 100000,
+    "hash_distance": 4,
+    "hash_band_distinct_hash_limit": 256,
+    "peak_process_rss_mib": 197.9375,
+    "uniform": {"seconds": 2.2069796000005226, "hash_comparisons": 3658195, "components": 100000},
+    "shared_band": {"seconds": 1.8354741000002832, "hash_comparisons": 2475253, "components": 1}
+  },
+  "gpu_profile": {
+    "status": "PENDING_AUTHORIZED_INPUTS",
+    "model": "YOLOX-Nano",
+    "device": "NVIDIA L4 24 GB",
+    "resolution": 416,
+    "batch_size": 8,
+    "accumulation": 2,
+    "amp": true,
+    "epochs": 1,
+    "max_train_images": 256,
+    "local_checkpoint_sha256": "cd28f55fbbc1829f99d9ac9b38a16d259a22889739c8728ea877610201feff7b",
+    "local_checkpoint_matched_tensors": 636,
+    "local_checkpoint_use_authorization": "pending for planned GPU research run",
+    "real_config_and_dataset_lock_sha256": null,
+    "launch_executed": false,
+    "gpu_cost_estimate": null
+  },
+  "required_user_decisions": [
+    "Authorize the UVH-26 MV training labels and selected D1 image scope, with a written private research grant or allowlist.",
+    "Select and authorize a labeled development validation source with site provenance. Reserve distinct unexposed physical scenes for independent testing.",
+    "Approve the specific Nano checkpoint and pin its hash with the actual dataset lock and profile config before any GPU launch.",
+    "Approve a profiling budget and provider only after data preflight, and use measured throughput before estimating full training cost."
+  ],
+  "commercial_redistribution": "unresolved",
+  "derived_weight_publication": "unresolved",
+  "image_and_annotation_payloads_downloaded": 0,
+  "paid_gpu_instances_provisioned": 0
+}

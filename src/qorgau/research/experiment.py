@@ -7,6 +7,7 @@ import math
 import os
 import platform
 import random
+import shutil
 import subprocess
 import sys
 import time
@@ -17,16 +18,19 @@ from pathlib import Path
 
 import numpy as np
 
+from qorgau.research.augmentation import Augmentation, augment, combine, make_sample, mask_ignored
 from qorgau.research.data import load_partition, pixels
 from qorgau.research.evaluation import coco_ap
 from qorgau.research.io import (
     canonical,
+    fingerprint,
     local_file,
     publish,
     read_json,
     require_digest,
     sha256,
 )
+from qorgau.research.uvh import TIERS, ranked_images
 from qorgau.training.yolox_adapter import preprocess_yolox
 from qorgau.vision.detector import nms
 
@@ -60,6 +64,9 @@ class Experiment:
     checkpoint_sha256: str | None = None
     checkpoint_rights_reference: str | None = None
     max_train_images: int | None = None
+    training_tier: str | None = None
+    tier_seed: int = 20261205
+    augmentation: dict | None = None
 
     def __post_init__(self) -> None:
         import re
@@ -73,6 +80,7 @@ class Experiment:
             self.accumulation,
             self.patience,
             self.threads,
+            self.tier_seed,
         )
         if any(type(value) is not int for value in integers) or self.version != 1:
             raise ValueError("Expected version 1 and integer seed, size and run limits")
@@ -91,6 +99,7 @@ class Experiment:
             )
         if (
             not 0 <= self.seed < 2**32
+            or not 0 <= self.tier_seed < 2**32
             or self.size < 64
             or self.size % 32
             or min(self.epochs, self.batch_size, self.accumulation, self.patience, self.threads) < 1
@@ -113,6 +122,10 @@ class Experiment:
             type(self.max_train_images) is not int or self.max_train_images < 1
         ):
             raise ValueError("A profiling image limit must be a positive integer")
+        if self.training_tier is not None and self.training_tier not in TIERS:
+            raise ValueError("Choose D1, D2 or D3 for the training tier")
+        if self.augmentation is not None:
+            Augmentation(**self.augmentation)
 
     @classmethod
     def load(cls, path: Path) -> Experiment:
@@ -197,6 +210,11 @@ def decoded_rows(output: np.ndarray, image: dict, scale: float, iou: float) -> l
     boxes[:, ::2] = boxes[:, ::2].clip(0, image["width"])
     boxes[:, 1::2] = boxes[:, 1::2].clip(0, image["height"])
     scores = rows[:, 4:5] * rows[:, 5:]
+    return prediction_rows(boxes, scores, image["id"], iou)
+
+
+def prediction_rows(boxes: np.ndarray, scores: np.ndarray, image_id: int, iou: float) -> list[dict]:
+    """Common four-vehicle score floor, cap and NMS policy for V3 comparisons."""
     valid = (boxes[:, 2:] > boxes[:, :2]).all(axis=1)
     result = []
     for cls in range(4):
@@ -208,7 +226,7 @@ def decoded_rows(output: np.ndarray, image: dict, scale: float, iou: float) -> l
             x, y, right, bottom = map(float, boxes[index])
             result.append(
                 {
-                    "image_id": image["id"],
+                    "image_id": image_id,
                     "category_id": cls + 1,
                     "bbox": [x, y, right - x, bottom - y],
                     "score": float(scores[index, cls]),
@@ -217,32 +235,53 @@ def decoded_rows(output: np.ndarray, image: dict, scale: float, iou: float) -> l
     return result
 
 
-def _batch(root: Path, inputs: list[dict], labels: dict, ignored: dict, config: Experiment):
+@dataclass(frozen=True)
+class TrainSamples:
+    root: Path
+    labels: dict
+    ignored: dict
+    pool: list[dict]
+    positions: dict[int, int]
+    augmentation: Augmentation
+
+    def _read(self, row: dict):
+        image, _ = pixels(local_file(self.root, row["file_name"]), row["sha256"])
+        return make_sample(image, self.labels[row["id"]], self.ignored[row["id"]])
+
+    def example(self, row: dict, config: Experiment, epoch: int):
+        rng = np.random.default_rng([config.seed, epoch, row["id"]])
+        settings = self.augmentation
+        primary = augment(self._read(row), settings, rng)
+        mosaic = bool(settings.mosaic and rng.random() < settings.mosaic)
+        mixup = bool(settings.mixup and rng.random() < settings.mixup)
+        if not (mosaic or mixup):
+            return primary
+        position = self.positions[row["id"]]
+        indices = rng.choice(len(self.pool) - 1, size=3 if mosaic else 1, replace=False)
+        extras = [self.pool[index + (index >= position)] for index in indices]
+        return combine(
+            [primary, *(augment(self._read(other), settings, rng) for other in extras)],
+            config.size,
+            mosaic=mosaic,
+        )
+
+
+def _batch(inputs: list[dict], dataset: TrainSamples, config: Experiment, epoch: int):
     import torch
 
     images, target_rows = [], []
     for row in inputs:
-        image, _ = pixels(local_file(root, row["file_name"]), row["sha256"])
-        if ignored[row["id"]]:
-            original = image.copy()
-            for region in ignored[row["id"]]:
-                x, y, w, h = region["bbox"]
-                image[math.floor(y) : math.ceil(y + h), math.floor(x) : math.ceil(x + w)] = 114
-            for region in labels[row["id"]]:
-                x, y, w, h = region["bbox"]
-                ys, xs = (
-                    slice(math.floor(y), math.ceil(y + h)),
-                    slice(math.floor(x), math.ceil(x + w)),
-                )
-                image[ys, xs] = original[ys, xs]
-        tensor, scale = preprocess_yolox(image, (config.size, config.size))
+        sample = dataset.example(row, config, epoch)
+        tensor, scale = preprocess_yolox(mask_ignored(sample), (config.size, config.size))
         images.append(tensor[0])
         formatted = []
-        for annotation in labels[row["id"]]:
-            x, y, w, h = annotation["bbox"]
+        for (x, y, x2, y2), label in zip(sample.boxes, sample.classes, strict=True):
+            if label < 0:
+                continue
+            w, h = x2 - x, y2 - y
             formatted.append(
                 [
-                    annotation["category_id"] - 1,
+                    label,
                     (x + w / 2) * scale,
                     (y + h / 2) * scale,
                     w * scale,
@@ -286,11 +325,11 @@ def _save(path: Path, state: dict, *, replace: bool = False) -> None:
 def _setup(config: Experiment) -> None:
     import torch
 
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     if config.device == "cuda" and not torch.cuda.is_available():
         raise ValueError(
             "CUDA unavailable. Verify the NVIDIA driver and CUDA PyTorch installation."
         )
-    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     random.seed(config.seed)
     np.random.seed(config.seed)
     torch.manual_seed(config.seed)
@@ -305,10 +344,9 @@ def _fit_epoch(
     scaler,
     ema,
     batches: list[list[dict]],
-    labels: dict,
-    ignored: dict,
-    root: Path,
+    dataset: TrainSamples,
     config: Experiment,
+    epoch: int,
 ) -> float:
     import torch
 
@@ -319,7 +357,7 @@ def _fit_epoch(
         count = sum(map(len, window))
         optimizer.zero_grad(set_to_none=True)
         for batch in window:
-            images, targets = _batch(root, batch, labels, ignored, config)
+            images, targets = _batch(batch, dataset, config, epoch)
             with torch.autocast(device_type=config.device, enabled=config.amp):
                 loss = model(images, targets)["total_loss"]
             raw = float(loss.detach())
@@ -358,6 +396,10 @@ def train(
     for annotation in train_data["ignored_regions"]:
         ignored[annotation["image_id"]].append(annotation)
     inputs = train_data["images"]
+    if config.training_tier is not None:
+        rank, _ = ranked_images(train_data, config.tier_seed)
+        members = {row["id"]: row for row in inputs}
+        inputs = [members[iid] for iid in rank[: TIERS[config.training_tier]]]
     if config.max_train_images:
         order = np.random.default_rng(config.seed).permutation(len(inputs))[
             : config.max_train_images
@@ -368,6 +410,12 @@ def train(
         labels[annotation["image_id"]].append(annotation)
     if not any(labels[row["id"]] for row in inputs):
         raise ValueError("The selected training images contain no labelled vehicles")
+    augmentation = Augmentation(**(config.augmentation or {}))
+    if (augmentation.mosaic and len(inputs) < 4) or (augmentation.mixup and len(inputs) < 2):
+        raise ValueError("Composite augmentation requires sufficient training-only images")
+    dataset = TrainSamples(
+        root, labels, ignored, inputs, {row["id"]: i for i, row in enumerate(inputs)}, augmentation
+    )
     if epochs_this_call is not None and epochs_this_call < 1:
         raise ValueError("--epochs-this-call must be positive")
     if (not resume and bool(pretrained) != bool(config.checkpoint_sha256)) or (
@@ -389,6 +437,7 @@ def train(
         "config": asdict(config),
         "environment": environment,
         "synthetic": train_data["info"]["synthetic"],
+        "train_selection_sha256": fingerprint([row["sha256"] for row in inputs]),
     }
     checkpoint = run / "last.pt"
     state: dict = {
@@ -429,10 +478,7 @@ def train(
             ema,
             state,
             validation,
-            inputs,
-            labels,
-            ignored,
-            root,
+            dataset,
             checkpoint,
             epochs_this_call,
         )
@@ -445,6 +491,12 @@ def train(
             "masked_training_images": sum(bool(ignored[row["id"]]) for row in inputs),
             "used_training_images": len(inputs),
             "checkpoint_sha256": sha256(checkpoint),
+            "checkpoint_bytes": checkpoint.stat().st_size,
+            "free_run_filesystem_bytes": shutil.disk_usage(run).free,
+            "selected_media_bytes": sum(
+                local_file(root, row["file_name"]).stat().st_size for row in inputs
+            ),
+            "validation_manifest_sha256": sha256(lock.with_name("validation.json")),
         }
         publish(run / "training.json", canonical(summary), replace=True)
         return summary
@@ -461,15 +513,13 @@ def _run_epochs(
     ema,
     state,
     validation,
-    inputs,
-    labels,
-    ignored,
-    root,
+    dataset,
     checkpoint,
     epochs_this_call,
 ) -> None:
     import torch
 
+    inputs = dataset.pool
     first = len(state["history"])
     stop = min(config.epochs, first + epochs_this_call) if epochs_this_call else config.epochs
     for index in range(first, stop):
@@ -485,17 +535,18 @@ def _run_epochs(
             torch.cuda.reset_peak_memory_stats()
             torch.cuda.synchronize()
         started = time.perf_counter()
-        loss = _fit_epoch(model, optimizer, scaler, ema, batches, labels, ignored, root, config)
+        loss = _fit_epoch(model, optimizer, scaler, ema, batches, dataset, config, index)
         if config.device == "cuda":
             torch.cuda.synchronize()
         training_s = time.perf_counter() - started
         inference = (ema.ema if ema else model).eval()
         predictions = []
         with torch.inference_mode():
-            for row, tensor, scale in selected_rows(validation, root, config.size):
+            for row, tensor, scale in selected_rows(validation, dataset.root, config.size):
                 result = inference(torch.from_numpy(tensor).to(config.device)).cpu().numpy()
                 predictions.extend(decoded_rows(result, row, scale, config.nms_iou))
         metrics = coco_ap(validation, predictions)
+        epoch_s = time.perf_counter() - started
         if metrics["ap50_95"] > state["best_ap"]:
             state["best"] = {
                 key: value.detach().cpu().clone() for key, value in inference.state_dict().items()
@@ -507,7 +558,10 @@ def _run_epochs(
                 "epoch": index + 1,
                 "training_s": training_s,
                 "training_images": len(inputs),
-                "validation_and_training_s": time.perf_counter() - started,
+                "training_images_per_s": len(inputs) / training_s,
+                "validation_s": epoch_s - training_s,
+                "epoch_s": epoch_s,
+                "validation_and_training_s": epoch_s,
                 "loss": loss,
                 "lr": optimizer.param_groups[0]["lr"],
                 "validation": metrics,

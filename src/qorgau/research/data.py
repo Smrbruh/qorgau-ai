@@ -99,7 +99,10 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
     rights = source["rights"]
     required = ("reference", "scope", "reviewed_by")
     if rights.get("scope") != ("synthetic" if synthetic else "private-research") or any(
-        not isinstance(rights.get(key), str) or not rights[key].strip() for key in required
+        not isinstance(rights.get(key), str)
+        or not rights[key].strip()
+        or rights[key].startswith("SET_")
+        for key in required
     ):
         raise ValueError(
             f"{kind}: rights review reference, reviewer and appropriate scope required"
@@ -127,6 +130,8 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         role = info.get("role", source.get("role"))
         if role is not None and role not in ROLES:
             raise ValueError(f"{raw.path}: invalid partition role {role!r}")
+        if role == "test" and kind == "uvh26":
+            raise ValueError("UVH-26 stays in development while historical exposure is unresolved")
         for key in ("scene", "camera", "sequence", "evidence"):
             if key in info and (not isinstance(info[key], str) or not info[key].strip()):
                 raise ValueError(f"{raw.path}: {key} must be a nonempty string")
@@ -177,8 +182,53 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
     }
 
 
-def _components(rows: list[dict], distance: int) -> list[list[int]]:
+class HashBands:
+    """Bound work per image even when many distinct hashes share one band."""
+
+    limit = 256
+
+    def __init__(self, distance: int) -> None:
+        self.distance = distance
+        edges = [band * 64 // (distance + 1) for band in range(distance + 2)]
+        self.bands = [(a, (1 << (b - a)) - 1) for a, b in zip(edges[:-1], edges[1:], strict=True)]
+        self.buckets: dict[tuple, dict[int, int]] = {}
+        self.saturated: dict[tuple, int] = {}
+        self.comparisons = 0
+
+    def links(
+        self, value: int, index: int, namespace: tuple = (), *, conservative: bool
+    ) -> set[int]:
+        matches: set[int] = set()
+        candidates: dict[int, int] = {}
+        remaining = []
+        for band, (start, mask) in enumerate(self.bands):
+            key = (*namespace, band, (value >> start) & mask)
+            if key in self.saturated:
+                if conservative:
+                    matches.add(self.saturated[key])
+                continue
+            bucket = self.buckets.setdefault(key, {})
+            candidates.update(bucket)
+            if value not in bucket and len(bucket) == self.limit:
+                self.saturated[key] = next(iter(bucket.values()))
+                if conservative:
+                    matches.update(bucket.values())
+                del self.buckets[key]
+            else:
+                remaining.append(bucket)
+        for other, member in candidates.items():
+            self.comparisons += 1
+            if (value ^ other).bit_count() <= self.distance:
+                matches.add(member)
+        if conservative or not matches:
+            for bucket in remaining:
+                bucket.setdefault(value, index)
+        return matches
+
+
+def _components(rows: list[dict], distance: int, diagnostic: dict | None = None) -> list[list[int]]:
     parents = list(range(len(rows)))
+    sizes = [1] * len(rows)
 
     def find(index: int) -> int:
         while parents[index] != index:
@@ -187,10 +237,16 @@ def _components(rows: list[dict], distance: int) -> list[list[int]]:
         return index
 
     def join(left: int, right: int) -> None:
-        parents[find(right)] = find(left)
+        left, right = find(left), find(right)
+        if left == right:
+            return
+        if sizes[left] < sizes[right]:
+            left, right = right, left
+        parents[right] = left
+        sizes[left] += sizes[right]
 
     keys: dict[tuple, int] = {}
-    buckets: dict[tuple[int, int], dict[int, int]] = defaultdict(dict)
+    bands = HashBands(distance)
     unknown = {row["dataset"] for row in rows if not row["scene"]}
     for index, row in enumerate(rows):
         links = [("sha256", row["sha256"])]
@@ -203,19 +259,13 @@ def _components(rows: list[dict], distance: int) -> list[list[int]]:
         for key in links:
             join(index, keys.setdefault(key, index))
         value = int(row["dhash"], 16)
-        # A pair within distance d shares at least one of d+1 disjoint bit bands.
-        candidates = set()
-        for band in range(distance + 1):
-            start, end = (band * 64) // (distance + 1), ((band + 1) * 64) // (distance + 1)
-            bucket = buckets[band, (value >> start) & ((1 << (end - start)) - 1)]
-            candidates.update(bucket.values())
-            bucket.setdefault(value, index)
-        for other in candidates:
-            if (value ^ int(rows[other]["dhash"], 16)).bit_count() <= distance:
-                join(index, other)
+        for other in bands.links(value, index, conservative=True):
+            join(index, other)
     groups: dict[int, list[int]] = defaultdict(list)
     for index in range(len(rows)):
         groups[find(index)].append(index)
+    if diagnostic is not None:
+        diagnostic.update(hash_comparisons=bands.comparisons, saturated_bands=len(bands.saturated))
     return list(groups.values())
 
 
@@ -240,7 +290,8 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
     seen: set[str] = set()
     duplicates = 0
     perceptual_duplicates = 0
-    groups = _components(rows, distance)
+    diagnostics: dict = {}
+    groups = _components(rows, distance, diagnostics)
     for indices in groups:
         members = [rows[index] for index in indices]
         roles = {row["role"] for row in members if row["role"] is not None}
@@ -263,7 +314,7 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
                 "Previously exposed images cannot enter the independent test partition"
             )
         boxes_by_hash: dict[str, list[dict]] = {}
-        static_signatures: dict[tuple, list[int]] = defaultdict(list)
+        static_hashes = HashBands(distance)
         for row in members:
             digest = row["sha256"]
             # Keep distinct timestamps in exhaustively labelled videos.
@@ -279,12 +330,11 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
                 boxes_by_hash[digest] = row["boxes"]
                 key = (row["dataset"], row["width"], row["height"], fingerprint(row["boxes"]))
                 perceptual = int(row["dhash"], 16)
-                if role == "train" and any(
-                    (perceptual ^ other).bit_count() <= distance for other in static_signatures[key]
+                if role == "train" and static_hashes.links(
+                    perceptual, len(seen), key, conservative=False
                 ):
                     perceptual_duplicates += 1
                     continue
-                static_signatures[key].append(perceptual)
             partitions[role].append({**row, "group": group})
     if not partitions["train"] or not partitions["validation"]:
         raise ValueError("Frozen development requires nonempty train and validation scene groups")
@@ -319,6 +369,7 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
         "exact_duplicates_removed": duplicates,
         "perceptual_training_duplicates_removed": perceptual_duplicates,
         "connected_groups": len(groups),
+        "grouping_diagnostics": diagnostics,
         "camera_disjoint": all(row["camera"] for row in rows),
         "scene_disjoint": all(row["scene"] for row in rows),
         "test_reserved": bool(partitions["test"]),

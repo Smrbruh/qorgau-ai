@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-05 (V3.0 research foundation)_
+_Last updated: 2026-12-05 (V3.1 data acquisition)_
 
 ## Objective
 
@@ -10,6 +10,15 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 
 ## Current phase
 
+* **V3.1 data tooling ready for selective acquisition after approval.** The
+  pinned UVH-26 publisher index and four annotation checksums are recorded.
+  Grouping was exercised on 100,000 synthetic image records. The CPU smoke
+  still trains and resumes with test images and their manifest withheld.
+  The E0–E4 matrix, augmentation ablations and read-only GPU preflight are
+  implemented. Project research-use authorization, frozen real development
+  data and checkpoint rights remain pending. See the
+  [acquisition plan](docs/v3_1-data-acquisition.md) and
+  [readiness report](research/v3.1/readiness.json).
 * **V3.0 research foundation: PARTIAL.** The competition tag and four V2 ONNX
   artifacts were verified. Historical UVH validation metrics remain distinct
   from independent test results. The opt-in research CLI adds frozen dataset
