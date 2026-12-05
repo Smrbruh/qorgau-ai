@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "revision": "59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+      "file": "UVH-26-Train/UVH-26-MV-Train.json",
+      "url": "https://huggingface.co/datasets/iisc-aim/UVH-26/resolve/59f82c57821e8a54dc40bc1f42e83909dbad0b70/UVH-26-Train/UVH-26-MV-Train.json",
+      "size_bytes": 63648498,
+      "sha256": "7a575d1131cd8dea32e736b1919a4e073dae328d1a7c9d4842f65bfb60c43a92",
+      "rights_reference": "https://huggingface.co/datasets/iisc-aim/UVH-26"
+    },
+    {
+      "revision": "59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+      "file": "UVH-26-Val/UVH-26-MV-Val.json",
+      "url": "https://huggingface.co/datasets/iisc-aim/UVH-26/resolve/59f82c57821e8a54dc40bc1f42e83909dbad0b70/UVH-26-Val/UVH-26-MV-Val.json",
+      "size_bytes": 15987269,
+      "sha256": "9d279f48589e653d7749b9636c945a8763b457c067f23ea79def3fa70c8e8ab4",
+      "rights_reference": "https://huggingface.co/datasets/iisc-aim/UVH-26"
+    }
+  ]
+}

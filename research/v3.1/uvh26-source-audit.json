@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "reviewed_on": "2026-12-05",
+  "publisher": "AIM, Indian Institute of Science",
+  "revision": "59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+  "metadata_endpoint": "https://huggingface.co/api/datasets/iisc-aim/UVH-26/tree/59f82c57821e8a54dc40bc1f42e83909dbad0b70",
+  "publisher_card": "https://huggingface.co/datasets/iisc-aim/UVH-26",
+  "paper": "https://arxiv.org/abs/2511.02563",
+  "publisher_dataset_license": "CC-BY-4.0",
+  "license_scope_source": "https://creativecommons.org/licenses/by/4.0/legalcode",
+  "project_research_use_authorization": "pending for real assets",
+  "commercial_redistribution": "pending independent rights review",
+  "derived_weight_publication": "pending independent rights review",
+  "image_index": {
+    "format": "canonical JSON from python -m qorgau.research uvh-index",
+    "sha256": "19bccb0c2d92f3d0e7ca8b063d7b5e7616531baa98df650333001efe40050bce",
+    "bytes": 12363367,
+    "train": {"images": 21349, "bytes": 71991194329},
+    "validation": {"images": 5297, "bytes": 17853558011},
+    "storage": "operator-local artifacts or external storage"
+  },
+  "annotations": {
+    "assets": 4,
+    "bytes": 150031425,
+    "lock": "uvh26-annotations.acquisition.json",
+    "lock_sha256": "3bc23180fdb776f67d05bac21464396520ba5b513f9413a13a816fb7bf67faed"
+  },
+  "d1_image_payload_bytes_min_max": [4644818713, 8517727060],
+  "d2_image_payload_bytes_min_max": [29224733379, 38179221511],
+  "acquired_image_payloads": 0,
+  "acquired_annotation_payloads": 0,
+  "known_camera_or_scene_identifiers_in_publisher_index": false,
+  "independent_test_eligible": false,
+  "independent_validation_candidates": {
+    "qorgau-kz": {
+      "status": "preferred pending written authorization, scene ledger and labels",
+      "scope": "Previously unexposed physical sites; partition by verified site/camera and keep test custody external"
+    },
+    "ua-detrac": {
+      "status": "research access and location mapping pending",
+      "source": "https://www.albany.edu/faculty/mchang2/files/2020_01_CVIU_DETRAC.pdf",
+      "scope": "Publisher describes location separation between train/test. Verify release permissions and location provenance for any new partition."
+    },
+    "roundabouthd": {
+      "status": "archive source and applicable footage rights need confirmation",
+      "source": "https://researchdata.bath.ac.uk/1574/",
+      "scope": "Detections only; count one physical roundabout as one scene across its four cameras."
+    },
+    "svmot": {
+      "status": "previous project exposure and noncommercial license",
+      "source": "https://zenodo.org/records/19468203",
+      "scope": "Expose only development findings for already accessed scenes. Any untouched scene requires a provenance and rights review."
+    }
+  }
+}

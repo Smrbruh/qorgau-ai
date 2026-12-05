@@ -5,6 +5,15 @@ media/data artifacts. Licenses were verified on **2026-11-30** from the upstream
 repositories and installed package metadata. This file must be updated whenever a
 dependency, model or media asset is added.
 
+## V3 research dependencies
+
+The optional offline research tooling pins ONNX 1.17.0 (Apache-2.0),
+pycocotools 2.0.10 (BSD-2-Clause) and TrackEval 1.3.0 (MIT). TrackEval is
+optional and its full installation brings in the OpenCV GUI wheel. Use the
+separate tracking evaluation environment in the runbook. Dataset, upstream
+checkpoint and derived-weight rights are recorded separately in the
+[V3 sources manifest](research/v3/sources.json).
+
 ## Runtime dependencies
 
 | Component | Version | License | Source |

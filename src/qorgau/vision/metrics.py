@@ -100,8 +100,8 @@ class LatencyRecorder:
         )
 
 
-def read_process_ram_mb() -> float | None:
-    """Resident set size of the current process in MiB, or ``None`` if unknown."""
+def read_process_ram_mb(*, peak: bool = False) -> float | None:
+    """Current or lifetime peak resident set size in MiB, if available."""
     try:
         if sys.platform == "win32":
 
@@ -133,8 +133,14 @@ def read_process_ram_mb() -> float | None:
             handle = kernel32.GetCurrentProcess()
             ok = psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb)
             if ok:
-                return counters.WorkingSetSize / (1024 * 1024)
+                size = counters.PeakWorkingSetSize if peak else counters.WorkingSetSize
+                return size / (1024 * 1024)
             return None
+        if peak:
+            import resource
+
+            size = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            return size / (1024 * 1024 if sys.platform == "darwin" else 1024)
         with open("/proc/self/statm", encoding="ascii") as handle:
             pages = int(handle.read().split()[1])
         return pages * os.sysconf("SC_PAGE_SIZE") / (1024 * 1024)

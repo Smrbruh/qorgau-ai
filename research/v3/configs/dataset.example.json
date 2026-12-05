@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "synthetic": false,
+  "seed": 20261205,
+  "phash_distance": 4,
+  "validation_fraction": 0.20,
+  "sources": [
+    {
+      "dataset": "uvh26",
+      "annotations": "UVH-26-Train/UVH-26-MV-Train-approved-subset.json",
+      "images": "UVH-26-Train/data",
+      "role": "train",
+      "rights": {
+        "scope": "private-research",
+        "reference": "SET_FROM_RIGHTS_RECORD",
+        "reviewed_by": "SET_FROM_RIGHTS_RECORD"
+      }
+    },
+    {
+      "dataset": "qorgau-kz",
+      "annotations": "qorgau-kz/labels.json",
+      "images": "qorgau-kz/images",
+      "metadata": "qorgau-kz/scene-metadata.json",
+      "rights": {
+        "scope": "private-research",
+        "reference": "SET_FROM_WRITTEN_AUTHORIZATION",
+        "reviewed_by": "SET_FROM_RIGHTS_RECORD"
+      }
+    }
+  ]
+}

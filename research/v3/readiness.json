@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "as_of": "2026-12-05",
+  "status": "PARTIAL",
+  "phase": "V3.0",
+  "branch": "feat/v3-research-foundation",
+  "baseline": {
+    "competition_tag": "v0.3.0-competition",
+    "competition_commit": "9d951ff8de4478acc23962f6116233a002497982",
+    "manifest": "baseline-v2.json",
+    "manifest_sha256": "f0b3d563abc9d2550d8645eb7aea6958b8b6b81b8e5815aad27c0caf857a44e7",
+    "local_onnx_verified": 4,
+    "baseline_validation_recomputed": false,
+    "competition_numerical_parity_recomputed": false
+  },
+  "checks": {
+    "ruff_check": "PASS",
+    "ruff_format": "PASS",
+    "doctor": "PASS",
+    "pytest_not_real_model": {
+      "passed": 358,
+      "failed": 0,
+      "skipped": 1,
+      "deselected": 8,
+      "skipped_reason": "Historical V1.3.1 official checkpoint not present at that test's expected path",
+      "duration_s": 131.48
+    },
+    "pytest_real_model": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 359,
+      "duration_s": 11.25
+    },
+    "v3_new_tests": {"passed": 22, "failed": 0, "skipped": 0},
+    "local_nano_pretrained_transfer": {
+      "status": "PASS",
+      "matched_tensors": 636,
+      "reinitialized_class_head_tensors": 6,
+      "checkpoint_sha256": "cd28f55fbbc1829f99d9ac9b38a16d259a22889739c8728ea877610201feff7b"
+    },
+    "synthetic_nano_cpu": {
+      "status": "PASS",
+      "synthetic": true,
+      "train_epochs": 2,
+      "resume_parameter_equality": true,
+      "validation_images_compared": 2,
+      "onnx_output_shape": [1, 84, 9],
+      "onnx_bytes": 3671977,
+      "max_abs_coordinate_delta_in_input_pixels": 0.000003814697265625,
+      "max_abs_probability_delta": 0.0000000745058059692383,
+      "detections_at_operating_threshold": 0,
+      "scope": "Synthetic training, save/resume, CPU ONNX parity and metrics contract. No accuracy conclusion."
+    },
+    "yolox_tiny_and_s": "PASS for architecture and CPU forward contract; training, transfer and export unverified",
+    "data_adapters": "PASS on local synthetic format fixtures. UVH release structure additionally checked against publisher tree and bounded annotation prefix.",
+    "metrics": "PASS synthetic COCO detection, tracking and event checks",
+    "cuda_amp_and_gpu_profile": "UNRUN",
+    "real_data_partitions": "PENDING",
+    "rtmdet_tiny_and_s": "CANDIDATE_ONLY"
+  },
+  "local_environment": {
+    "cpu": "Intel N100",
+    "python": "3.11.9",
+    "torch": "2.5.1+cpu",
+    "onnx": "1.17.0",
+    "onnxruntime": "1.32.0",
+    "os": "Windows"
+  },
+  "remaining_blockers": [
+    "Authorized real training and validation inputs with independently documented scene/camera evidence",
+    "An independently held, annotated real test partition and sealed model selection",
+    "Publisher/use rights for restricted data sources and selected starting/derived weights",
+    "CUDA AMP profiling on planned device and verification of GPU memory/budget",
+    "RTMDet backend, dependency and local export preflight before comparison"
+  ],
+  "recommended_first_gpu_experiment": {
+    "architecture": "yolox-nano",
+    "device_candidate": "NVIDIA L4 24 GB",
+    "resolution": 416,
+    "batch_size": 8,
+    "gradient_accumulation": 2,
+    "amp": true,
+    "training_image_cap": 256,
+    "epochs": 1,
+    "configuration_template": "configs/yolox-nano-profile.json",
+    "runbook": "../../docs/v3-gpu-runbook.md"
+  },
+  "gpu_instances_provisioned": 0,
+  "large_dataset_downloads": 0,
+  "full_scale_training_started": false
+}

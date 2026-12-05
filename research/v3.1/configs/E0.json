@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "models": [
+    "yolox_nano",
+    "qorgau_v2_2_416",
+    "qorgau_v2_2_640",
+    "qorgau_v2_3_768"
+  ],
+  "threads": 4,
+  "nms_iou": 0.65,
+  "operating_score": 0.25
+}

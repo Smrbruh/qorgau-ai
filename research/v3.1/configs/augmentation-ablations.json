@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "apply_to": "E1; keep all other fields and seed fixed; compare against B0",
+  "augmentation_overrides": {
+    "B0": {},
+    "B1_geometry": {
+      "flip": 0.5,
+      "scale": 0.15,
+      "translate": 0.07
+    },
+    "B2_photometric": {
+      "exposure": 0.25,
+      "contrast": 0.15,
+      "motion_blur": 0.15,
+      "jpeg": 0.15,
+      "low_light": 0.15
+    },
+    "B3_fog": {
+      "fog": 0.15
+    },
+    "B4_mosaic": {
+      "mosaic": 0.35
+    },
+    "B5_mixup": {
+      "mixup": 0.15
+    }
+  }
+}

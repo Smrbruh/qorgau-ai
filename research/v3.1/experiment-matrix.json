@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "primary_validation_metric": "COCO AP50-95",
+  "tier_seed": 20261205,
+  "seeds": [
+    20261205,
+    20261206,
+    20261207
+  ],
+  "tiers": {
+    "D1": 2000,
+    "D2": 10000,
+    "D3": "all eligible training images"
+  },
+  "freeze_policy": "Check identical validation.json SHA-256 across all compared runs; use one parent lock where possible.",
+  "config_status": "templates only; bind authorized real lock and checkpoint digests before use; planned epoch count subject to profile and budget",
+  "experiments": {
+    "E0": {
+      "config": "configs/E0.json",
+      "architecture": "historical hash-pinned ONNX",
+      "role": "development validation only"
+    },
+    "E1": {
+      "config": "configs/E1.json",
+      "architecture": "yolox-nano",
+      "size": 416,
+      "initialization": "approved official COCO checkpoint for this architecture"
+    },
+    "E2": {
+      "config": "configs/E2.json",
+      "architecture": "yolox-nano",
+      "size": 640,
+      "initialization": "approved official COCO checkpoint for this architecture"
+    },
+    "E3": {
+      "config": "configs/E3.json",
+      "architecture": "yolox-tiny",
+      "size": 640,
+      "initialization": "approved official COCO checkpoint for this architecture"
+    },
+    "E4": {
+      "config": "configs/E4.json",
+      "architecture": "yolox-s",
+      "size": 640,
+      "initialization": "approved official COCO checkpoint for this architecture"
+    }
+  }
+}
