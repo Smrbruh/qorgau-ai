@@ -1,0 +1,27 @@
+{
+  "models": [
+    {
+      "name": "rtdetr_v2_r18vd",
+      "version": "936f90b6a476c6da4dfe053fc521af55285976ba",
+      "file": "models/rtdetr_v2_r18vd.onnx",
+      "url": "https://huggingface.co/onnx-community/rtdetr_v2_r18vd-ONNX/resolve/936f90b6a476c6da4dfe053fc521af55285976ba/onnx/model.onnx",
+      "license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "code_license_evidence": "https://github.com/lyuwenyu/RT-DETR",
+      "weights_license_evidence": "https://huggingface.co/onnx-community/rtdetr_v2_r18vd-ONNX/tree/936f90b6a476c6da4dfe053fc521af55285976ba",
+      "sha256": "583a236ac21c95a7fd94f284fc21485e42355bfef82c27011ba78fbc09ee87e2",
+      "size_bytes": 81057510,
+      "backend": "onnxruntime",
+      "input_size": [
+        640,
+        640
+      ],
+      "class_mapping": "rtdetr-coco80-logits",
+      "annotation_score_floor": 0.5,
+      "source_project": "https://huggingface.co/PekingU/rtdetr_v2_r18vd",
+      "checksum_provenance": "Git LFS object digest for onnx/model.onnx at the pinned ONNX Community revision.",
+      "notes": "Annotation-only teacher. RGB 0–1, 640x640 direct resize, normalized cxcywh and raw dense COCO-80 logits."
+    }
+  ],
+  "schema_version": 1
+}

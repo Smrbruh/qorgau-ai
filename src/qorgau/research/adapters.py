@@ -12,6 +12,7 @@ from qorgau.research.io import local_file, read_json
 from qorgau.training.yolox_adapter import VEHICLE_CLASSES
 
 CLASS_IDS = {name: index for index, name in enumerate(VEHICLE_CLASSES, 1)}
+COCO_DATASETS = {"uvh26", "qorgau-kz", "annotation-pilot", "synthetic"}
 UVH = {
     **dict.fromkeys(("Hatchback", "Sedan", "SUV", "MUV", "Van"), "car"),
     "Two-wheeler": "motorcycle",
@@ -70,8 +71,11 @@ def _unique(rows: list[dict], key: str) -> dict:
     return values
 
 
-def coco(root: Path, annotations: Path, images: str, *, uvh: bool) -> Iterator[RawImage]:
-    payload = read_json(annotations)
+def coco(
+    root: Path, annotations: Path, images: str, *, uvh: bool, payload: dict | None = None
+) -> Iterator[RawImage]:
+    if payload is None:
+        payload = read_json(annotations)
     names = _unique(payload["categories"], "id")
     frames = _unique(payload["images"], "id")
     grouped: dict[int, list[RawBox]] = defaultdict(list)
@@ -180,12 +184,12 @@ def visdrone(root: Path, annotations: Path, images: str) -> Iterator[RawImage]:
         yield RawImage(image.relative_to(root.resolve()).as_posix(), boxes)
 
 
-def adapt(root: Path, source: dict) -> Iterator[RawImage]:
+def adapt(root: Path, source: dict, *, coco_payload: dict | None = None) -> Iterator[RawImage]:
     kind = source["dataset"]
     annotations = local_file(root, source["annotations"])
     images = source["images"]
-    if kind in {"uvh26", "qorgau-kz", "synthetic"}:
-        yield from coco(root, annotations, images, uvh=kind == "uvh26")
+    if kind in COCO_DATASETS:
+        yield from coco(root, annotations, images, uvh=kind == "uvh26", payload=coco_payload)
     elif kind == "ua-detrac":
         yield from detrac(root, annotations, images)
     elif kind == "visdrone-det":

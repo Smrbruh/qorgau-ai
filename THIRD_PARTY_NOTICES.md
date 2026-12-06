@@ -42,9 +42,12 @@ for manual media inspection and is not a runtime dependency.
 | Model | Version | License | Provenance |
 | --- | --- | --- | --- |
 | YOLOX-Nano (COCO-80, 416x416, ONNX) | weights tag `0.1.1rc0` | Apache-2.0 | Official Megvii ONNX release at https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0. Copyright Megvii Inc. See https://github.com/Megvii-BaseDetection/YOLOX/blob/e1052df71842031413f6030723c3607b839c80ce/LICENSE |
+| RT-DETRv2-R18 (opt-in pilot annotation) | ONNX revision `936f90b6a476c6da4dfe053fc521af55285976ba` | Apache-2.0 | [Upstream code](https://github.com/lyuwenyu/RT-DETR), [Peking University weights](https://huggingface.co/PekingU/rtdetr_v2_r18vd), [ONNX Community export](https://huggingface.co/onnx-community/rtdetr_v2_r18vd-ONNX/tree/936f90b6a476c6da4dfe053fc521af55285976ba) |
+| OpenCV frontal-face cascade | OpenCV wheel data | Intel Open Source Computer Vision Library license | [Asset and license header](https://github.com/opencv/opencv/blob/4.x/data/haarcascades/haarcascade_frontalface_default.xml) |
+| OpenCV Russian plate cascade | OpenCV wheel data | OpenCV distribution terms | [Asset](https://github.com/opencv/opencv/blob/4.x/data/haarcascades/haarcascade_russian_plate_number.xml), [OpenCV license](https://github.com/opencv/opencv/blob/4.x/LICENSE) |
 
-The model file is not distributed with this repository. `models/manifest.json`
-records the expected SHA-256 and the provenance caveat.
+The standalone ONNX files are acquired separately. The manifests under `models/`
+record their expected SHA-256 and provenance.
 
 ## Algorithms (implemented, not vendored)
 
