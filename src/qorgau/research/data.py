@@ -26,6 +26,7 @@ from qorgau.training.metrics import size_bucket
 ROLES = ("train", "validation", "test")
 DATASETS = COCO_DATASETS | {"ua-detrac", "visdrone-det"}
 POLICY = "qorgau-v3-data-v2"
+ENGINEERING_POLICY = "qorgau-v3-training-only-v1"
 READABLE_POLICIES = {"qorgau-v3-data-v1", POLICY}
 
 
@@ -94,13 +95,18 @@ def _annotation(raw: RawImage, width: int, height: int, stats: Counter) -> list[
     return rows
 
 
-def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict], dict]:
+def _source_rows(
+    root: Path, source: dict, synthetic: bool, *, engineering: bool = False
+) -> tuple[list[dict], dict]:
     kind = source["dataset"]
     if kind not in DATASETS or synthetic != (kind == "synthetic"):
         raise ValueError("A freeze must use exclusively real or exclusively synthetic inputs")
     rights = source["rights"]
     required = ("reference", "scope", "reviewed_by")
-    if rights.get("scope") != ("synthetic" if synthetic else "private-research") or any(
+    scope = (
+        "synthetic" if synthetic else ("local-acquisition" if engineering else "private-research")
+    )
+    if rights.get("scope") != scope or any(
         not isinstance(rights.get(key), str)
         or not rights[key].strip()
         or rights[key].startswith("SET_")
@@ -113,6 +119,21 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
     if recorded_source and not source.get("metadata"):
         raise ValueError(f"{kind} requires authorized camera, scene, sequence and time metadata")
     sidecar = read_json(local_file(root, source["metadata"])) if source.get("metadata") else {}
+    if engineering and (
+        source.get("role") != "train"
+        or any(row.get("role", "train") != "train" for row in sidecar.values())
+        or (
+            not synthetic
+            and (
+                kind != "uvh26"
+                or not source.get("acquisition_lock")
+                or rights.get("approved_image_lock_sha256") != source.get("acquisition_lock_sha256")
+            )
+        )
+    ):
+        raise ValueError(
+            "Engineering freeze requires explicit train roles and acquisition-pinned UVH inputs"
+        )
     inputs = local_file(root, source["annotations"])
     files = (
         sorted(inputs.glob("*.xml" if kind == "ua-detrac" else "*.txt"))
@@ -370,7 +391,7 @@ def _components(rows: list[dict], distance: int, diagnostic: dict | None = None)
     return list(groups.values())
 
 
-def freeze(root: Path, spec: dict, output: Path) -> dict:
+def freeze(root: Path, spec: dict, output: Path, *, engineering: bool = False) -> dict:
     """Custodian operation. Generated partitions and local media stay outside Git."""
     if spec.get("version") != 1 or type(spec.get("synthetic")) is not bool:
         raise ValueError("Use a version 1 dataset specification with explicit synthetic status")
@@ -381,7 +402,9 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
     rows = []
     sources = []
     for source in spec["sources"]:
-        examples, provenance = _source_rows(root, source, spec["synthetic"])
+        examples, provenance = _source_rows(
+            root, source, spec["synthetic"], engineering=engineering
+        )
         rows.extend(examples)
         sources.append(provenance)
     rows.sort(key=lambda row: (row["dataset"], row["file_name"]))
@@ -437,7 +460,7 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
                     perceptual_duplicates += 1
                     continue
             partitions[role].append({**row, "group": group})
-    if not partitions["train"] or not partitions["validation"]:
+    if not partitions["train"] or (not engineering and not partitions["validation"]):
         raise ValueError("Frozen development requires nonempty train and validation scene groups")
     output.mkdir(parents=True, exist_ok=False)
     receipts = {}
@@ -445,7 +468,7 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
     for role, items in partitions.items():
         if not items:
             continue
-        payload = _coco(items, role, spec["synthetic"])
+        payload = _coco(items, role, spec["synthetic"], engineering=engineering)
         path = output / f"{role}.json"
         publish(path, canonical(payload))
         statistics = {"images": len(items), **partition_stats(payload)}
@@ -456,12 +479,12 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
     publish(output / "custodian.json", canonical(private))
     lock = {
         "version": 1,
-        "policy": POLICY,
+        "policy": ENGINEERING_POLICY if engineering else POLICY,
         "synthetic": spec["synthetic"],
         "spec_sha256": fingerprint(spec),
         "seed": spec["seed"],
         "phash_distance": distance,
-        "validation_fraction": ratio,
+        "validation_fraction": None if engineering else ratio,
         "sources": [
             {key: value for key, value in source.items() if key in {"dataset", "inputs", "rights"}}
             for source in sources
@@ -471,8 +494,8 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
         "perceptual_training_duplicates_removed": perceptual_duplicates,
         "connected_groups": len(groups),
         "grouping_diagnostics": diagnostics,
-        "camera_disjoint": all(row["camera"] for row in rows),
-        "scene_disjoint": all(row["scene"] for row in rows),
+        "camera_disjoint": not engineering and all(row["camera"] for row in rows),
+        "scene_disjoint": not engineering and all(row["scene"] for row in rows),
         "test_reserved": bool(partitions["test"]),
         "independent_scene_claim_supported": bool(partitions["test"])
         and not spec["synthetic"]
@@ -482,7 +505,7 @@ def freeze(root: Path, spec: dict, output: Path) -> dict:
     return lock
 
 
-def _coco(items: list[dict], role: str, synthetic: bool) -> dict:
+def _coco(items: list[dict], role: str, synthetic: bool, *, engineering: bool = False) -> dict:
     images, annotations, ignored = [], [], []
     for index, row in enumerate(items, 1):
         images.append({key: value for key, value in row.items() if key != "boxes"} | {"id": index})
@@ -492,7 +515,11 @@ def _coco(items: list[dict], role: str, synthetic: bool) -> dict:
             else:
                 annotations.append({**box, "image_id": index, "id": len(annotations) + 1})
     return {
-        "info": {"version": POLICY, "partition": role, "synthetic": synthetic},
+        "info": {
+            "version": ENGINEERING_POLICY if engineering else POLICY,
+            "partition": role,
+            "synthetic": synthetic,
+        },
         "licenses": [],
         "images": images,
         "annotations": annotations,
@@ -527,12 +554,21 @@ def partition_stats(payload: dict) -> dict:
     }
 
 
-def load_partition(lock_path: Path, expected: str, role: str) -> dict:
+def load_partition(lock_path: Path, expected: str, role: str, *, engineering: bool = False) -> dict:
     if role not in ROLES:
         raise ValueError(f"Unknown partition: {role}")
     require_digest(lock_path, expected)
     lock = read_json(lock_path)
-    if lock["policy"] not in READABLE_POLICIES or role not in lock["partitions"]:
+    if engineering and (
+        lock["policy"] != ENGINEERING_POLICY
+        or set(lock["partitions"]) != {"train"}
+        or role != "train"
+        or lock["test_reserved"]
+        or lock["independent_scene_claim_supported"]
+    ):
+        raise ValueError(f"{lock_path}: expected an engineering-only train lock")
+    policies = {ENGINEERING_POLICY} if engineering else READABLE_POLICIES
+    if lock["policy"] not in policies or role not in lock["partitions"]:
         raise ValueError(f"{lock_path}: partition {role} absent or incompatible")
     path = lock_path.with_name(f"{role}.json")
     require_digest(path, lock["partitions"][role]["sha256"])

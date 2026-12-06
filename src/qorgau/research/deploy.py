@@ -153,10 +153,75 @@ def _parity(model, session, validation: dict, root: Path, config: Experiment, sa
     }
 
 
+def _export_graph(model, config: Experiment, graph: Path) -> None:
+    import onnx
+    import torch
+
+    model.head.decode_in_inference = True
+    torch.set_num_threads(config.threads)
+    torch.onnx.export(
+        model,
+        torch.zeros(1, 3, config.size, config.size),
+        str(graph),
+        opset_version=17,
+        input_names=["images"],
+        output_names=["output"],
+    )
+    onnx.checker.check_model(str(graph))
+
+
+def export_engineering(checkpoint: Path, lock: Path, upstream: Path, output: Path) -> dict:
+    """Export the latest complete engineering epoch with generated tensor parity."""
+    import torch
+
+    digest = sha256(checkpoint)
+    state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    config = Experiment(**state["identity"]["config"])
+    if config.mode != "engineering" or not state["history"] or sha256(checkpoint) != digest:
+        raise ValueError("Engineering export requires a stable checkpoint with a completed epoch")
+    payload = load_partition(lock, config.dataset_lock_sha256, "train", engineering=True)
+    model = build_model(config.architecture, upstream).eval()
+    model.load_state_dict(state["ema"] if state["ema"] is not None else state["model"])
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output) as tmp:
+        graph = Path(tmp) / "detector.onnx"
+        _export_graph(model, config, graph)
+        tensor = (
+            np.random.default_rng(0)
+            .uniform(0, 255, (1, 3, config.size, config.size))
+            .astype(np.float32)
+        )
+        with torch.inference_mode():
+            reference = model(torch.from_numpy(tensor)).numpy()
+        observed = _session(graph, config.threads).run(["output"], {"images": tensor})[0]
+        if observed.shape != reference.shape or observed.ndim != 3 or observed.shape[2] != 9:
+            raise ValueError("Engineering ONNX shape differs from the [1, N, 9] PyTorch contract")
+        delta = np.abs(observed - reference)
+        coords, scores = float(delta[:, :, :4].max()), float(delta[:, :, 4:].max())
+        if not np.isfinite(delta).all() or coords > 0.1 or scores > 1e-4:
+            raise ValueError("Engineering ONNX failed generated-input numerical parity")
+        report = {
+            "version": 1,
+            "mode": "engineering",
+            "eligible_for_evaluation": False,
+            "synthetic_training_data": payload["info"]["synthetic"],
+            "epoch": len(state["history"]),
+            "checkpoint_sha256": digest,
+            "onnx_sha256": sha256(graph),
+            "onnx_bytes": graph.stat().st_size,
+            "generated_input_parity": {
+                "max_input_pixel_delta": coords,
+                "max_probability_delta": scores,
+            },
+        }
+        publish(output / "detector.onnx", graph.read_bytes(), replace=True)
+        publish(output / "engineering-export.json", canonical(report), replace=True)
+    return report
+
+
 def export(
     checkpoint: Path, lock: Path, root: Path, upstream: Path, output: Path, samples: int
 ) -> dict:
-    import onnx
     import torch
 
     if samples < 1:
@@ -164,25 +229,17 @@ def export(
     checkpoint_digest = sha256(checkpoint)
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     config = Experiment(**state["identity"]["config"])
+    if config.mode != "scientific":
+        raise ValueError("Use export-engineering for training-only checkpoints")
     validation = load_partition(lock, config.dataset_lock_sha256, "validation")
     if state["best"] is None or sha256(checkpoint) != checkpoint_digest:
         raise ValueError("Export requires a stable checkpoint with a selected validation epoch")
     model = build_model(config.architecture, upstream).eval()
     model.load_state_dict(state["best"])
-    model.head.decode_in_inference = True
-    torch.set_num_threads(config.threads)
     output.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(dir=output) as tmp:
         graph = Path(tmp) / "detector.onnx"
-        torch.onnx.export(
-            model,
-            torch.zeros(1, 3, config.size, config.size),
-            str(graph),
-            opset_version=17,
-            input_names=["images"],
-            output_names=["output"],
-        )
-        onnx.checker.check_model(str(graph))
+        _export_graph(model, config, graph)
         parity = _parity(model, _session(graph, config.threads), validation, root, config, samples)
         report = {
             "version": 1,
@@ -215,7 +272,10 @@ def _load_export(directory: Path) -> tuple[dict, Experiment, Path]:
     require_digest(model, report["onnx_sha256"])
     if report.get("version") != 1 or not report["parity"]["passed"]:
         raise ValueError("Evaluation requires a passed V3 export receipt")
-    return report, Experiment(**report["config"]), model
+    config = Experiment(**report["config"])
+    if config.mode != "scientific":
+        raise ValueError("Evaluation requires a scientific export")
+    return report, config, model
 
 
 def seal(directory: Path, lock: Path, recipe: str, output: Path) -> dict:

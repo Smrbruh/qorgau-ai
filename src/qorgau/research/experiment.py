@@ -9,13 +9,17 @@ import os
 import platform
 import random
 import shutil
+import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from collections import defaultdict
+from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass
 from importlib.metadata import version
 from pathlib import Path
+from time import monotonic
 
 import numpy as np
 
@@ -67,6 +71,8 @@ class Experiment:
     training_tier: str | None = None
     tier_seed: int = 20261205
     augmentation: dict | None = None
+    mode: str = "scientific"
+    checkpoint_every: int = 1
 
     def __post_init__(self) -> None:
         import re
@@ -93,7 +99,15 @@ class Experiment:
             raise ValueError("Experiment digests must be lowercase SHA-256 strings")
         if not self.dataset_lock_sha256:
             raise ValueError("Experiment must pin a dataset lock")
-        if bool(self.checkpoint_sha256) != bool(self.checkpoint_rights_reference):
+        if self.mode not in {"scientific", "engineering"} or (
+            type(self.checkpoint_every) is not int or self.checkpoint_every < 1
+        ):
+            raise ValueError(
+                "Use scientific or engineering mode and a positive checkpoint interval"
+            )
+        if self.mode == "scientific" and bool(self.checkpoint_sha256) != bool(
+            self.checkpoint_rights_reference
+        ):
             raise ValueError(
                 "Pretrained checkpoint digest and rights reference must be supplied together"
             )
@@ -304,7 +318,7 @@ def _environment(torch, config: Experiment) -> dict:
         "platform": platform.platform(),
         "torch": str(torch.__version__),
         "numpy": np.__version__,
-        "coco": version("pycocotools"),
+        "coco": version("pycocotools") if config.mode == "scientific" else None,
         "opencv": version("opencv-python-headless"),
         "cuda": torch.version.cuda,
         "device": torch.cuda.get_device_name() if config.device == "cuda" else "cpu",
@@ -349,18 +363,21 @@ def _fit_epoch(
     dataset: TrainSamples,
     config: Experiment,
     epoch: int,
+    deadline: float | None = None,
 ) -> float:
     import torch
 
     model.train()
     total = 0.0
     for offset in range(0, len(batches), config.accumulation):
+        if deadline is not None and monotonic() >= deadline:
+            raise TrainingDeadline
         window = batches[offset : offset + config.accumulation]
         count = sum(map(len, window))
         optimizer.zero_grad(set_to_none=True)
         for batch in window:
             images, targets = _batch(batch, dataset, config, epoch)
-            with torch.autocast(device_type=config.device, enabled=config.amp):
+            with torch.autocast(device_type=config.device, enabled=config.amp, dtype=torch.float16):
                 loss = model(images, targets)["total_loss"]
             raw = float(loss.detach())
             if not math.isfinite(raw):
@@ -375,6 +392,86 @@ def _fit_epoch(
         if ema is not None and scaler.get_scale() >= previous_scale:
             ema.update(model)
     return total / sum(map(len, batches))
+
+
+class TrainingDeadline(Exception):
+    """Stop at an accumulation boundary and resume from the last complete epoch."""
+
+
+@contextmanager
+def _training_mutex(run: Path, engineering: bool):
+    if engineering:
+        with closing(sqlite3.connect(run / "training.sqlite3", timeout=0)) as lock:
+            try:
+                lock.execute("BEGIN IMMEDIATE")
+            except sqlite3.OperationalError as exc:
+                raise ValueError(f"{run}: cannot acquire training lock: {exc}") from exc
+            yield
+        return
+    mutex = run / "training.lock"
+    with mutex.open("x"):
+        pass
+    try:
+        yield
+    finally:
+        mutex.unlink()
+
+
+@contextmanager
+def _gpu_samples(enabled: bool):
+    """Sample real GPU busy percentage on the single-GPU engineering host."""
+    samples = []
+    stop = threading.Event()
+
+    def sample() -> None:
+        while not stop.is_set():
+            try:
+                text = subprocess.check_output(
+                    [
+                        "nvidia-smi",
+                        "--id=0",
+                        "--query-gpu=utilization.gpu",
+                        "--format=csv,noheader,nounits",
+                    ],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                    timeout=3,
+                )
+                value = int(text.strip())
+                if 0 <= value <= 100 and not stop.is_set():
+                    samples.append(value)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                break
+            stop.wait(1)
+
+    worker = threading.Thread(target=sample, daemon=True) if enabled else None
+    if worker:
+        worker.start()
+    try:
+        yield samples
+    finally:
+        stop.set()
+        if worker:
+            worker.join()
+
+
+def _save_training_state(checkpoint, state, model, optimizer, scheduler, scaler, ema) -> None:
+    state.update(
+        model=model.state_dict(),
+        optimizer=optimizer.state_dict(),
+        scheduler=scheduler.state_dict(),
+        scaler=scaler.state_dict(),
+        ema=ema.ema.state_dict() if ema else None,
+        ema_updates=ema.updates if ema else 0,
+    )
+    _save(checkpoint, state, replace=True)
+
+
+def _periodic(checkpoint: Path, config: Experiment, epoch: int) -> None:
+    if epoch and (epoch % config.checkpoint_every == 0 or epoch == config.epochs):
+        destination = checkpoint.with_name(f"epoch-{epoch:04d}.pt")
+        if not destination.exists():
+            os.link(checkpoint, destination)
 
 
 def training_rows(payload: dict, config: Experiment) -> list[dict]:
@@ -402,12 +499,48 @@ def train(
     resume: bool = False,
     pretrained: Path | None = None,
     epochs_this_call: int | None = None,
+    max_seconds: int | None = None,
+    authorization: Path | None = None,
 ) -> dict:
     import torch
 
-    train_data = load_partition(lock, config.dataset_lock_sha256, "train")
-    validation = load_partition(lock, config.dataset_lock_sha256, "validation")
-    if not validation["annotations"]:
+    engineering = config.mode == "engineering"
+    if max_seconds is not None and (type(max_seconds) is not int or max_seconds < 1):
+        raise ValueError("--max-seconds must be a positive integer")
+    deadline = monotonic() + max_seconds if max_seconds else None
+    train_data = load_partition(lock, config.dataset_lock_sha256, "train", engineering=engineering)
+    grant_reference = None
+    if engineering and not train_data["info"]["synthetic"]:
+        from qorgau.research.engineering import authorized
+
+        if authorization is None or not max_seconds or config.device != "cuda":
+            raise ValueError(
+                "Real engineering training requires a recorded host grant, CUDA and a time limit"
+            )
+        manifest, grant = authorized(lock.with_name("manifest.json"), authorization, remote=True)
+        config_sha = fingerprint(asdict(config))
+        files = {row["name"]: row["sha256"] for row in manifest["files"]}
+        if (
+            max_seconds > grant["max_seconds"]
+            or files.get("lock.json") != config.dataset_lock_sha256
+            or files.get("yolox_nano.pth") != config.checkpoint_sha256
+            or config_sha
+            not in {
+                digest
+                for name, digest in files.items()
+                if name not in {"lock.json", "train.json"}
+                and name.endswith(".json")
+                and not name.startswith("data/")
+            }
+        ):
+            raise ValueError(
+                "Engineering config, checkpoint, lock and time limit must match the host grant"
+            )
+        grant_reference = grant["reference"]
+    validation = (
+        None if engineering else load_partition(lock, config.dataset_lock_sha256, "validation")
+    )
+    if validation is not None and not validation["annotations"]:
         raise ValueError("Validation must contain usable vehicle annotations")
     ignored: dict[int, list] = defaultdict(list)
     for annotation in train_data["ignored_regions"]:
@@ -431,6 +564,11 @@ def train(
     ):
         raise ValueError("Supply the pinned pretrained checkpoint only on the first invocation")
     _setup(config)
+    if grant_reference:
+        devices = subprocess.check_output(["nvidia-smi", "-L"], text=True).splitlines()
+        gpu = torch.cuda.get_device_properties(0)
+        if len(devices) != 1 or "L40S" not in gpu.name or gpu.total_memory < 44 * 2**30:
+            raise ValueError("The engineering grant requires one NVIDIA L40S 48 GB GPU")
     model = build_model(config.architecture, upstream).to(config.device)
     from yolox.utils import ModelEMA
 
@@ -459,14 +597,14 @@ def train(
     if not resume:
         if pretrained:
             state["transfer"] = _transfer(model, pretrained, config)
-        run.mkdir(parents=True, exist_ok=False)
-    mutex = run / "training.lock"
-    with mutex.open("x"):
-        pass
-    try:
+        run.mkdir(parents=True, exist_ok=engineering)
+    with _training_mutex(run, engineering):
         if resume:
             state = torch.load(checkpoint, map_location=config.device, weights_only=True)
-            if state["identity"] != identity:
+            prior = state["identity"]
+            if "mode" not in prior["config"]:
+                prior["config"] = asdict(Experiment(**prior["config"]))
+            if prior != identity:
                 raise ValueError(
                     "Resume requires the same configuration, data lock, code and environment"
                 )
@@ -477,7 +615,14 @@ def train(
             if ema is not None:
                 ema.ema.load_state_dict(state["ema"])
                 ema.updates = state["ema_updates"]
-        _run_epochs(
+        if engineering:
+            if resume:
+                _periodic(checkpoint, config, len(state["history"]))
+            elif checkpoint.exists():
+                raise ValueError(f"{run}: use --resume to recover the existing checkpoint")
+            else:
+                _save_training_state(checkpoint, state, model, optimizer, scheduler, scaler, ema)
+        stop_reason = _run_epochs(
             config,
             model,
             optimizer,
@@ -489,12 +634,13 @@ def train(
             dataset,
             checkpoint,
             epochs_this_call,
+            deadline,
         )
         summary = {
             **identity,
             "history": state["history"],
-            "best_epoch": state["best_epoch"],
-            "best_ap50_95": state["best_ap"],
+            "best_epoch": None if engineering else state["best_epoch"],
+            "best_ap50_95": None if engineering else state["best_ap"],
             "transfer": state["transfer"],
             "masked_training_images": sum(bool(ignored[row["id"]]) for row in inputs),
             "used_training_images": len(inputs),
@@ -504,12 +650,15 @@ def train(
             "selected_media_bytes": sum(
                 local_file(root, row["file_name"]).stat().st_size for row in inputs
             ),
-            "validation_manifest_sha256": sha256(lock.with_name("validation.json")),
+            "validation_manifest_sha256": sha256(lock.with_name("validation.json"))
+            if validation is not None
+            else None,
+            "mode": config.mode,
+            "stop_reason": stop_reason,
+            "authorization_reference": grant_reference,
         }
         publish(run / "training.json", canonical(summary), replace=True)
         return summary
-    finally:
-        mutex.unlink()
 
 
 def _run_epochs(
@@ -524,15 +673,20 @@ def _run_epochs(
     dataset,
     checkpoint,
     epochs_this_call,
-) -> None:
+    deadline=None,
+) -> str:
     import torch
 
     inputs = dataset.pool
     first = len(state["history"])
     stop = min(config.epochs, first + epochs_this_call) if epochs_this_call else config.epochs
     for index in range(first, stop):
-        if index - state["best_epoch"] >= config.patience and state["best_epoch"]:
-            break
+        if (
+            validation is not None
+            and index - state["best_epoch"] >= config.patience
+            and state["best_epoch"]
+        ):
+            return "early_stopping"
         torch.manual_seed(config.seed + index)
         generator = np.random.default_rng(config.seed + index)
         shuffled = [inputs[i] for i in generator.permutation(len(inputs))]
@@ -543,19 +697,27 @@ def _run_epochs(
             torch.cuda.reset_peak_memory_stats()
             torch.cuda.synchronize()
         started = time.perf_counter()
-        loss = _fit_epoch(model, optimizer, scaler, ema, batches, dataset, config, index)
-        if config.device == "cuda":
-            torch.cuda.synchronize()
-        training_s = time.perf_counter() - started
+        try:
+            with _gpu_samples(config.device == "cuda" and validation is None) as utilization:
+                loss = _fit_epoch(
+                    model, optimizer, scaler, ema, batches, dataset, config, index, deadline
+                )
+                if config.device == "cuda":
+                    torch.cuda.synchronize()
+                training_s = time.perf_counter() - started
+        except TrainingDeadline:
+            return "time_limit"
         inference = (ema.ema if ema else model).eval()
-        predictions = []
-        with torch.inference_mode():
-            for row, tensor, scale in selected_rows(validation, dataset.root, config.size):
-                result = inference(torch.from_numpy(tensor).to(config.device)).cpu().numpy()
-                predictions.extend(decoded_rows(result, row, scale, config.nms_iou))
-        metrics = coco_ap(validation, predictions)
+        metrics = None
+        if validation is not None:
+            predictions = []
+            with torch.inference_mode():
+                for row, tensor, scale in selected_rows(validation, dataset.root, config.size):
+                    result = inference(torch.from_numpy(tensor).to(config.device)).cpu().numpy()
+                    predictions.extend(decoded_rows(result, row, scale, config.nms_iou))
+            metrics = coco_ap(validation, predictions)
         epoch_s = time.perf_counter() - started
-        if metrics["ap50_95"] > state["best_ap"]:
+        if metrics is not None and metrics["ap50_95"] > state["best_ap"]:
             state["best"] = {
                 key: value.detach().cpu().clone() for key, value in inference.state_dict().items()
             }
@@ -567,12 +729,22 @@ def _run_epochs(
                 "training_s": training_s,
                 "training_images": len(inputs),
                 "training_images_per_s": len(inputs) / training_s,
-                "validation_s": epoch_s - training_s,
+                "validation_s": epoch_s - training_s if validation is not None else None,
                 "epoch_s": epoch_s,
-                "validation_and_training_s": epoch_s,
+                "validation_and_training_s": epoch_s if validation is not None else None,
                 "loss": loss,
                 "lr": optimizer.param_groups[0]["lr"],
                 "validation": metrics,
+                "micro_batch": config.batch_size,
+                "accumulation": config.accumulation,
+                "effective_batch": config.batch_size * config.accumulation,
+                "last_effective_batch": (len(inputs) - 1)
+                % (config.batch_size * config.accumulation)
+                + 1,
+                "gpu_utilization_mean_pct": sum(utilization) / len(utilization)
+                if utilization
+                else None,
+                "gpu_utilization_samples": len(utilization),
                 "gpu_peak_allocated_bytes": torch.cuda.max_memory_allocated()
                 if config.device == "cuda"
                 else None,
@@ -582,12 +754,12 @@ def _run_epochs(
             }
         )
         scheduler.step()
-        state.update(
-            model=model.state_dict(),
-            optimizer=optimizer.state_dict(),
-            scheduler=scheduler.state_dict(),
-            scaler=scaler.state_dict(),
-            ema=ema.ema.state_dict() if ema else None,
-            ema_updates=ema.updates if ema else 0,
-        )
-        _save(checkpoint, state, replace=True)
+        _save_training_state(checkpoint, state, model, optimizer, scheduler, scaler, ema)
+        if validation is None:
+            _periodic(checkpoint, config, index + 1)
+            publish(
+                checkpoint.with_name("epochs.json"),
+                canonical({"mode": "engineering", "history": state["history"]}),
+                replace=True,
+            )
+    return "completed" if stop == config.epochs else "epoch_limit"
