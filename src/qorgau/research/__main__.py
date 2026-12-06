@@ -10,7 +10,14 @@ from pathlib import Path
 from qorgau.models import ModelError
 from qorgau.research.acquire import acquire
 from qorgau.research.data import freeze, load_partition, pixels
-from qorgau.research.deploy import benchmark, evaluate, evaluate_baseline, export, seal
+from qorgau.research.deploy import (
+    benchmark,
+    evaluate,
+    evaluate_baseline,
+    export,
+    export_engineering,
+    seal,
+)
 from qorgau.research.evaluation import event_report
 from qorgau.research.experiment import Experiment, train
 from qorgau.research.io import canonical, local_file, publish, read_json, sha256
@@ -42,7 +49,8 @@ def parser() -> argparse.ArgumentParser:
     plan.add_argument("--index-sha256", required=True)
     plan.add_argument("--tier", choices=tuple(TIERS), required=True)
     plan.add_argument("--seed", type=int, default=20261205)
-    options("freeze", "spec", "root")
+    freezing = options("freeze", "spec", "root")
+    freezing.add_argument("--engineering", action="store_true")
     verify = options("verify", "lock", "root", output=False)
     verify.add_argument("--sha256", required=True)
     options("validate-config", "config", output=False)
@@ -50,6 +58,8 @@ def parser() -> argparse.ArgumentParser:
     training.add_argument("--pretrained", type=Path)
     training.add_argument("--resume", action="store_true")
     training.add_argument("--epochs-this-call", type=int)
+    training.add_argument("--max-seconds", type=int)
+    training.add_argument("--authorization", type=Path)
     preflight = options("gpu-preflight", "config", "lock", "root", "checkpoint", "rights")
     preflight.add_argument("--config-sha256", required=True)
     preflight.add_argument("--transfer-list", type=Path)
@@ -63,7 +73,8 @@ def parser() -> argparse.ArgumentParser:
     cost.add_argument("--fixed-cost", type=float, required=True)
     exporting = options("export", "checkpoint", "lock", "root")
     exporting.add_argument("--samples", type=int, default=12)
-    for command in (training, exporting):
+    engineering_export = options("export-engineering", "checkpoint", "lock")
+    for command in (training, exporting, engineering_export):
         command.add_argument("--upstream", type=Path, default=Path("third_party/yolox"))
     sealing = options("seal", "export", "lock")
     sealing.add_argument("--rationale", required=True)
@@ -109,7 +120,7 @@ def dispatch(args: argparse.Namespace) -> dict:
                 args.seed,
             )
         case "freeze":
-            freeze(args.root, read_json(args.spec), args.output)
+            freeze(args.root, read_json(args.spec), args.output, engineering=args.engineering)
             return {"lock_sha256": sha256(args.output / "lock.json")}
         case "verify":
             summary = {}
@@ -132,12 +143,17 @@ def dispatch(args: argparse.Namespace) -> dict:
                 resume=args.resume,
                 pretrained=args.pretrained,
                 epochs_this_call=args.epochs_this_call,
+                max_seconds=args.max_seconds,
+                authorization=args.authorization,
             )
             return {
                 "epochs": len(result["history"]),
                 "synthetic": result["synthetic"],
                 "best_epoch": result["best_epoch"],
+                "stop_reason": result["stop_reason"],
             }
+        case "export-engineering":
+            return export_engineering(args.checkpoint, args.lock, args.upstream, args.output)
         case "export":
             result = export(
                 args.checkpoint, args.lock, args.root, args.upstream, args.output, args.samples

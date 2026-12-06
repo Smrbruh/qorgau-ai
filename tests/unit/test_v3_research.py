@@ -441,3 +441,132 @@ def test_training_resume_and_export_parity(tmp_path: Path) -> None:
         destination, lock, tmp_path, "test", tmp_path / "test.json", selection=receipt, draws=0
     )
     assert report["synthetic"] and report["partition"] == "test"
+
+
+def test_engineering_freeze_guards_scientific_and_reserved_roles(tmp_path: Path) -> None:
+    spec, _ = fixture(tmp_path)
+    source = spec["sources"][0]
+    source["role"] = "train"
+    with pytest.raises(ValueError, match="explicit train"):
+        freeze(tmp_path, spec, tmp_path / "reserved", engineering=True)
+    del source["metadata"]
+    with pytest.raises(ValueError, match="train and validation"):
+        freeze(tmp_path, spec, tmp_path / "scientific")
+    result = freeze(tmp_path, spec, tmp_path / "engineering", engineering=True)
+    lock = tmp_path / "engineering/lock.json"
+    training = load_partition(lock, sha256(lock), "train", engineering=True)
+    assert not result["independent_scene_claim_supported"] and not result["test_reserved"]
+    assert set(result["partitions"]) == {"train"}
+    assert all(image["scene"] is None for image in training["images"])
+    with pytest.raises(ValueError, match="incompatible"):
+        load_partition(lock, sha256(lock), "train")
+    with pytest.raises(ValueError, match="engineering-only"):
+        load_partition(lock, sha256(lock), "test", engineering=True)
+
+
+@pytest.mark.training
+def test_engineering_checkpoint_deadline_resume_and_export(tmp_path: Path, monkeypatch) -> None:
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    from qorgau.research import experiment
+    from qorgau.research.deploy import export_engineering
+
+    upstream = Path(__file__).resolve().parents[2] / "third_party/yolox"
+    if not (upstream / "yolox").is_dir():
+        pytest.skip("Initialize the pinned YOLOX submodule")
+    spec, _ = fixture(tmp_path)
+    spec["sources"][0]["role"] = "train"
+    del spec["sources"][0]["metadata"]
+    frozen = tmp_path / "frozen"
+    freeze(tmp_path, spec, frozen, engineering=True)
+    lock = frozen / "lock.json"
+    config = replace(fixture_config(lock), mode="engineering", patience=1)
+    run = tmp_path / "run"
+
+    def MockClock():
+        """Test-only clock that expires before the first accumulation window."""
+        yield 0
+        while True:
+            yield 2
+
+    with monkeypatch.context() as patch:
+        patch.setattr(experiment, "monotonic", MockClock().__next__)
+        stopped = train(config, tmp_path, lock, upstream, run, max_seconds=1)
+    assert stopped["stop_reason"] == "time_limit" and stopped["history"] == []
+    assert (run / "last.pt").is_file()
+    with pytest.raises(ValueError, match="completed epoch"):
+        export_engineering(run / "last.pt", lock, upstream, run / "onnx")
+    summary = train(config, tmp_path, lock, upstream, run, resume=True)
+    assert summary["stop_reason"] == "completed"
+    assert summary["best_epoch"] is None and summary["best_ap50_95"] is None
+    assert not (frozen / "validation.json").exists()
+    for epoch in summary["history"]:
+        assert epoch["validation"] is None and epoch["gpu_utilization_mean_pct"] is None
+        assert epoch["training_images_per_s"] > 0 and epoch["effective_batch"] == 4
+        assert epoch["last_effective_batch"] == 2 and epoch["lr"] > 0
+    first = torch.load(run / "epoch-0001.pt", weights_only=True)
+    assert len(first["history"]) == 1
+    assert sha256(run / "epoch-0002.pt") == sha256(run / "last.pt")
+    receipt = export_engineering(run / "last.pt", lock, upstream, run / "onnx")
+    assert receipt["epoch"] == 2 and not receipt["eligible_for_evaluation"]
+    assert (run / "onnx/detector.onnx").is_file()
+    with pytest.raises(ValueError, match="export-engineering"):
+        export(run / "last.pt", lock, tmp_path, upstream, run / "invalid", 1)
+    with pytest.raises(FileNotFoundError, match="export.json"):
+        seal(run / "onnx", lock, "fixture", run / "invalid-selection.json")
+
+
+def test_engineering_archive_is_gated_and_matches_staged_bytes(tmp_path: Path) -> None:
+    import tarfile
+
+    from qorgau.research.engineering import HARDWARE, PROVIDER, QUOTED_RATE, pack
+
+    root, phase = tmp_path / "media", tmp_path / "stage/profile"
+    root.mkdir()
+    phase.mkdir(parents=True)
+    file = root / "frame.png"
+    file.write_bytes(b"test-only payload")
+    manifest = phase / "manifest.json"
+    write(
+        manifest,
+        {
+            "phase": "profile",
+            "mode": "engineering",
+            "files": [
+                {"name": "data/frame.png", "bytes": file.stat().st_size, "sha256": sha256(file)}
+            ],
+        },
+    )
+    rights = tmp_path / "rights.json"
+    write(rights, {"status": "pending"})
+    destination = tmp_path / "profile.tar"
+    with pytest.raises(ValueError, match="Record exact"):
+        pack(phase, root, tmp_path / "unused", rights, destination)
+    assert not destination.exists()
+    write(
+        rights,
+        {
+            "version": 1,
+            "status": "authorized",
+            "reference": "test only",
+            "reviewed_by": "test only",
+            "data_training_reference": "test only",
+            "checkpoint_rights_reference": "test only",
+            "operator_transfer_reference": "test only",
+            "provider_quote_reference": "test only",
+            "ssh_destination": "test@example.invalid",
+            "remote_hostname": "test",
+            "manifest_sha256": sha256(manifest),
+            "max_seconds": 60,
+            "provider": PROVIDER,
+            "hardware": HARDWARE,
+            "compute_usd_per_hour": QUOTED_RATE,
+            "approved_all_in_usd": 1,
+            "code_commit": "1" * 40,
+        },
+    )
+    result = pack(phase, root, tmp_path / "unused", rights, destination)
+    assert result["archive_bytes"] == destination.stat().st_size
+    with tarfile.open(destination) as archive:
+        assert archive.getnames() == ["data/frame.png", "manifest.json"]
+        assert archive.extractfile("data/frame.png").read() == file.read_bytes()

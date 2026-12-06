@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-06 (V3 pilot annotation)_
+_Last updated: 2026-12-06 (V3 engineering training)_
 
 ## Objective
 
@@ -10,6 +10,14 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 
 ## Current phase
 
+* **V3 training-only staging verified.** The private D1 dry run verified all
+  2,000 acquired images and preserved the original lock. The 256-image L40S
+  profile tar is 893,327,360 bytes, and the 2,000-image E1 tar is
+  6,804,305,920 bytes. Both figures are calculated from verified file lengths
+  and the tar layout. A synthetic CPU test exercised time-limit recovery and
+  latest-epoch ONNX export. Real training, transfer, GPU telemetry, and costs
+  remain pending the exact phase grant and authorized L40S host.
+  [Engineering runbook](docs/v3-engineering-training.md)
 * **V3 local annotation pilot exercised.** Four CPU teachers processed 19 eligible
   SF01/VN01 frames. The run proposed 541 vehicle boxes and flagged 39 potential
   privacy regions. The reviewed-only COCO contains one existing human-reviewed

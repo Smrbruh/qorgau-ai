@@ -62,7 +62,8 @@ def profile_preflight(
     require_digest(config_path, config_digest)
     config = Experiment.load(config_path)
     if (
-        any(getattr(config, key) != value for key, value in NANO_PROFILE.items())
+        config.mode != "scientific"
+        or any(getattr(config, key) != value for key, value in NANO_PROFILE.items())
         or config.augmentation
     ):
         raise ValueError("Use the fixed, unaugmented first Nano CUDA profiling recipe")
