@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default=None, help="manifest entry to download")
     parser.add_argument("--list", action="store_true", help="list available models and exit")
     parser.add_argument("--force", action="store_true", help="re-download even if verified")
+    parser.add_argument("--manifest", type=Path, help="optional separately scoped model manifest")
     parser.add_argument(
         "--dest",
         default=None,
@@ -77,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        entries = load_manifest()
+        entries = load_manifest(args.manifest)
     except ModelError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -133,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nerror: {exc}", file=sys.stderr)
         return 1
     print(f"\n  stored  : {path}")
-    print("  verified: sha256 matches models/manifest.json")
+    print(f"  verified: sha256 matches {args.manifest or 'models/manifest.json'}")
     return 0
 
 

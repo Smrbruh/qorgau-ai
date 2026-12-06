@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-05 (V3.2 launch gate)_
+_Last updated: 2026-12-06 (V3 pilot annotation)_
 
 ## Objective
 
@@ -10,6 +10,16 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
 
 ## Current phase
 
+* **V3 local annotation pilot exercised.** Four CPU teachers processed 19 eligible
+  SF01/VN01 frames. The run proposed 541 vehicle boxes and flagged 39 potential
+  privacy regions. The reviewed-only COCO contains one existing human-reviewed
+  frame and seven boxes. The training pseudo-label COCO is empty. The final run
+  reused 57 YOLOX predictions, took 38.48 s after loading and peaked at 755.2 MiB.
+  RT-DETRv2 at score 0.50 measured 768.05 ms median and 1,238.63 ms p95 on 19
+  uncached frames. Human review speed, privacy recall and CUDA are unmeasured.
+  The D1 lock still matches the operator approval. Real development freeze
+  remains gated on rights and recording provenance.
+  [Pilot workflow and measurements](docs/v3-pilot-annotation.md)
 * **V3.2 launch blocked on authorized real inputs.** The D1 freeze now binds
   publisher image bytes to the acquisition lock and reports class-by-size
   coverage. The Nano preflight verifies and lists exactly the training
@@ -158,6 +168,13 @@ legal verdicts, no face/plate recognition, no cross-camera identity.
   [V1.4 report](reports/v1_4-competition-readiness.md)
 
 ## Verified commands
+
+V3 pilot annotation was exercised on Windows with Python 3.11 and Intel N100.
+Ruff lint and format checks, the non-real-model and real-model suites and
+`python -m qorgau doctor` passed. Headless Edge exercised proposal loading,
+dragging, resizing, class shortcuts, explicit acceptance, export and resume
+on a generated QA fixture. The test covered review mechanics without adding
+reviews to the private pilot.
 
 V3 local preflight used Python 3.11.9 on the Intel N100. Ruff lint and format
 passed. The non-real-model suite passed 358 tests with one historical

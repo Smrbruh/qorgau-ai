@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -10,7 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from qorgau.research.adapters import CLASS_IDS, RawImage, adapt
+from qorgau.research.adapters import CLASS_IDS, COCO_DATASETS, RawImage, adapt
 from qorgau.research.io import (
     canonical,
     fingerprint,
@@ -23,7 +24,7 @@ from qorgau.research.io import (
 from qorgau.training.metrics import size_bucket
 
 ROLES = ("train", "validation", "test")
-DATASETS = {"uvh26", "ua-detrac", "visdrone-det", "qorgau-kz", "synthetic"}
+DATASETS = COCO_DATASETS | {"ua-detrac", "visdrone-det"}
 POLICY = "qorgau-v3-data-v2"
 READABLE_POLICIES = {"qorgau-v3-data-v1", POLICY}
 
@@ -108,8 +109,9 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         raise ValueError(
             f"{kind}: rights review reference, reviewer and appropriate scope required"
         )
-    if kind == "qorgau-kz" and not source.get("metadata"):
-        raise ValueError("QORGAU-KZ requires authorized camera, scene, sequence and time metadata")
+    recorded_source = kind in {"qorgau-kz", "annotation-pilot"}
+    if recorded_source and not source.get("metadata"):
+        raise ValueError(f"{kind} requires authorized camera, scene, sequence and time metadata")
     sidecar = read_json(local_file(root, source["metadata"])) if source.get("metadata") else {}
     inputs = local_file(root, source["annotations"])
     files = (
@@ -127,26 +129,67 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         asset_lock = local_file(root, source["acquisition_lock"])
         require_digest(asset_lock, source["acquisition_lock_sha256"])
         require_digest(inputs, source["annotations_sha256"])
-        payload = read_json(asset_lock)
-        assets = {row["file"]: row for row in payload["assets"]}
-        if payload["version"] != 1 or not assets or len(assets) != len(payload["assets"]):
+        asset_payload = read_json(asset_lock)
+        assets = {row["file"]: row for row in asset_payload["assets"]}
+        if (
+            asset_payload["version"] != 1
+            or not assets
+            or len(assets) != len(asset_payload["assets"])
+        ):
             raise ValueError("Acquisition lock must contain unique version 1 assets")
         files.append(asset_lock)
+    payload, annotations_sha256 = None, None
+    if kind in COCO_DATASETS:
+        annotation_bytes = inputs.read_bytes()
+        annotations_sha256 = hashlib.sha256(annotation_bytes).hexdigest()
+        if assets is not None and annotations_sha256 != source["annotations_sha256"]:
+            raise ValueError("Pinned COCO subset changed during freeze")
+        payload = json.loads(annotation_bytes)
+        del annotation_bytes
+    header = payload.get("info") if payload is not None else None
+    pilot_header = isinstance(header, dict) and "qorgau_annotation_version" in header
+    annotation_origin = None
+    annotation_export = {}
+    if pilot_header or kind == "annotation-pilot":
+        if (
+            not pilot_header
+            or kind != "annotation-pilot"
+            or header["qorgau_annotation_version"] != 1
+            or header.get("label_origin") not in {"training_pseudo", "human_verified"}
+        ):
+            raise ValueError(
+                "Use an annotation-pilot source and its reviewed or training-only COCO export"
+            )
+        annotation_origin = header["label_origin"]
+        images_root = local_file(root, source["images"])
+        annotation_export = {
+            local_file(images_root, image["file_name"])
+            .relative_to(root.resolve())
+            .as_posix(): image
+            for image in payload["images"]
+        }
+        if len(annotation_export) != len(payload["images"]):
+            raise ValueError("Pilot COCO has duplicate image paths")
     stats: Counter = Counter()
     rows = []
     used_metadata = set()
-    for raw in adapt(root, source):
+    for raw in adapt(root, source, coco_payload=payload):
         info = sidecar.get(raw.path, {})
         if raw.path in sidecar:
             used_metadata.add(raw.path)
         path = local_file(root, raw.path)
         expected = None
+        pilot = annotation_export.get(raw.path)
         if assets is not None:
             if raw.path not in assets or path.stat().st_size != assets[raw.path]["size_bytes"]:
                 raise ValueError(
                     f"Image is missing from its acquisition lock or has changed size: {raw.path}"
                 )
             expected = assets[raw.path]["sha256"]
+        if annotation_origin:
+            if not pilot or not pilot.get("sha256") or (expected and pilot["sha256"] != expected):
+                raise ValueError(f"{raw.path}: missing or inconsistent annotation image digest")
+            expected = pilot["sha256"]
         image, digest = pixels(path, expected)
         height, width = image.shape[:2]
         if raw.dimensions is not None and raw.dimensions != (width, height):
@@ -154,6 +197,23 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         role = info.get("role", source.get("role"))
         if role is not None and role not in ROLES:
             raise ValueError(f"{raw.path}: invalid partition role {role!r}")
+        if pilot:
+            pseudo = annotation_origin == "training_pseudo"
+            if (
+                role != ("train" if pseudo else "validation")
+                or pilot.get("role")
+                not in ({"train"} if pseudo else {"validation", "validation-candidate"})
+                or pilot.get("annotation_review") != ("unreviewed" if pseudo else "human_verified")
+                or pilot.get("privacy_review") != "clear"
+                or not isinstance(pilot.get("source_license"), str)
+                or not pilot["source_license"].strip()
+            ):
+                raise ValueError(
+                    f"{raw.path}: pilot role, privacy, annotation review or license is ineligible"
+                )
+            for key in ("scene", "camera", "sequence", "video_time_s", "previously_exposed"):
+                if pilot.get(key) is not None and info.get(key) != pilot[key]:
+                    raise ValueError(f"{raw.path}: freeze metadata conflicts with pilot {key}")
         if role == "test" and kind == "uvh26":
             raise ValueError("UVH-26 stays in development while historical exposure is unresolved")
         for key in ("scene", "camera", "sequence", "evidence"):
@@ -168,7 +228,7 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         time_s = info.get("video_time_s", raw.video_time_s)
         if time_s is not None and (not math.isfinite(time_s) or time_s < 0):
             raise ValueError(f"{raw.path}: invalid video_time_s")
-        if kind == "qorgau-kz" and (
+        if recorded_source and (
             any(not info.get(key) for key in ("scene", "camera", "sequence")) or time_s is None
         ):
             raise ValueError(f"{raw.path}: incomplete authorized recording metadata")
@@ -191,6 +251,16 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
                 "role": role,
                 "previously_exposed": info.get("previously_exposed"),
                 "boxes": _annotation(raw, width, height, stats),
+                **(
+                    {
+                        "label_origin": annotation_origin,
+                        "source_license": pilot["source_license"],
+                        "source_reference": pilot.get("source_reference"),
+                        "source_sha256": pilot.get("source_sha256"),
+                    }
+                    if pilot
+                    else {}
+                ),
             }
         )
     if not rows or set(sidecar) - used_metadata:
@@ -204,7 +274,12 @@ def _source_rows(root: Path, source: dict, synthetic: bool) -> tuple[list[dict],
         "rights": rights,
         "images": len(rows),
         "diagnostics": dict(stats),
-        "inputs": {path.relative_to(root.resolve()).as_posix(): sha256(path) for path in files},
+        "inputs": {
+            path.relative_to(root.resolve()).as_posix(): (
+                annotations_sha256 if path == inputs and annotations_sha256 else sha256(path)
+            )
+            for path in files
+        },
     }
 
 

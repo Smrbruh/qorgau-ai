@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>QORGAU · Pilot Review V2 · COCO</title>
+<style>
+  body { background:#15191e; color:#eee; font:15px system-ui; margin:18px }
+  button,select { padding:8px; margin:4px; background:#29323e; color:white; border:1px solid #667; border-radius:5px }
+  button:disabled,select:disabled { opacity:.45 }
+  canvas { display:block; cursor:crosshair; touch-action:none; width:100% }
+  #viewport { overflow:auto; max-height:72vh }
+  #status { color:#9ad9aa }
+  #boxes button { padding:4px }
+</style>
+<h2>QORGAU · Pilot Review V2 · COCO</h2>
+<p>Проверь кадр целиком. При наличии идентифицируемых лиц, номеров или сомнений исключи кадр.
+   Проверь все классы и добавь пропущенные объекты перед подтверждением.</p>
+<div>
+  <button id="prev">← Назад</button><span id="name"></span><button id="next">Вперёд →</button>
+  <span id="progress"></span> <span id="status" role="status"></span>
+</div>
+<div>
+  <label>Privacy
+    <select id="privacy">
+      <option value="pending">Не проверено</option><option value="clear">Допущен</option>
+      <option value="exclude">Исключить</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="regions" checked> Возможные лица и номера</label>
+  <button id="original">Оригинал</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button>
+</div>
+<div>
+  <label>Класс
+    <select id="cls"><option>car</option><option>motorcycle</option><option>bus</option><option>truck</option></select>
+  </label>
+  <button id="suggest">Загрузить предложения</button><button id="remove">Удалить рамку</button>
+  <label><input type="checkbox" id="full"> Весь кадр и пропущенные объекты проверены</label>
+  <button id="accept">Разметка проверена</button><button id="export">Экспорт COCO</button>
+</div>
+<div id="viewport"><canvas id="c"></canvas></div>
+<div id="boxes"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const c = $("c"), ctx = c.getContext("2d"), privacy = $("privacy"), cls = $("cls");
+const colors = {car:"#54ef91", motorcycle:"#ffd45e", bus:"#59caff", truck:"#ff83e2"};
+const query = (route, file) => route + "?file=" + encodeURIComponent(file);
+let items = [], idx = 0, img, current, rec, busy = false, dirty = false;
+let selected = -1, drag, preview, scale = 1;
+async function call(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+}
+function post(route, value) {
+  return call(query(route, items[idx]?.file ?? ""), {
+    method:"POST", headers:{"Content-Type":"application/json", "X-QORGAU-Review":"1"},
+    body:JSON.stringify(value),
+  });
+}
+function progress() {
+  const count = predicate => items.filter(predicate).length;
+  $("progress").textContent = ` · Проверено ${count(i => i.reviewed)}/${items.length} · исключено ${count(i => i.privacy === "exclude")} · privacy ожидает ${count(i => i.privacy === "pending")}`;
+}
+function editable() { return rec && !current.read_only && privacy.value === "clear"; }
+function draw() {
+  if (!img) return;
+  ctx.drawImage(img, 0, 0);
+  ctx.lineWidth = Math.max(2, c.width / 600);
+  if ($("regions").checked) {
+    ctx.strokeStyle = "#ff706a";
+    ctx.setLineDash([9, 5]);
+    for (const region of current.privacy_regions) {
+      const [x1,y1,x2,y2] = region.xyxy;
+      ctx.strokeRect(x1,y1,x2-x1,y2-y1);
+    }
+    ctx.setLineDash([]);
+  }
+  const bounds = preview && drag.mode === "draw" ? [...rec.boxes, preview] : rec.boxes;
+  const buttons = $("boxes");
+  buttons.replaceChildren();
+  bounds.forEach((original, i) => {
+    const b = preview && drag.mode !== "draw" && selected === i ? preview : original;
+    ctx.strokeStyle = b.conflicts?.length ? "#ff706a" : colors[b.label];
+    ctx.strokeRect(...b.bbox);
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.font = `${Math.max(14,c.width/92)}px sans-serif`;
+    ctx.fillText(b.label, b.bbox[0], Math.max(18,b.bbox[1]-4));
+    if (i === selected) {
+      const [x,y,w,h] = b.bbox;
+      ctx.fillRect(x+w-4,y+h-4,8,8);
+    }
+    if (i >= rec.boxes.length) return;
+    const button = document.createElement("button");
+    button.textContent = `${i+1} ${b.label}${b.conflicts?.length ? " · конфликт" : ""}`;
+    button.setAttribute("aria-pressed", String(i === selected));
+    button.onclick = () => { selected = i; cls.value = b.label; draw(); };
+    buttons.append(button);
+  });
+  $("privacy").disabled = current.read_only;
+  $("suggest").disabled = !editable() || rec.reviewed || rec.boxes.length > 0 || !current.candidate_boxes.length;
+  $("accept").disabled = !editable() || rec.reviewed || !$("full").checked;
+  $("remove").disabled = !editable() || selected < 0;
+}
+async function load(index) {
+  busy = true;
+  try {
+    const file = items[index].file;
+    const result = await call(query("record", file));
+    const nextImage = new Image();
+    nextImage.src = query("image", file);
+    await nextImage.decode();
+    idx = index; current = result; rec = result.record; img = nextImage;
+    privacy.value = rec.privacy;
+    $("full").checked = false;
+    selected = -1;
+    dirty = false;
+    $("name").textContent = `${idx+1}/${items.length} · ${file}`;
+    const details = [];
+    if (rec.reviewed) details.push("Разметка проверена");
+    if (current.read_only) details.push("Исходная проверка");
+    if (current.duplicates.length) details.push("Похожие кадры: " + current.duplicates.map(row => row.files.find(other => other !== file)).join(", "));
+    if (current.box_duplicates.length) details.push("Возможные дубликаты рамок: " + current.box_duplicates.length);
+    $("status").textContent = details.join(" · ");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    draw();
+    await post("position");
+  } catch (error) { $("status").textContent = error.message; }
+  finally { busy = false; }
+}
+async function save(accept = false) {
+  if (busy || !rec) return false;
+  if (!dirty && !accept) return true;
+  busy = true;
+  try {
+    const result = await post(accept ? "accept" : "save", {
+      revision:current.revision, record:{...rec, full_image_review:$("full").checked},
+    });
+    current.revision = result.revision;
+    rec = result.record;
+    Object.assign(items[idx], {privacy:rec.privacy, reviewed:rec.reviewed});
+    dirty = false;
+    $("status").textContent = rec.reviewed ? "Разметка проверена · сохранено" : "Сохранено";
+    progress();
+    draw();
+    return true;
+  } catch (error) { $("status").textContent = error.message; return false; }
+  finally { busy = false; }
+}
+function changed() {
+  rec.reviewed = false;
+  $("full").checked = false;
+  dirty = true;
+  draw();
+  void save();
+}
+async function nav(delta) {
+  if (!busy && await save()) await load(Math.max(0,Math.min(items.length-1,idx+delta)));
+}
+function pos(event) {
+  const r = c.getBoundingClientRect();
+  return [
+    Math.max(0,Math.min(c.width,(event.clientX-r.left)*c.width/r.width)),
+    Math.max(0,Math.min(c.height,(event.clientY-r.top)*c.height/r.height)),
+  ];
+}
+function xywh(a,b) {
+  return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];
+}
+c.onpointerdown = event => {
+  if (event.button !== 0 || busy || !editable()) return;
+  const start = pos(event), [px,py] = start;
+  const tolerance = 10*c.width/c.getBoundingClientRect().width;
+  const selectedBox = rec.boxes[selected];
+  let mode = "draw", bbox;
+  if (selectedBox) {
+    const [x,y,w,h] = selectedBox.bbox;
+    if (!event.shiftKey && Math.abs(px-x-w) <= tolerance && Math.abs(py-y-h) <= tolerance) {
+      mode = "resize"; bbox = selectedBox.bbox;
+    }
+  }
+  if (!event.shiftKey && mode === "draw") {
+    selected = rec.boxes.findLastIndex(({bbox:[x,y,w,h]}) => px>=x && py>=y && px<=x+w && py<=y+h);
+    if (selected >= 0) { mode = "move"; bbox = rec.boxes[selected].bbox; }
+  }
+  if (selected >= 0 && mode !== "draw") cls.value = rec.boxes[selected].label;
+  drag = {start,mode,bbox};
+  c.setPointerCapture(event.pointerId);
+  draw();
+};
+c.onpointermove = event => {
+  if (!drag) return;
+  const [px,py] = pos(event), [sx,sy] = drag.start;
+  if (drag.mode === "draw") preview = {label:cls.value,bbox:xywh(drag.start,[px,py])};
+  else {
+    const [x,y,w,h] = drag.bbox;
+    const bbox = drag.mode === "resize"
+      ? [x,y,Math.max(Math.min(2,c.width-x),px-x),Math.max(Math.min(2,c.height-y),py-y)]
+      : [Math.max(0,Math.min(c.width-w,x+px-sx)),Math.max(0,Math.min(c.height-h,y+py-sy)),w,h];
+    preview = {...rec.boxes[selected],bbox};
+  }
+  draw();
+};
+c.onpointerup = () => {
+  if (!drag) return;
+  const committed = preview, mode = drag.mode;
+  preview = drag = undefined;
+  if (!committed || (mode === "draw" && (committed.bbox[2] < 2 || committed.bbox[3] < 2))) return draw();
+  if (mode === "draw") { selected = rec.boxes.length; rec.boxes.push(committed); }
+  else rec.boxes[selected] = committed;
+  changed();
+};
+c.onpointercancel = () => { drag = preview = undefined; draw(); };
+function correctClass() {
+  if (!busy && editable() && selected >= 0) {
+    rec.boxes[selected].label = cls.value;
+    changed();
+  }
+}
+function remove() {
+  if (busy || !editable() || selected < 0) return;
+  rec.boxes.splice(selected,1); selected = -1; changed();
+}
+privacy.onchange = () => {
+  if (busy || current.read_only) { privacy.value = rec.privacy; return; }
+  rec.privacy = privacy.value; changed();
+};
+cls.onchange = correctClass;
+$("full").onchange = draw;
+$("regions").onchange = draw;
+$("prev").onclick = () => nav(-1);
+$("next").onclick = () => nav(1);
+$("remove").onclick = remove;
+$("original").onclick = () => { if (rec) window.open(query("image",items[idx].file),"_blank","noopener"); };
+$("zoomIn").onclick = () => { scale = Math.min(4,scale*1.25); c.style.width = scale*100+"%"; };
+$("zoomOut").onclick = () => { scale = Math.max(.5,scale/1.25); c.style.width = scale*100+"%"; };
+$("accept").onclick = () => { if (editable() && $("full").checked) void save(true); };
+$("suggest").onclick = () => {
+  if (busy || !editable() || rec.boxes.length || rec.reviewed) return;
+  rec.boxes = current.candidate_boxes.map(b => {
+    const [x,y,x2,y2] = b.xyxy;
+    return {label:b.label,bbox:[x,y,x2-x,y2-y],conflicts:b.conflicts};
+  });
+  changed();
+};
+$("export").onclick = async () => {
+  if (busy || !await save()) return;
+  busy = true;
+  try {
+    const result = await post("export",{});
+    $("status").textContent = Object.entries(result).map(([name,value]) => `${name}: ${value.images}`).join(" · ");
+  } catch(error) { $("status").textContent = error.message; }
+  finally { busy = false; }
+};
+document.addEventListener("keydown",event => {
+  if (!rec || busy || event.ctrlKey || event.metaKey || ["INPUT","SELECT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName)) return;
+  if (["1","2","3","4"].includes(event.key)) {
+    cls.selectedIndex = Number(event.key)-1;
+    correctClass();
+  } else if (event.key === "ArrowLeft") void nav(-1);
+  else if (event.key === "ArrowRight") void nav(1);
+  else if (event.key === "Delete") remove();
+  else if (event.key === "Enter" && editable() && $("full").checked) void save(true);
+  else return;
+  event.preventDefault();
+});
+window.onbeforeunload = event => { if (dirty || busy) { event.preventDefault(); event.returnValue = ""; } };
+(async () => {
+  try {
+    const queue = await call("items");
+    items = queue.items;
+    progress();
+    if (!items.length) { $("status").textContent = "Нет кадров для проверки"; return; }
+    await load(Math.max(0,items.findIndex(row => row.file === queue.last_file)));
+  } catch (error) { $("status").textContent = error.message; }
+})();
+</script>
+</html>

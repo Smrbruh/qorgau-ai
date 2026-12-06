@@ -61,6 +61,8 @@ artifacts/*
 !artifacts/.gitkeep
 !artifacts/README.md
 *.jsonl
+validation-workspace/
+annotation-v3/
 
 # --- Local configuration / secrets -----------------------------------------
 .env
