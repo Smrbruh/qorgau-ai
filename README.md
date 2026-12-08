@@ -22,7 +22,7 @@
 
 **Bakdaulet Sotsial** · Astana IT University, School of Cybersecurity · Ulytau AI Hackathon 2026, Yellow Line Guard
 
-| 78.6% | 16.42 FPS | 21.8 FPS | 3.58 MiB |
+| 78.6% | 16.43 FPS | 21.8 FPS | 3.58 MiB |
 | :---: | :---: | :---: | :---: |
 | Precision mAP@50 on a reused validation split | Performance profile, controlled Intel N100 pipeline benchmark | Separate owner-recorded Full HD manual session | Performance ONNX artifact |
 
